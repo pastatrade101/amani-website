@@ -39,6 +39,7 @@ export type Destination = {
 	banner_image_url?: string | null;
 	main_image_url_thumbnail?: string;
 	image_url_thumbnail?: string;
+	is_featured?: boolean | null;
 };
 /** A country hub from the CMS (countries table); joins places through their `country` name. */
 export type Country = {

@@ -288,6 +288,7 @@
                         {/each}
                     </Accordion.Root>
                     {#if hasGuide}<a class="mobile-guide-link" href={GUIDE_PATH} onclick={closeMenu}><span class="mobile-section-label"><BookOpen class="size-[18px]" strokeWidth={1.6} />Safari guide</span><ArrowRight class="size-4" /></a>{/if}
+                    <div class="mobile-company-links"><a href="/about" onclick={closeMenu}>About us</a><a href="/contact" onclick={closeMenu}>Contact us</a></div>
                 </div>
                 <div class="mobile-menu-currency"><CurrencyPicker variant="sheet" /></div>
                 {#if !onPlanner}<div class="mobile-menu-footer"><p>A journey, designed around you.</p><Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" onclick={closeMenu} class="h-12 w-full">Plan my safari <ArrowRight class="size-4" /></Button></div>{/if}
@@ -414,6 +415,9 @@
     .mobile-section-label { display: flex; align-items: center; gap: 11px; }
     .mobile-guide-link { display: flex; align-items: center; justify-content: space-between; min-height: 54px; margin-top: 8px; padding: 16px; border-radius: var(--radius-control); background: var(--secondary); color: var(--navy); font-size: var(--text-base); font-weight: 500; text-decoration: none; }
     .mobile-guide-link:hover, .mobile-guide-link:focus-visible { background: color-mix(in oklch, var(--secondary) 80%, var(--navy) 8%); }
+    .mobile-company-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .mobile-company-links a { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--navy); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+    .mobile-company-links a:hover, .mobile-company-links a:focus-visible { background: var(--secondary); }
     :global(.mobile-section-content) { padding: 0 7px 8px; }
     .mobile-menu-links { display: grid; gap: 3px; }
     .mobile-menu-link { display: flex; min-height: 46px; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-control); color: var(--navy); text-decoration: none; font-size: var(--text-sm); line-height: 1.5; transition: background 160ms ease-out; }

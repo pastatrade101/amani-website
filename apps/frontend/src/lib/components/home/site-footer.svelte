@@ -51,7 +51,8 @@
 			...(visible.includes('when_to_go') ? [{ label: 'Best time to visit', href: anchor('when-to-go') }] : []),
 			...(visible.includes('faq') ? [{ label: 'Your questions answered', href: guide('safari-questions') }] : []),
 			...(visible.includes('why_us') ? [{ label: 'Why Key2africa', href: guide('why-key2africa') }] : []),
-			...(canEnquire ? [{ label: 'Contact our team', href: anchor('request-quote'), onclick: () => onInterest('') }] : [])
+			{ label: 'About us', href: '/about' },
+			{ label: 'Contact us', href: '/contact', onclick: () => onInterest('') }
 		];
 		return [
 			{ id: 'safaris', title: 'Safaris', links: safaris },
