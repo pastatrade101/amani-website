@@ -17,6 +17,8 @@
 	import TourCard from '$lib/components/tours/tour-card.svelte';
 	import { siteInfo, websiteSchema } from '$lib/site-info';
 	import { homeSections, linkedSections, textContent, tourPhotos } from '$lib/home-content';
+	import { countryGroups } from '$lib/countries';
+	import { destinationFlag } from '$lib/forms/regions';
 	import type { TourDetail } from '$lib/types/api';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -32,6 +34,8 @@
 	let pageTitle = $derived(`${hero?.title || 'Tanzania Safaris'} | ${siteInfo.company}`);
 	let structuredData = $derived(JSON.stringify(websiteSchema(data.siteOrigin)).replace(/</g, '\\u003c'));
 	let photos = $derived(tourPhotos(data.tours));
+	// The hero form's destinations: the countries the CMS places are in.
+	let heroCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
 	// The menus' interest links open the hero form; it has no interest field to fill.
 	const chooseInterest = (_name: string) => {};
 	function pageHref(page: number) {
@@ -65,7 +69,7 @@
 <main id="main" class="home-page">
 	{#each blocks as section (section.section_key)}
 		{#if section.section_key === 'hero'}
-			<Hero {section} {canEnquire} showPackages={visible.includes('safari_packages')} form={form?.formKind === 'hero' ? form : null} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} />
+			<Hero {section} {canEnquire} countries={heroCountries} form={form?.formKind === 'hero' ? form : null} />
 		{:else if section.section_key === 'company_intro'}
 			<HomeIntro {section} {team} {canEnquire} />
 		{:else if section.section_key === 'safari_packages'}

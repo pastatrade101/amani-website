@@ -1,8 +1,9 @@
 import {
-	CONTACTS, DIAL_CODES, LENGTHS, MAX_NOTES, MAX_PRIORITIES, MAX_TYPES, NOT_SURE, NOT_SURE_LABEL, PACES, PARTIES, STAGES, COMFORTS,
-	budgetText, comfortLabel, contactLabel, emptyAnswers, lengthLabel, namesText, paceLabel, stageLabel, travellersShort, travellersText, whenShort, whenText,
+	ACCOMMODATIONS, BUDGETS, CHILD_MAX_AGE, CONTACTS, DIAL_CODES, LENGTHS, MAX_COUNTRIES, MAX_NOTES, MAX_OCCASION, MAX_PRIORITIES, MAX_TYPES, NOT_SURE, NOT_SURE_LABEL, PACES, PARTIES, SAFARI_TYPES, STAGES,
+	budgetText, comfortLabel, contactLabel, emptyAnswers, lengthLabel, namesText, paceLabel, safariTypeLabel, stageLabel, travellersShort, travellersText, whenShort, whenText,
 	type ContactId, type Named, type PlanAnswers, type PlanContext
 } from './options.js';
+import { isResidence, residenceName } from '../forms/regions.js';
 
 /**
  * The server side of the planner: checks what the page sent and writes the
@@ -53,11 +54,13 @@ export function coercePlan(raw: unknown, today: string): PlanAnswers {
 	const input = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	const year = Number(today.slice(0, 4));
 	const a = emptyAnswers(year);
+	a.countries = named(input.countries, MAX_COUNTRIES);
 	a.types = named(input.types, MAX_TYPES);
+	a.safariType = oneOf(SAFARI_TYPES, input.safariType);
 	a.party = (oneOf(PARTIES, input.party, false) || '') as PlanAnswers['party'];
 	a.adults = int(input.adults, 1, 20, 2);
 	a.children = int(input.children, 0, 20, 0);
-	a.childAges = (Array.isArray(input.childAges) ? input.childAges : []).slice(0, a.children).map((age) => (age === null || age === '' ? null : int(age, 0, 17, -1))).map((age) => (age === -1 ? null : age));
+	a.childAges = (Array.isArray(input.childAges) ? input.childAges : []).slice(0, a.children).map((age) => (age === null || age === '' ? null : int(age, 0, CHILD_MAX_AGE, -1))).map((age) => (age === -1 ? null : age));
 	a.dateMode = input.dateMode === 'exact' ? 'exact' : 'flexible';
 	a.year = int(input.year, year, year + 2, year);
 	a.month = input.month === null || input.month === undefined ? null : int(input.month, 0, 11, -1);
@@ -70,12 +73,16 @@ export function coercePlan(raw: unknown, today: string): PlanAnswers {
 	a.length = oneOf(LENGTHS, input.length);
 	a.pace = oneOf(PACES, input.pace);
 	a.priorities = named(input.priorities, MAX_PRIORITIES);
-	a.comfort = oneOf(COMFORTS, input.comfort);
+	a.comfort = oneOf(ACCOMMODATIONS, input.comfort);
+	a.budgetBand = oneOf(BUDGETS, input.budgetBand);
 	const budget = Number(input.budget);
 	a.budgetUnsure = input.budgetUnsure === true;
-	a.budget = !a.budgetUnsure && input.budget !== null && Number.isFinite(budget) && budget > 0 && budget <= 1_000_000 ? Math.round(budget) : null;
+	a.budget = !a.budgetBand && !a.budgetUnsure && input.budget !== null && Number.isFinite(budget) && budget > 0 && budget <= 1_000_000 ? Math.round(budget) : null;
+	a.occasion = cleanLine(input.occasion, MAX_OCCASION);
+	a.residence = isResidence(input.residence) ? input.residence : '';
+	a.consent = input.consent === true;
 	a.stage = oneOf(STAGES, input.stage);
-	a.contact = (oneOf(CONTACTS, input.contact, false) || 'whatsapp') as ContactId;
+	a.contact = (oneOf(CONTACTS, input.contact, false) || 'email') as ContactId;
 	a.whatsappOk = input.whatsappOk === true;
 	const context = input.context as Partial<PlanContext> | null | undefined;
 	a.context = context && ['tour', 'stay', 'destination'].includes(String(context.kind)) && SLUG.test(String(context.slug)) && cleanLine(context.name, 120)
@@ -133,24 +140,29 @@ export const planReference = (requestKey: string) => {
 	return /^[0-9a-f]{8,64}$/i.test(hex) ? `K2A-${hex.slice(0, 8).toUpperCase()}` : null;
 };
 
-const typesLabel = (a: PlanAnswers) => namesText(a.types) || NOT_SURE_LABEL;
+/** Where they would like to go: the countries, else the trip types, else "Not sure yet". */
+const placesLabel = (a: PlanAnswers) => namesText(a.countries) || namesText(a.types) || NOT_SURE_LABEL;
 
 export function composeSubject(a: PlanAnswers, reference: string): string {
-	return ['Plan my trip', reference, typesLabel(a), whenShort(a)].filter(Boolean).join(' · ').slice(0, 200);
+	return ['Plan my trip', reference, placesLabel(a), whenShort(a)].filter(Boolean).join(' · ').slice(0, 200);
 }
 
 /** One row per answer, in the order the planner asks. */
 export function planRows(a: PlanAnswers): { label: string; value: string }[] {
 	const when = whenText(a);
 	return [
-		{ label: 'Trip type', value: typesLabel(a) },
-		{ label: 'Travellers', value: travellersText(a) },
+		{ label: 'Countries', value: namesText(a.countries) },
 		{ label: 'When', value: when && when !== NOT_SURE_LABEL ? `${a.dateMode === 'exact' ? 'Exact dates' : 'Flexible'} · ${when}` : when },
 		{ label: 'Length', value: lengthLabel(a.length) },
+		{ label: 'Safari type', value: safariTypeLabel(a.safariType) },
+		{ label: 'Interests', value: namesText(a.types) },
+		{ label: 'Travellers', value: travellersText(a) },
 		{ label: 'Pace', value: paceLabel(a.pace) },
 		{ label: 'Priorities', value: namesText(a.priorities) },
-		{ label: 'Comfort', value: comfortLabel(a.comfort) },
-		{ label: 'Budget', value: a.budgetUnsure ? NOT_SURE_LABEL : a.budget !== null ? `${budgetText(a)} (USD)` : '' },
+		{ label: 'Accommodation', value: comfortLabel(a.comfort) },
+		{ label: 'Budget', value: budgetText(a) && `${budgetText(a)}${a.budgetBand && a.budgetBand !== NOT_SURE ? ' per person' : a.budget !== null ? ' (USD)' : ''}` },
+		{ label: 'Special occasion', value: a.occasion },
+		{ label: 'Lives in', value: residenceName(a.residence) },
 		{ label: 'Planning stage', value: stageLabel(a.stage) },
 		{ label: 'Interested in', value: a.context ? `${a.context.name} (${a.context.kind})` : '' },
 		{ label: 'Suggested trips', value: a.suggested.join('; ') },
@@ -184,7 +196,7 @@ export function teamLines(a: PlanAnswers): string[] {
  * traveller's own words come next, then the plan, then the staff-only block.
  */
 export function composeMessage(a: PlanAnswers, reference: string, notes: string): string {
-	const headline = `Trip plan ${reference}: ${[typesLabel(a), whenText(a), a.party ? travellersShort(a) : ''].filter(Boolean).join(' · ')}`;
+	const headline = `Trip plan ${reference}: ${[placesLabel(a), whenText(a), a.party ? travellersShort(a) : ''].filter(Boolean).join(' · ')}`;
 	const team = teamLines(a);
 	return [
 		headline,
@@ -198,4 +210,4 @@ export function composeMessage(a: PlanAnswers, reference: string, notes: string)
 
 /** What the success screen lists back to the traveller. */
 export const recapRows = (a: PlanAnswers) =>
-	planRows(a).filter((row) => ['Trip type', 'When', 'Travellers', 'Comfort', 'Priorities'].includes(row.label));
+	planRows(a).filter((row) => ['Countries', 'When', 'Length', 'Travellers', 'Accommodation', 'Interests'].includes(row.label));

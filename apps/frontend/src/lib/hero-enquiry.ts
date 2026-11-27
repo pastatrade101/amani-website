@@ -1,56 +1,57 @@
 /**
- * The homepage hero form, in two steps: trip basics (start date, travellers,
- * accommodation style), then the traveller's details. The trip basics are
- * optional on the server so an older page or a no-JS submission still works.
+ * The home page hero form: where, when, how many, and how to reach you.
+ * Checked the same way in the browser and on the server (lib/server/hero-enquiry.ts).
  */
-export const HERO_STYLES = [
- { id: 'budget', label: 'Budget' },
- { id: 'midrange', label: 'Midrange' },
- { id: 'luxury', label: 'Luxury' }
-] as const;
-export type HeroStyle = (typeof HERO_STYLES)[number]['id'];
+import { NOT_SURE } from './planner/options.js';
+import { validEmail } from './planner/compose.js';
+import { isUpcomingMonth } from './forms/travel-months.js';
+import { checkOptionalPhone } from './forms/contact.js';
+
+export const MAX_HERO_DESTINATIONS = 10;
+export const MAX_TRAVELLERS = 20;
 
 export type HeroEnquiryValues = {
- full_name: string;
- email: string;
- details: string;
- travel_date?: string;
- adults?: string;
- children?: string;
- accommodation_style?: string;
+	/** Country slugs, or just 'not_sure'. */
+	destinations: string[];
+	/** "2027-07" or 'not_sure'. */
+	travel_month: string;
+	adults: string;
+	children: string;
+	full_name: string;
+	email: string;
+	dial_code: string;
+	phone: string;
 };
-export type HeroEnquiryErrors = Partial<Record<keyof HeroEnquiryValues, string>>;
-
-const isoToday = () => new Date().toISOString().slice(0, 10);
-const count = (value: string | undefined, min: number, max: number) => {
- if (!value?.trim()) return null;
- const n = Number(value);
- return Number.isInteger(n) && n >= min && n <= max ? n : NaN;
-};
-
-/** Step one: when, how many, which style. `required` is the visitor-facing check; the server only checks what was sent. */
-export function validateTripBasics(values: HeroEnquiryValues, required = false, today = isoToday()) {
- const errors: HeroEnquiryErrors = {};
- const date = values.travel_date?.trim() ?? '';
- if (date) { if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) errors.travel_date = 'Please choose a valid date.'; else if (date < today) errors.travel_date = 'Please choose a date from today onwards.'; }
- else if (required) errors.travel_date = 'Please choose your preferred start date.';
- const adults = count(values.adults, 1, 30);
- if (Number.isNaN(adults)) errors.adults = 'Adults must be between 1 and 30.';
- else if (adults === null && required) errors.adults = 'Please tell us how many adults are travelling.';
- if (Number.isNaN(count(values.children, 0, 30))) errors.children = 'Children must be between 0 and 30.';
- const style = values.accommodation_style?.trim() ?? '';
- if (style && !HERO_STYLES.some((item) => item.id === style)) errors.accommodation_style = 'Please choose an accommodation style.';
- else if (!style && required) errors.accommodation_style = 'Please choose an accommodation style.';
- return errors;
-}
-
-/** Step two, plus whatever trip basics were sent. */
-export function validateHeroEnquiry(values: HeroEnquiryValues, today = isoToday()) {
- const errors: HeroEnquiryErrors = validateTripBasics(values, false, today);
- if (values.full_name.trim().length < 2 || values.full_name.trim().length > 100) errors.full_name = 'Please enter your full name (2–100 characters).';
- if (values.email.trim().length > 254 || !/^\S+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = 'Please enter a valid email address.';
- if (values.details.length > 2000) errors.details = 'Please keep your details under 2,000 characters.';
- return errors;
-}
-
+export type HeroEnquiryField = 'destinations' | 'travel_month' | 'adults' | 'children' | 'full_name' | 'email' | 'phone';
+export type HeroEnquiryErrors = Partial<Record<HeroEnquiryField, string>>;
 export type HeroEnquiryResult = { formKind: 'hero'; success: boolean; message: string; values: HeroEnquiryValues | null; errors: HeroEnquiryErrors };
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
+const whole = (value: string, min: number, max: number) => {
+	const n = Number(value);
+	return value.trim() !== '' && Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+
+export function validateHeroEnquiry(values: HeroEnquiryValues, now = new Date()): HeroEnquiryErrors {
+	const errors: HeroEnquiryErrors = {};
+	const places = values.destinations;
+	if (!places.length) errors.destinations = 'Choose at least one destination.';
+	else if (places.length > MAX_HERO_DESTINATIONS || places.some((slug) => slug !== NOT_SURE && !SLUG.test(slug)) || (places.includes(NOT_SURE) && places.length > 1)) errors.destinations = 'Please choose destinations from the list.';
+	if (!values.travel_month) errors.travel_month = 'Choose a month.';
+	else if (values.travel_month !== NOT_SURE && !isUpcomingMonth(values.travel_month, 24, now)) errors.travel_month = 'Please choose a month from the list.';
+	if (whole(values.adults, 1, MAX_TRAVELLERS) === null) errors.adults = `Adults must be between 1 and ${MAX_TRAVELLERS}.`;
+	if (whole(values.children, 0, MAX_TRAVELLERS) === null) errors.children = `Children must be between 0 and ${MAX_TRAVELLERS}.`;
+	const name = values.full_name.trim();
+	if (name.length < 2 || name.length > 100) errors.full_name = 'Please enter your full name.';
+	if (!validEmail(values.email.trim())) errors.email = 'Please enter a valid email address.';
+	const phone = checkOptionalPhone(values.dial_code, values.phone);
+	if (!phone.ok) errors.phone = phone.message;
+	return errors;
+}
+
+/** "tanzania" as "Tanzania", "south-africa" as "South Africa". */
+export const countryName = (slug: string) => slug.split('-').filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+
+/** "2 adults, 0 children", "1 adult, 1 child". */
+export const travellersLabel = (adults: number, children: number) =>
+	`${adults} ${adults === 1 ? 'adult' : 'adults'}, ${children} ${children === 1 ? 'child' : 'children'}`;

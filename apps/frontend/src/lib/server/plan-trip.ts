@@ -17,6 +17,7 @@ export async function planTrip({ request, fetch, getClientAddress }: RequestEven
 	if (value('company_website')) return fail(400, { success: false, message: 'Unable to send this request.' });
 	const answers = parsePlan(String(data.get('plan') ?? ''), earliestDay());
 	if (!answers) return fail(400, { success: false, message: 'Something went wrong with your answers. Please check them and try again.' });
+	if (!answers.consent) return fail(400, { success: false, message: 'Please tick the box so we can contact you about your enquiry.', field: 'consent' });
 	const contact = checkContact({ full_name: value('full_name'), email: value('email'), dial_code: value('dial_code'), phone: value('phone') }, answers.contact);
 	if (!contact.ok) return fail(400, { success: false, message: contact.message, field: contact.field });
 	// One key per page load: a repeat of the same request carries the same reference.

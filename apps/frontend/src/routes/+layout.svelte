@@ -8,6 +8,9 @@
 	import { safeUrl } from '$lib/home-content';
 	import ConsentBanner from '$lib/components/consent-banner.svelte';
 	import CompareTray from '$lib/components/tours/compare-tray.svelte';
+	import PlannerDialog from '$lib/components/planner/planner-dialog.svelte';
+	import { PLANNER_PATH } from '$lib/planner/plan-href';
+	import { openPlanner, plannerOptions } from '$lib/planner/planner-dialog.svelte';
 	import { consent } from '$lib/admin/consent';
 	import { trackPageView, trackSession } from '$lib/admin/analytics';
 	import { rememberFirstTouch } from '$lib/tracking/attribution';
@@ -32,9 +35,43 @@
 		trackSession();
 		const stopLinks = installLinkTracking();
 		const stopConsent = consent.subscribe((value) => value === 'granted' && rememberFirstTouch());
+		// Every "Plan my safari" link opens the planner as a popup, on any page but
+		// the planner's own. Capture phase, so it runs before the router follows
+		// the link; a new tab, a modifier key or no JavaScript still opens the page.
+		const plannerLink = (event: Event) => {
+			const link = (event.target as Element | null)?.closest?.('a[href]');
+			if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return null;
+			const url = new URL(link.href, window.location.href);
+			return url.origin === window.location.origin && url.pathname === PLANNER_PATH && window.location.pathname !== PLANNER_PATH ? url : null;
+		};
+		const onPlanClick = (event: MouseEvent) => {
+			if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			const url = plannerLink(event);
+			if (!url) return;
+			event.preventDefault();
+			openPlanner(url.search);
+		};
+		// Hovering or focusing the link starts loading its options, so the popup fills in sooner.
+		// The router's own hover preload of the page is switched off for these links: the popup needs only its options.
+		const onPlanIntent = (event: Event) => {
+			const url = plannerLink(event);
+			if (!url) return;
+			const link = (event.target as Element).closest('a[href]') as HTMLAnchorElement;
+			link.dataset.sveltekitPreloadData = 'off';
+			link.dataset.sveltekitPreloadCode = 'off';
+			plannerOptions(url.search).catch(() => {});
+		};
+		window.addEventListener('click', onPlanClick, true);
+		document.addEventListener('pointerover', onPlanIntent, { passive: true, capture: true });
+		document.addEventListener('touchstart', onPlanIntent, { passive: true, capture: true });
+		document.addEventListener('focusin', onPlanIntent);
 		return () => {
 			stopLinks();
 			stopConsent();
+			window.removeEventListener('click', onPlanClick, true);
+			document.removeEventListener('pointerover', onPlanIntent, true);
+			document.removeEventListener('touchstart', onPlanIntent, true);
+			document.removeEventListener('focusin', onPlanIntent);
 			motion();
 		};
 	});
@@ -68,4 +105,4 @@
 </svelte:head>
 
 {@render children()}
-{#if isPublic}<CompareTray /><ConsentBanner />{/if}
+{#if isPublic}<CompareTray /><ConsentBanner /><PlannerDialog />{/if}

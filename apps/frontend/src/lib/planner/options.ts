@@ -9,9 +9,14 @@
 export const NOT_SURE = 'not_sure';
 export const NOT_SURE_LABEL = 'Not sure yet';
 
-export const MAX_TYPES = 3;
+/** Interests are "select all that apply"; this only caps what the server keeps. */
+export const MAX_TYPES = 12;
 export const MAX_PRIORITIES = 3;
 export const MAX_NOTES = 2000;
+export const MAX_COUNTRIES = 10;
+export const MAX_OCCASION = 120;
+/** Children are 0–15; from 16 a traveller counts as an adult. */
+export const CHILD_MAX_AGE = 15;
 
 export const PARTIES = [
 	{ id: 'solo', label: 'Solo', hint: 'Just me' },
@@ -46,6 +51,34 @@ export const COMFORTS = [
 ] as const;
 export type ComfortId = (typeof COMFORTS)[number]['id'];
 
+/**
+ * The accommodation level a traveller asks for: the four levels the stays are
+ * graded in (BUDGET, MID_RANGE, LUXURY, PREMIUM_LUXURY). High-end is premium luxury.
+ */
+export const ACCOMMODATIONS = [
+	{ id: 'budget', label: 'Budget' },
+	{ id: 'midrange', label: 'Mid-range' },
+	{ id: 'luxury', label: 'Luxury' },
+	{ id: 'premium', label: 'High-end' }
+] as const;
+export type AccommodationId = (typeof ACCOMMODATIONS)[number]['id'];
+
+/** Budget per person, in US dollars, before international flights. */
+export const BUDGETS = [
+	{ id: 'under-2000', label: 'Under USD 2,000' },
+	{ id: '2000-4000', label: 'USD 2,000 – 4,000' },
+	{ id: '4000-6000', label: 'USD 4,000 – 6,000' },
+	{ id: '6000-10000', label: 'USD 6,000 – 10,000' },
+	{ id: '10000-plus', label: 'Over USD 10,000' }
+] as const;
+export type BudgetId = (typeof BUDGETS)[number]['id'];
+
+export const SAFARI_TYPES = [
+	{ id: 'private', label: 'Private' },
+	{ id: 'shared', label: 'Shared' }
+] as const;
+export type SafariTypeId = (typeof SAFARI_TYPES)[number]['id'];
+
 export const STAGES = [
 	{ id: 'exploring', label: 'Just exploring ideas', desc: 'I’d like help understanding what’s possible.' },
 	{ id: 'comparing', label: 'Comparing options', desc: 'I’m weighing up routes, styles and prices.' },
@@ -64,32 +97,32 @@ export type ContactId = (typeof CONTACTS)[number]['id'];
 
 /** Country codes offered beside the phone number. None is preselected. */
 export const DIAL_CODES = [
-	{ code: '+255', country: 'Tanzania' },
-	{ code: '+254', country: 'Kenya' },
-	{ code: '+256', country: 'Uganda' },
-	{ code: '+250', country: 'Rwanda' },
-	{ code: '+27', country: 'South Africa' },
-	{ code: '+44', country: 'United Kingdom' },
-	{ code: '+353', country: 'Ireland' },
-	{ code: '+1', country: 'USA / Canada' },
-	{ code: '+49', country: 'Germany' },
-	{ code: '+33', country: 'France' },
-	{ code: '+34', country: 'Spain' },
-	{ code: '+39', country: 'Italy' },
-	{ code: '+31', country: 'Netherlands' },
-	{ code: '+32', country: 'Belgium' },
-	{ code: '+41', country: 'Switzerland' },
-	{ code: '+43', country: 'Austria' },
-	{ code: '+46', country: 'Sweden' },
-	{ code: '+47', country: 'Norway' },
-	{ code: '+45', country: 'Denmark' },
-	{ code: '+48', country: 'Poland' },
-	{ code: '+351', country: 'Portugal' },
-	{ code: '+971', country: 'United Arab Emirates' },
-	{ code: '+91', country: 'India' },
-	{ code: '+86', country: 'China' },
-	{ code: '+61', country: 'Australia' },
-	{ code: '+64', country: 'New Zealand' }
+	{ code: '+255', country: 'Tanzania', flag: 'tz' },
+	{ code: '+254', country: 'Kenya', flag: 'ke' },
+	{ code: '+256', country: 'Uganda', flag: 'ug' },
+	{ code: '+250', country: 'Rwanda', flag: 'rw' },
+	{ code: '+27', country: 'South Africa', flag: 'za' },
+	{ code: '+44', country: 'United Kingdom', flag: 'gb' },
+	{ code: '+353', country: 'Ireland', flag: 'ie' },
+	{ code: '+1', country: 'USA / Canada', flag: 'us' },
+	{ code: '+49', country: 'Germany', flag: 'de' },
+	{ code: '+33', country: 'France', flag: 'fr' },
+	{ code: '+34', country: 'Spain', flag: 'es' },
+	{ code: '+39', country: 'Italy', flag: 'it' },
+	{ code: '+31', country: 'Netherlands', flag: 'nl' },
+	{ code: '+32', country: 'Belgium', flag: 'be' },
+	{ code: '+41', country: 'Switzerland', flag: 'ch' },
+	{ code: '+43', country: 'Austria', flag: 'at' },
+	{ code: '+46', country: 'Sweden', flag: 'se' },
+	{ code: '+47', country: 'Norway', flag: 'no' },
+	{ code: '+45', country: 'Denmark', flag: 'dk' },
+	{ code: '+48', country: 'Poland', flag: 'pl' },
+	{ code: '+351', country: 'Portugal', flag: 'pt' },
+	{ code: '+971', country: 'United Arab Emirates', flag: 'ae' },
+	{ code: '+91', country: 'India', flag: 'in' },
+	{ code: '+86', country: 'China', flag: 'cn' },
+	{ code: '+61', country: 'Australia', flag: 'au' },
+	{ code: '+64', country: 'New Zealand', flag: 'nz' }
 ] as const;
 
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -102,7 +135,11 @@ export type PlanContext = { kind: 'tour' | 'stay' | 'destination'; slug: string;
 
 /** Everything the planner sends besides the contact details and free-text notes. */
 export type PlanAnswers = {
+	/** The countries they would like to visit, or "Not sure yet" alone. */
+	countries: Named[];
+	/** Interests: the published trip types. */
 	types: Named[];
+	safariType: SafariTypeId | typeof NOT_SURE | '';
 	party: PartyId | '';
 	adults: number;
 	children: number;
@@ -119,10 +156,18 @@ export type PlanAnswers = {
 	length: LengthId | typeof NOT_SURE | '';
 	pace: PaceId | typeof NOT_SURE | '';
 	priorities: Named[];
-	comfort: ComfortId | typeof NOT_SURE | '';
-	/** USD per person; null until the slider is moved. */
+	comfort: AccommodationId | typeof NOT_SURE | '';
+	/** A budget band per person (BUDGETS). */
+	budgetBand: BudgetId | typeof NOT_SURE | '';
+	/** USD per person from the older slider planner; null when not given. */
 	budget: number | null;
 	budgetUnsure: boolean;
+	/** A honeymoon, anniversary, birthday… in their own words. */
+	occasion: string;
+	/** ISO 3166 code of the country they live in. */
+	residence: string;
+	/** They agreed to be contacted about this enquiry. */
+	consent: boolean;
 	stage: StageId | typeof NOT_SURE | '';
 	contact: ContactId;
 	whatsappOk: boolean;
@@ -140,7 +185,9 @@ export type PlanAnswers = {
 export const notSure = (): Named => ({ slug: NOT_SURE, name: NOT_SURE_LABEL });
 
 export const emptyAnswers = (year: number): PlanAnswers => ({
+	countries: [],
 	types: [],
+	safariType: '',
 	party: '',
 	adults: 2,
 	children: 0,
@@ -155,10 +202,14 @@ export const emptyAnswers = (year: number): PlanAnswers => ({
 	pace: '',
 	priorities: [],
 	comfort: '',
+	budgetBand: '',
 	budget: null,
 	budgetUnsure: false,
+	occasion: '',
+	residence: '',
+	consent: false,
 	stage: '',
-	contact: 'whatsapp',
+	contact: 'email',
 	whatsappOk: false,
 	context: null,
 	suggested: [],
@@ -175,9 +226,15 @@ const labelIn = (list: readonly { id: string; label: string }[], id: string) =>
 export const partyLabel = (id: string) => labelIn(PARTIES, id);
 export const lengthLabel = (id: string) => labelIn(LENGTHS, id);
 export const paceLabel = (id: string) => labelIn(PACES, id);
-export const comfortLabel = (id: string) => labelIn(COMFORTS, id);
+export const comfortLabel = (id: string) => labelIn(ACCOMMODATIONS, id);
 export const stageLabel = (id: string) => labelIn(STAGES, id);
 export const contactLabel = (id: string) => labelIn(CONTACTS, id);
+export const budgetBandLabel = (id: string) => labelIn(BUDGETS, id);
+export const safariTypeLabel = (id: string) => labelIn(SAFARI_TYPES, id);
+
+/** The party, read from the head count: the counters are the only thing asked. */
+export const partyFor = (adults: number, children: number): PartyId =>
+	children > 0 ? 'family' : adults === 1 ? 'solo' : adults === 2 ? 'couple' : 'group';
 
 /** "$4,000": staff read in USD, the currency tours are priced in. */
 export const usd = (amount: number) => `$${Math.round(amount).toLocaleString('en-US')}`;
@@ -237,5 +294,6 @@ export const whenShort = (a: Pick<PlanAnswers, 'dateMode' | 'year' | 'month' | '
 
 export const namesText = (list: Named[]) => list.map((item) => item.name).join(', ');
 
-export const budgetText = (a: Pick<PlanAnswers, 'budget' | 'budgetUnsure'>) =>
-	a.budgetUnsure ? NOT_SURE_LABEL : a.budget !== null ? `Up to ${usd(a.budget)} per person` : '';
+/** The band chosen, or the older slider's "up to" figure. */
+export const budgetText = (a: Pick<PlanAnswers, 'budget' | 'budgetUnsure'> & Partial<Pick<PlanAnswers, 'budgetBand'>>) =>
+	a.budgetBand ? budgetBandLabel(a.budgetBand) : a.budgetUnsure ? NOT_SURE_LABEL : a.budget !== null ? `Up to ${usd(a.budget)} per person` : '';

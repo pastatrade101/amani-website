@@ -1,28 +1,66 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
-import { HERO_STYLES, validateHeroEnquiry, type HeroEnquiryResult, type HeroEnquiryValues } from '../hero-enquiry';
+import { NOT_SURE } from '../planner/options.js';
+import { monthLabel } from '../forms/travel-months.js';
+import { checkOptionalPhone } from '../forms/contact.js';
+import { countryName, travellersLabel, validateHeroEnquiry, type HeroEnquiryResult, type HeroEnquiryValues } from '../hero-enquiry.js';
 
-/** Uses the same bookings API and form guard as the detailed trip planner. */
-export function createHeroEnquiry(send:(payload:Record<string,unknown>,event:RequestEvent)=>Promise<unknown>) {
- return async (event:RequestEvent) => {
-  const data=await event.request.formData();
-  const get=(key:string)=>String(data.get(key)??'').trim();
-  const values:HeroEnquiryValues={full_name:get('full_name'),email:get('email'),details:get('details'),travel_date:get('travel_date'),adults:get('adults'),children:get('children'),accommodation_style:get('accommodation_style')};
-  const errors=validateHeroEnquiry(values);
-  const response=(success:boolean,message:string):HeroEnquiryResult=>({formKind:'hero',success,message,values:success?null:values,errors});
-  if(get('website'))return fail(400,response(false,'Unable to send this enquiry.'));
-  if(Object.keys(errors).length)return fail(400,response(false,'Please check the highlighted fields.'));
-  // Only what the visitor actually gave is forwarded; nothing is assumed.
-  const adults=values.adults?Number(values.adults):undefined;
-  const children=values.children?Number(values.children):undefined;
-  const style=HERO_STYLES.find(item=>item.id===values.accommodation_style);
-  const trip=[style?`${style.label} safari`:'',values.travel_date?`starting ${values.travel_date}`:'',adults?`${adults} ${adults===1?'adult':'adults'}${children?` and ${children} ${children===1?'child':'children'}`:''}`:''].filter(Boolean).join(', ');
-  const message=values.details||(trip?`Please help me plan a safari: ${trip}.`:'Please help me plan a safari. Travel dates and party size are not yet specified.');
-  try {
-   await send({full_name:values.full_name,email:values.email,message,...(values.travel_date?{travel_date:values.travel_date}:{}),...(adults?{number_of_adults:adults}:{}),...(children!==undefined&&adults?{number_of_children:children}:{}),source:'homepage_trip_planner',idempotency_key:get('idempotency_key')||undefined,hp_company:'',lead_context:{v:1,form_type:'homepage_trip_planner',form_variant:'hero',page:{url:event.url.href,title:'Plan your safari'},answers:{details:values.details,...(values.travel_date?{travel_date:values.travel_date}:{}),...(adults?{adults}:{}),...(children!==undefined?{children}:{}),...(style?{accommodation_style:style.id}:{}),party_size_unconfirmed:!adults}}},event);
-   return response(true,'Thank you — your safari request has been received. Our team will reply by email.');
-  } catch(reason) {
-   const status=reason && typeof reason==='object' && 'status' in reason ? Number(reason.status):503;
-   return fail([428,429].includes(status)?429:503,response(false,[428,429].includes(status)?'Please wait a few minutes before sending another enquiry.':'We couldn’t send your enquiry. Your details are still here; please try again.'));
-  }
- };
+/**
+ * The home page hero form, sent to the bookings API like the other enquiry
+ * forms. A month is not a date, so no travel_date is sent: the month is in the
+ * message and in lead_context.answers.
+ */
+export function createHeroEnquiry(send: (payload: Record<string, unknown>, event: RequestEvent) => Promise<unknown>) {
+	return async (event: RequestEvent) => {
+		const data = await event.request.formData();
+		const get = (key: string) => String(data.get(key) ?? '').trim();
+		const values: HeroEnquiryValues = {
+			destinations: [...new Set(data.getAll('destination').map((value) => String(value).trim()).filter(Boolean))].slice(0, 20),
+			travel_month: get('travel_month'),
+			adults: get('adults'),
+			children: get('children'),
+			full_name: get('full_name'),
+			email: get('email'),
+			dial_code: get('dial_code'),
+			phone: get('phone')
+		};
+		const errors = validateHeroEnquiry(values);
+		const response = (success: boolean, message: string): HeroEnquiryResult => ({ formKind: 'hero', success, message, values: success ? null : values, errors: success ? {} : errors });
+		if (get('website')) return fail(400, response(false, 'Unable to send this enquiry.'));
+		if (Object.keys(errors).length) return fail(400, response(false, 'Please check the highlighted fields.'));
+
+		const adults = Number(values.adults);
+		const children = Number(values.children);
+		const phone = checkOptionalPhone(values.dial_code, values.phone);
+		const places = values.destinations.includes(NOT_SURE) ? 'Destination not decided yet' : values.destinations.map(countryName).join(', ');
+		const month = values.travel_month === NOT_SURE ? 'Travel month not decided yet' : monthLabel(values.travel_month);
+		const message = `Safari ideas request: ${places} · ${month} · ${travellersLabel(adults, children)}`;
+		try {
+			await send(
+				{
+					full_name: values.full_name,
+					email: values.email,
+					...(phone.ok && phone.phone ? { phone: phone.phone } : {}),
+					number_of_adults: adults,
+					number_of_children: children,
+					message,
+					source: 'homepage_trip_planner',
+					idempotency_key: get('idempotency_key') || undefined,
+					hp_company: '',
+					lead_context: {
+						v: 1,
+						form_type: 'homepage_trip_planner',
+						form_variant: 'hero',
+						page: { url: event.url.href, title: 'Plan your safari' },
+						answers: { destinations: values.destinations, travel_month: values.travel_month, adults, children }
+					}
+				},
+				event
+			);
+			return response(true, 'Thank you, your request is with our safari team. We’ll be in touch with ideas for your trip.');
+		} catch (reason) {
+			const status = reason && typeof reason === 'object' && 'status' in reason ? Number(reason.status) : 503;
+			const waiting = [428, 429].includes(status);
+			return fail(waiting ? 429 : 503, response(false, waiting ? 'Please wait a few minutes before sending another enquiry.' : 'We couldn’t send your request. Your details are still here; please try again.'));
+		}
+	};
 }

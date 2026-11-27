@@ -119,7 +119,7 @@
 		{#if related.length}<SafariSimilar tours={related} />{/if}
 		<SafariGuide {tour} {days} {styles} {style} {quoteHref} onEnquire={enquireAboutTour} />
 	</div>
-	{#if enquirySection}<Enquiry section={enquirySection} {form} interest={enquiryInterest} optionalActivities={activities.filter((item) => item.is_optional)} bind:selectedIds={selectedOptionalIds} />{/if}
+	{#if enquirySection}<Enquiry section={enquirySection} {form} interest={enquiryInterest} optionalActivities={activities.filter((item) => item.is_optional)} bind:selectedIds={selectedOptionalIds} heading="Interested in this safari?" intro="Our local safari experts can personalise this itinerary to your travel dates, preferences and budget." buttonLabel="Enquire about this safari" image={heroImage} />{/if}
 </main>
 {#if photos.length > 1}<StayLightbox {photos} bind:open={photosOpen} bind:index={photoIndex} title={tour.title} />{/if}
 <SiteFooter visible={chrome.visible} destinations={chrome.destinations} onInterest={chooseInterest} {onPage} />

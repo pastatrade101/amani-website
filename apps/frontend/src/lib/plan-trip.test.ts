@@ -24,7 +24,7 @@ test('every answer is coerced to the shared options', () => {
 	assert.equal(a.length, '');
 	assert.equal(a.pace, 'not_sure');
 	assert.equal(a.comfort, '');
-	assert.equal(a.contact, 'whatsapp');
+	assert.equal(a.contact, 'email');
 	assert.deepEqual(a.types, [{ slug: 'ok', name: 'A'.repeat(120) }]);
 	assert.equal(a.context, null);
 	assert.deepEqual(coercePlan({ types: [{ slug: 'ok', name: 'Ok' }, { slug: 'not_sure', name: 'x' }] }, TODAY).types, [{ slug: 'not_sure', name: 'Not sure yet' }]);
@@ -32,6 +32,20 @@ test('every answer is coerced to the shared options', () => {
 	const dates = coercePlan({ dateMode: 'exact', startDate: '2027-03-09', endDate: '2027-04-01' }, TODAY);
 	assert.equal(dates.startDate, '');
 	assert.equal(coercePlan({ dateMode: 'exact', startDate: '2027-04-02', endDate: '2027-04-01' }, TODAY).endDate, '');
+	// The three-step form's answers: countries, safari type, accommodation level, budget band, residence and consent.
+	const b = coercePlan({ countries: [{ slug: 'tanzania', name: 'Tanzania' }, { slug: 'bad slug!', name: 'x' }], safariType: 'shared', comfort: 'premium', budgetBand: '4000-6000', budget: 9000, occasion: '  Honeymoon\n', residence: 'gb', consent: 'yes', childAges: [16, 3], children: 2 }, TODAY);
+	assert.deepEqual(b.countries, [{ slug: 'tanzania', name: 'Tanzania' }]);
+	assert.equal(b.safariType, 'shared');
+	assert.equal(b.comfort, 'premium');
+	assert.equal(b.budgetBand, '4000-6000');
+	assert.equal(b.budget, null);
+	assert.equal(b.occasion, 'Honeymoon');
+	assert.equal(b.consent, false);
+	assert.deepEqual(b.childAges, [null, 3]);
+	assert.equal(coercePlan({ residence: 'GB', consent: true, safariType: 'bus', budgetBand: '1' }, TODAY).residence, 'GB');
+	assert.equal(coercePlan({ residence: 'XX' }, TODAY).residence, '');
+	assert.equal(coercePlan({ safariType: 'bus', budgetBand: '1' }, TODAY).safariType, '');
+	assert.equal(coercePlan({ consent: true }, TODAY).consent, true);
 	assert.equal(parsePlan('{not json', TODAY), null);
 	assert.equal(parsePlan(JSON.stringify({ notes: 'x'.repeat(9000) }), TODAY), null);
 });
@@ -57,7 +71,7 @@ test('the message staff read, in a fixed order, with campaign data after the mar
 	const lines = message.split('\n');
 	assert.equal(lines[0], 'Trip plan K2A-1A2B3C4D: Wildlife safaris · July 2027 · 2 adults, 1 child');
 	assert.deepEqual(lines.slice(1, 5), ['', 'Their message:', 'Celebrating 40 years!', 'For our team']);
-	assert.ok(message.includes('Travellers: Family · 2 adults, 1 child (age 8)\nWhen: Flexible · July 2027\nLength: 8–10 days\nPace: Balanced'));
+	assert.ok(message.includes('When: Flexible · July 2027\nLength: 8–10 days\nInterests: Wildlife safaris\nTravellers: Family · 2 adults, 1 child (age 8)\nPace: Balanced'));
 	assert.ok(message.includes('Budget: Up to $4,000 per person (USD)'));
 	assert.ok(message.includes('Interested in: Serengeti National Park (destination)'));
 	assert.ok(message.includes('Preferred contact: WhatsApp (happy to receive WhatsApp messages)'));
@@ -68,7 +82,7 @@ test('the message staff read, in a fixed order, with campaign data after the mar
 	assert.match(team, /Came from: google \/ cpc · Campaign: summer · gclid: abc123 · First visit: \/destinations\/serengeti, www\.google\.com/);
 	assert.match(team, /Planner opened from: destination_page · Last CTA: destination_page:plan_my_trip/);
 	assert.equal(composeSubject(a, 'K2A-1A2B3C4D'), 'Plan my trip · K2A-1A2B3C4D · Wildlife safaris · Jul 2027');
-	assert.deepEqual(recapRows(a).map((row) => row.label), ['Trip type', 'Travellers', 'When', 'Priorities', 'Comfort']);
+	assert.deepEqual(recapRows(a).map((row) => row.label), ['When', 'Length', 'Interests', 'Travellers', 'Accommodation']);
 	// No campaign data, no staff-only block.
 	assert.ok(!composeMessage(coercePlan({ ...plan, campaign: {}, from: '', lastCta: '' }, TODAY), 'K2A-1A2B3C4D', '').includes(TEAM_MARKER));
 });
@@ -92,4 +106,16 @@ test('campaign tags never carry an email address or phone number', () => {
 	assert.equal(safeCampaignValue('gclid', 'Cj0KCQ-abc_123'), 'Cj0KCQ-abc_123');
 	assert.equal(safeCampaignValue('gclid', 'abc def'), '');
 	assert.deepEqual(landingFrom(new URL('https://key2africa.example/?utm_source=mail&utm_content=a%40b.com'), ''), { utm_source: 'mail', landing: '/' });
+});
+
+test('the three-step form reads back countries first, with the band and residence in words', () => {
+	const a = coercePlan({ ...plan, countries: [{ slug: 'tanzania', name: 'Tanzania' }, { slug: 'kenya', name: 'Kenya' }], safariType: 'private', comfort: 'premium', budgetBand: '4000-6000', occasion: 'Our 40th anniversary', residence: 'GB', consent: true }, TODAY);
+	const message = composeMessage(a, 'K2A-1A2B3C4D', '');
+	assert.equal(message.split('\n')[0], 'Trip plan K2A-1A2B3C4D: Tanzania, Kenya · July 2027 · 2 adults, 1 child');
+	assert.ok(message.includes('Countries: Tanzania, Kenya\nWhen: Flexible · July 2027\nLength: 8–10 days\nSafari type: Private\nInterests: Wildlife safaris'));
+	assert.ok(message.includes('Accommodation: High-end\nBudget: USD 4,000 – 6,000 per person\nSpecial occasion: Our 40th anniversary\nLives in: United Kingdom'));
+	assert.ok(coercePlan({ budgetBand: 'not_sure' }, TODAY).budgetBand === 'not_sure');
+	assert.ok(composeMessage(coercePlan({ budgetBand: 'not_sure' }, TODAY), 'K2A-1A2B3C4D', '').includes('Budget: Not sure yet\n'));
+	assert.equal(composeSubject(a, 'K2A-1A2B3C4D'), 'Plan my trip · K2A-1A2B3C4D · Tanzania, Kenya · Jul 2027');
+	assert.deepEqual(recapRows(a).map((row) => row.label), ['Countries', 'When', 'Length', 'Interests', 'Travellers', 'Accommodation']);
 });

@@ -191,7 +191,8 @@ export function recommend(a: PlanAnswers, tours: PlannerTour[], stays: PlannerSt
 				} else score -= Math.min(Math.abs(tour.days - (band.min + band.max) / 2), 8) * 0.4;
 			}
 			if (a.comfort && a.comfort !== NOT_SURE && tour.styles.length) {
-				if (tour.styles.includes(a.comfort)) {
+				// Tours are priced in three styles; a high-end stay is their luxury style.
+				if (tour.styles.includes(a.comfort === 'premium' ? 'luxury' : a.comfort)) {
 					score += 1.5;
 					reasons.push(`Offered in ${comfortLabel(a.comfort).toLowerCase()} style`);
 				} else score -= 0.5;
