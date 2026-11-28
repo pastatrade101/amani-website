@@ -59,6 +59,10 @@
 	}
 
 	onMount(() => {
+		// Boxes ticked before the page finished loading still count.
+		const early = [...(card?.querySelectorAll<HTMLInputElement>('input[name="country"]:checked') ?? [])].map((box) => box.value);
+		if (early.length && !destinations.length) destinations = early.includes(NOT_SURE) ? [NOT_SURE] : early;
+
 		// The destination menu closes on a click elsewhere or on Escape.
 		const outside = (event: PointerEvent) => {
 			const menu = card?.querySelector('details[open]');
