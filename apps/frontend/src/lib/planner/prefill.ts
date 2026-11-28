@@ -4,13 +4,17 @@ import type { PlannerSeason } from './planner';
 /** What a link to the planner may prefill. Values that match nothing published are dropped. */
 export type PlanPrefill = {
 	context: PlanContext | null;
-	/** The country of the place the visitor came from, ticked for them. */
-	country: string;
+	/** Countries ticked for them: the place they came from, or what they chose in the home hero. */
+	countries: string[];
+	/** The hero's "Not sure yet" for where. */
+	countriesUnsure: boolean;
 	type: string;
 	party: PartyId | '';
 	year: number | null;
 	month: number | null;
 	date: string;
+	/** The hero's "Not sure yet" for when. */
+	monthUnsure: boolean;
 	from: string;
 };
 

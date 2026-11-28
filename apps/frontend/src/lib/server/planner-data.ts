@@ -4,7 +4,7 @@ import { referenceDestinations } from '$lib/data/reference';
 import { fallbackSeasons, type Season } from '$lib/seasons';
 import { countryGroups } from '$lib/countries';
 import { destinationFlag } from '$lib/forms/regions';
-import { MONTH_NAMES, PARTIES, type PlanContext } from '$lib/planner/options';
+import { MONTH_NAMES, NOT_SURE, PARTIES, type PlanContext } from '$lib/planner/options';
 import { plannerStay, plannerTour, tripTypes, type PlannerSeason } from '$lib/planner/planner';
 import type { PlanPrefill, PlannerData } from '$lib/planner/prefill';
 import type { Category, Destination, Paginated, Stay, Tour } from '$lib/types/api';
@@ -75,14 +75,21 @@ export async function plannerData(fetch: typeof globalThis.fetch, url: URL, base
 	const parsed = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? new Date(`${rawDate}T00:00:00Z`) : null;
 	const date = parsed && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === rawDate && rawDate >= now.toISOString().slice(0, 10) && Number(rawDate.slice(0, 4)) <= now.getFullYear() + 2 ? rawDate : '';
 
+	// Countries by slug (?country=kenya&country=uganda, from the home hero), plus the place's own country.
+	const asked = query.getAll('country').flatMap((value) => value.split(',')).map((value) => value.trim().toLowerCase());
+	const place = destination ? (countryGroups([destination])[0]?.slug ?? '') : '';
+	const picked = countries.filter((country) => country.slug === place || asked.includes(country.slug)).map((country) => country.slug);
+
 	const prefill: PlanPrefill = {
 		context,
-		country: destination ? (countryGroups([destination])[0]?.slug ?? '') : '',
+		countries: picked,
+		countriesUnsure: !picked.length && asked.includes(NOT_SURE),
 		type: types.find((type) => type.slug === slug('category'))?.slug ?? '',
 		party: PARTIES.find((party) => party.id === slug('persona'))?.id ?? '',
 		year,
 		month,
 		date,
+		monthUnsure: !date && year === null && rawMonth === NOT_SURE,
 		from: /^[a-z0-9_]{1,40}$/.test(slug('from')) ? slug('from') : ''
 	};
 	return {

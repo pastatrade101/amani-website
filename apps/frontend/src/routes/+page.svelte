@@ -69,7 +69,7 @@
 <main id="main" class="home-page">
 	{#each blocks as section (section.section_key)}
 		{#if section.section_key === 'hero'}
-			<Hero {section} {canEnquire} countries={heroCountries} form={form?.formKind === 'hero' ? form : null} />
+			<Hero {section} {canEnquire} countries={heroCountries} />
 		{:else if section.section_key === 'company_intro'}
 			<HomeIntro {section} {team} {canEnquire} />
 		{:else if section.section_key === 'safari_packages'}

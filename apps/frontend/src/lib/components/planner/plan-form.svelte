@@ -32,6 +32,7 @@
 	import { cleanLine, phoneDigits, validEmail } from '$lib/planner/compose';
 	import { PLANNER_PATH } from '$lib/planner/plan-href';
 	import type { PlannerData } from '$lib/planner/prefill';
+	import TravelWhen from '$lib/components/forms/travel-when.svelte';
 	import { residenceOptions } from '$lib/forms/regions';
 	import { createFormTracker } from '$lib/tracking/form-tracker';
 	import { newTransactionId } from '$lib/tracking/data-layer';
@@ -60,6 +61,8 @@
 
 	// ── Answers ─────────────────────────────────────────────────────────────────
 	let a = $state<PlanAnswers>(emptyAnswers(thisYear));
+	// When: an exact start date, or a month ("2027-07" or 'not_sure'); never both.
+	let travelDate = $state('');
 	let travelMonth = $state('');
 	let duration = $state('');
 	let safariType = $state('');
@@ -83,16 +86,19 @@
 	$effect(() => {
 		if (!data || ready) return;
 		const prefill = data.prefill;
-		const country = data.countries.find((item) => item.slug === prefill.country);
-		if (country) a.countries = [{ slug: country.slug, name: country.name }];
+		const picked = data.countries.filter((item) => prefill.countries.includes(item.slug));
+		if (picked.length) a.countries = picked.map((item) => ({ slug: item.slug, name: item.name }));
+		else if (prefill.countriesUnsure) a.countries = [notSure()];
 		const type = data.types.find((item) => item.slug === prefill.type);
 		if (type) a.types = [{ slug: type.slug, name: type.name }];
 		if (prefill.party === 'family') [a.children, a.childAges] = [1, [null]];
 		else if (prefill.party === 'solo') a.adults = 1;
 		a.context = prefill.context;
 		a.from = prefill.from;
-		const month = prefill.date ? prefill.date.slice(0, 7) : prefill.year !== null && prefill.month !== null ? `${prefill.year}-${pad(prefill.month + 1)}` : '';
-		if (months.some((item) => item.value === month)) travelMonth = month;
+		const month = prefill.year !== null && prefill.month !== null ? `${prefill.year}-${pad(prefill.month + 1)}` : '';
+		if (prefill.date) travelDate = prefill.date;
+		else if (months.some((item) => item.value === month)) travelMonth = month;
+		else if (prefill.monthUnsure) travelMonth = NOT_SURE;
 		ready = true;
 	});
 
@@ -142,7 +148,7 @@
 		a.types = a.types.some((item) => item.slug === option.slug) ? a.types.filter((item) => item.slug !== option.slug) : [...a.types, option];
 		touch();
 	}
-	let monthIndex = $derived(travelMonth && travelMonth !== NOT_SURE ? Number(travelMonth.slice(5, 7)) - 1 : null);
+	let monthIndex = $derived(travelDate ? Number(travelDate.slice(5, 7)) - 1 : travelMonth && travelMonth !== NOT_SURE ? Number(travelMonth.slice(5, 7)) - 1 : null);
 	let season = $derived(monthIndex === null || !data ? null : seasonFor(data.seasons, monthIndex));
 	const monthLabel = (value: string) => (value === NOT_SURE ? NOT_SURE_LABEL : (months.find((item) => item.value === value)?.label ?? ''));
 	const lengthText = (value: string) => (value === NOT_SURE ? NOT_SURE_LABEL : (LENGTHS.find((item) => item.id === value)?.label ?? ''));
@@ -168,7 +174,7 @@
 		const e: Record<string, string> = {};
 		if (index === 0) {
 			if (!a.countries.length) e.countries = 'Choose at least one country, or “Not sure yet”.';
-			if (!travelMonth) e.month = 'Choose a month, or “Not sure yet”.';
+			if (!travelMonth && !travelDate) e.month = 'Choose a date or month, or “Not sure yet”.';
 			if (!duration) e.duration = 'Choose a length, or “Not sure yet”.';
 		}
 		if (index === LAST) {
@@ -223,16 +229,17 @@
 
 	// ── Sending ───────────────────────────────────────────────────────────────────
 	function answers(): PlanAnswers {
-		const picked = travelMonth && travelMonth !== NOT_SURE;
+		const exact = Boolean(travelDate);
+		const picked = !exact && travelMonth && travelMonth !== NOT_SURE;
 		const hasPhone = Boolean(phoneDigits(phone));
 		return {
 			...$state.snapshot(a),
 			party: partyFor(a.adults, a.children),
-			dateMode: 'flexible',
-			year: picked ? Number(travelMonth.slice(0, 4)) : thisYear,
-			month: picked ? Number(travelMonth.slice(5, 7)) - 1 : null,
-			dateUnsure: travelMonth === NOT_SURE,
-			startDate: '',
+			dateMode: exact ? 'exact' : 'flexible',
+			year: exact ? Number(travelDate.slice(0, 4)) : picked ? Number(travelMonth.slice(0, 4)) : thisYear,
+			month: exact ? Number(travelDate.slice(5, 7)) - 1 : picked ? Number(travelMonth.slice(5, 7)) - 1 : null,
+			dateUnsure: !exact && travelMonth === NOT_SURE,
+			startDate: travelDate,
 			endDate: '',
 			length: duration as PlanAnswers['length'],
 			safariType: safariType as PlanAnswers['safariType'],
@@ -282,7 +289,7 @@
 						accommodation_level: plan.comfort || undefined,
 						destination: plan.countries.map((country) => country.slug).join(',') || plan.context?.slug
 					},
-					{ travel_date: travelMonth === NOT_SURE ? '' : travelMonth, cta_clicked: lastCta(), ...campaignTags() }
+					{ travel_date: travelDate || (travelMonth === NOT_SURE ? '' : travelMonth), cta_clicked: lastCta(), ...campaignTags() }
 				);
 				return;
 			}
@@ -365,14 +372,8 @@
 
 							<div class="pair">
 								<div class="field">
-									<Label for={id('month')}>Travel month</Label>
-									<Select.Root type="single" bind:value={travelMonth} onValueChange={() => (clear('month'), touch())}>
-										<Select.Trigger id={id('month')} class="control" aria-invalid={errors.month ? 'true' : undefined} aria-describedby={fieldError('month')}>{travelMonth ? monthLabel(travelMonth) : 'Select a month'}</Select.Trigger>
-										<Select.Content class="z-[70] max-h-72">
-											{#each months as item (item.value)}<Select.Item value={item.value} label={item.label}>{item.label}</Select.Item>{/each}
-											<Select.Item value={NOT_SURE} label={NOT_SURE_LABEL}>{NOT_SURE_LABEL}</Select.Item>
-										</Select.Content>
-									</Select.Root>
+									<Label id={id('month-label')} for={id('month')}>Travel date</Label>
+									<TravelWhen id={id('month')} bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.month)} labelledby={id('month-label')} describedby={fieldError('month')} placeholder="Date or month" icon={false} months={24} onchange={() => (clear('month'), touch())} />
 									{#if errors.month}<p id={id('month-error')} class="error" role="alert">{errors.month}</p>{/if}
 								</div>
 								<div class="field">
@@ -537,7 +538,7 @@
 </div>
 
 <style>
-	.pf { --pad: clamp(16px, 4vw, 32px); background: oklch(0.99 0.006 88); color: var(--navy); }
+	.pf { --pad: clamp(16px, 4vw, 32px); --when-height: 44px; background: oklch(0.99 0.006 88); color: var(--navy); }
 
 	/* Three real photographs across the top: wildlife, a camp, the team. */
 	.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 2px; height: 104px; overflow: hidden; background: white; }

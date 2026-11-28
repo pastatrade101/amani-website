@@ -119,3 +119,12 @@ test('the three-step form reads back countries first, with the band and residenc
 	assert.equal(composeSubject(a, 'K2A-1A2B3C4D'), 'Plan my trip · K2A-1A2B3C4D · Tanzania, Kenya · Jul 2027');
 	assert.deepEqual(recapRows(a).map((row) => row.label), ['Countries', 'When', 'Length', 'Interests', 'Travellers', 'Accommodation']);
 });
+
+test('an exact start date from the date picker reads back as a date, not a month', () => {
+	const a = coercePlan({ countries: [{ slug: 'kenya', name: 'Kenya' }], dateMode: 'exact', startDate: '2027-07-14', year: 2027, month: 6, dateUnsure: false }, TODAY);
+	assert.equal(a.dateMode, 'exact');
+	assert.equal(a.startDate, '2027-07-14');
+	const rows = recapRows(a);
+	assert.equal(rows.find((row) => row.label === 'When')?.value, 'Exact dates · From 14 Jul 2027');
+	assert.match(composeSubject(a, 'K2A-1A2B3C4D'), /14 Jul 2027/);
+});

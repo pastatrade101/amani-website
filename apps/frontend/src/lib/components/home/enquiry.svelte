@@ -6,16 +6,12 @@
 	 * On phones the photo drops away and the card sits on the cream ground.
 	 */
 	import { enhance } from '$app/forms';
-	import { ArrowRight, CalendarDays, Check, ChevronDown } from '@lucide/svelte';
-	import { today, parseDate, DateFormatter, type DateValue } from '@internationalized/date';
-	import * as Popover from '$lib/components/ui/popover/index.js';
-	import { Calendar } from '$lib/components/ui/calendar/index.js';
+	import { ArrowRight, Check, ChevronDown } from '@lucide/svelte';
 	import PhoneField from '$lib/components/forms/phone-field.svelte';
+	import TravelWhen from '$lib/components/forms/travel-when.svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import { textContent } from '$lib/home-content';
 	import { activityCost } from '$lib/optional-activities';
-	import { MONTH_NAMES, NOT_SURE, NOT_SURE_LABEL } from '$lib/planner/options';
-	import { monthLabel, upcomingMonths } from '$lib/forms/travel-months';
 	import { MESSAGE_MAX, validateEnquiry, type EnquiryErrors, type EnquiryField, type EnquiryValues } from '$lib/enquiry-form';
 	import { trackEvent } from '$lib/admin/analytics';
 	import { campaignTags, lastCta } from '$lib/tracking/attribution';
@@ -40,17 +36,6 @@
 	let lede = $derived(intro ?? textContent(section.content));
 	let photo = $derived(image || PHOTO.vehiclesAcacia);
 
-	const ZONE = 'Africa/Dar_es_Salaam';
-	const dateFormat = new DateFormatter('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: ZONE });
-	// The months as a small calendar of their own, a row of years each.
-	// (Grouped by hand: Object.groupBy is missing on older iPhones.)
-	const monthsByYear = upcomingMonths(18).reduce<{ year: string; items: { value: string; short: string; label: string }[] }[]>((groups, item) => {
-		const year = item.value.slice(0, 4);
-		const month = { value: item.value, short: MONTH_NAMES[Number(item.value.slice(5)) - 1].slice(0, 3), label: item.label };
-		if (groups.at(-1)?.year === year) groups.at(-1)!.items.push(month);
-		else groups.push({ year, items: [month] });
-		return groups;
-	}, []);
 
 	let name = $state('');
 	let email = $state('');
@@ -63,23 +48,13 @@
 	let sending = $state(false);
 	let sentAgain = $state(false);
 	let idempotencyKey = $state(newTransactionId());
-	let whenOpen = $state(false);
-	let whenTab = $state<'date' | 'month'>('date');
 	let extrasOpen = $state(false);
 
-	let dateValue = $derived.by((): DateValue | undefined => { try { return travelDate ? parseDate(travelDate) : undefined; } catch { return undefined; } });
-	let whenLabel = $derived(dateValue ? dateFormat.format(dateValue.toDate(ZONE)) : travelMonth === NOT_SURE ? NOT_SURE_LABEL : monthLabel(travelMonth));
 	let chosenActivities = $derived(optionalActivities.filter((item) => selectedIds.includes(item.activity.id)));
 
 	const values = (): EnquiryValues => ({ full_name: name, email, dial_code: dialCode, phone, message, travel_date: travelDate, travel_month: travelMonth, travelers: '', interest: interest ?? '', optional_activity_ids: selectedIds });
 	const clear = (field: EnquiryField) => errors[field] && (errors = { ...errors, [field]: undefined });
 
-	function setWhen(date: string, month: string) {
-		travelDate = date;
-		travelMonth = month;
-		whenOpen = false;
-		clear('travel');
-	}
 	const selectActivity = (id: string, checked: boolean) => (selectedIds = checked ? [...new Set([...selectedIds, id])] : selectedIds.filter((value) => value !== id));
 
 	const FIELD_IDS: Partial<Record<EnquiryField, string>> = { full_name: 'enquiry-name', email: 'enquiry-email', phone: 'enquiry-phone', travel: 'enquiry-when', message: 'enquiry-message' };
@@ -189,39 +164,7 @@
 
 					<div class="field">
 						<span class="label" id="enquiry-when-label">Travel date</span>
-						<Popover.Root bind:open={whenOpen}>
-							<Popover.Trigger id="enquiry-when" class={['control', 'when', errors.travel && 'invalid']} aria-labelledby="enquiry-when-label enquiry-when-value" aria-describedby={errors.travel ? 'enquiry-when-error' : undefined}>
-								<CalendarDays class="when-icon" aria-hidden="true" />
-								<span id="enquiry-when-value" class={['when-value', !whenLabel && 'empty']}>{whenLabel || 'Select date or month'}</span>
-								<ChevronDown class="when-chev" aria-hidden="true" />
-							</Popover.Trigger>
-							<Popover.Content class="z-[70] w-auto gap-0 rounded-[var(--radius-surface)] p-0" align="start">
-								<div class="when-pop">
-									<div class="when-tabs" role="tablist" aria-label="Travel date">
-										<button type="button" role="tab" aria-selected={whenTab === 'date'} class:on={whenTab === 'date'} onclick={() => (whenTab = 'date')}>Exact date</button>
-										<button type="button" role="tab" aria-selected={whenTab === 'month'} class:on={whenTab === 'month'} onclick={() => (whenTab = 'month')}>Month</button>
-									</div>
-									{#if whenTab === 'date'}
-										<Calendar type="single" value={dateValue} onValueChange={(value) => value && setWhen(value.toString(), '')} minValue={today(ZONE)} captionLayout="dropdown" />
-									{:else}
-										<div class="months">
-											{#each monthsByYear as group (group.year)}
-												<p class="year">{group.year}</p>
-												<div class="month-grid">
-													{#each group.items as item (item.value)}<button type="button" class:on={travelMonth === item.value} aria-label={item.label} aria-pressed={travelMonth === item.value} onclick={() => setWhen('', item.value)}>{item.short}</button>{/each}
-												</div>
-											{/each}
-										</div>
-									{/if}
-									<div class="when-foot">
-										<button type="button" class:on={travelMonth === NOT_SURE} onclick={() => setWhen('', NOT_SURE)}>{NOT_SURE_LABEL}</button>
-										{#if travelDate || travelMonth}<button type="button" onclick={() => setWhen('', '')}>Clear</button>{/if}
-									</div>
-								</div>
-							</Popover.Content>
-						</Popover.Root>
-						<input type="hidden" name="travel_date" value={travelDate} />
-						<input type="hidden" name="travel_month" value={travelMonth} />
+						<TravelWhen id="enquiry-when" bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.travel)} labelledby="enquiry-when-label" describedby={errors.travel ? 'enquiry-when-error' : undefined} dateName="travel_date" monthName="travel_month" onchange={() => clear('travel')} />
 						{#if errors.travel}<p id="enquiry-when-error" class="error">{errors.travel}</p>{/if}
 					</div>
 
@@ -288,34 +231,12 @@
 	.control:focus, :global(.enquiry-card .control:focus-visible) { outline: none; border-color: var(--sun); box-shadow: 0 0 0 3px color-mix(in oklch, var(--sun) 35%, transparent); }
 	.control[aria-invalid='true'], :global(.enquiry-card .control.invalid) { border-color: var(--destructive); }
 
-	:global(.enquiry-card .when) { gap: 8px; text-align: left; cursor: pointer; }
-	:global(.enquiry-card .when[data-state='open']) { border-color: var(--sun); }
-	:global(.enquiry-card .when-icon), :global(.enquiry-card .when-chev), :global(.enquiry-card .extras-chev) { flex: none; width: 16px; height: 16px; color: var(--muted-foreground); transition: rotate 180ms ease; }
-	:global(.enquiry-card .when[data-state='open'] .when-chev) { rotate: 180deg; }
-	.when-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.when-value.empty { color: var(--muted-foreground); font-weight: 400; }
-
-	/* The date picker: two tabs, the calendar or the months, then "Not sure yet". */
-	.when-pop { display: grid; width: min(300px, calc(100vw - 32px)); padding: 8px; color: var(--navy); }
-	.when-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: var(--radius-control); background: var(--secondary); }
-	.when-tabs button { min-height: 34px; border: 0; border-radius: 6px; background: none; color: var(--muted-foreground); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; }
-	.when-tabs button.on { background: white; color: var(--navy); box-shadow: 0 1px 3px rgb(20 18 15 / .12); }
-	.when-pop :global([data-slot='calendar']) { margin-inline: auto; }
-	.months { display: grid; gap: 6px; padding: 10px 4px 4px; }
-	.year { margin-top: 4px; font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); }
-	.month-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-	.month-grid button { min-height: 36px; border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--navy); font: 500 var(--text-sm)/1 var(--font-sans); cursor: pointer; }
-	.month-grid button.on { border-color: var(--navy); background: var(--navy); color: white; font-weight: 600; }
-	.when-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
-	.when-foot button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; }
-	.when-foot button.on { background: color-mix(in oklch, var(--sun) 18%, white); }
-	.when-foot button + button { color: var(--muted-foreground); font-weight: 500; }
-	@media (hover: hover) and (pointer: fine) { .month-grid button:not(.on):hover { border-color: var(--sun); } .when-foot button:hover { background: var(--secondary); } }
 
 	/* Optional activities fold away until wanted. */
 	.extras { border: 1px solid var(--border); border-radius: var(--radius-control); background: color-mix(in oklch, var(--secondary) 45%, white); }
 	.extras summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 12px; list-style: none; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 	.extras summary::-webkit-details-marker { display: none; }
+	:global(.enquiry-card .extras-chev) { flex: none; width: 16px; height: 16px; color: var(--muted-foreground); transition: rotate 180ms ease; }
 	.extras[open] summary :global(.extras-chev) { rotate: 180deg; }
 	.extras-note { padding: 0 12px; font-size: var(--text-xs); color: var(--muted-foreground); }
 	.extras-list { display: grid; gap: 2px; max-height: 232px; margin-top: 6px; padding: 0 6px 6px; overflow-y: auto; }
@@ -343,7 +264,7 @@
 	.done-mark :global(svg) { width: 20px; height: 20px; }
 	.done button { min-height: 44px; padding: 0 16px; border: 1px solid var(--input); border-radius: var(--radius-control); background: white; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; }
 
-	@media (prefers-reduced-motion: reduce) { .submit :global(svg), :global(.enquiry-card .when-chev), :global(.enquiry-card .extras-chev) { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .submit :global(svg), :global(.enquiry-card .extras-chev) { transition: none; } }
 	@media (max-width: 1023px) { .enquiry-grid { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; } }
 	/* Tablets and phones: the heading above, the card below; on phones no photo, the cream ground. */
 	@media (max-width: 860px) {
@@ -359,6 +280,7 @@
 		.enquiry-card { padding: 20px 16px; border: 1px solid var(--border); box-shadow: 0 18px 40px -30px rgb(45 41 36 / .3); }
 		form { gap: 10px; }
 		.field { gap: 4px; }
+		.enquiry-card { --when-height: 44px; }
 		.control, :global(.enquiry-card .control), .enquiry-card :global(.phone-field input), .enquiry-card :global(.phone-field .dial) { height: 44px; min-height: 44px; font-size: 16px; }
 		.control.area { height: auto; min-height: 104px; }
 	}
