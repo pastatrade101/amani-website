@@ -24,6 +24,9 @@ const emailSwitchedOff = (): boolean =>
 export const isEmailConfigured = (): boolean =>
   !emailSwitchedOff() && Boolean(env.RESEND_API_KEY || env.SMTP_HOST);
 
+/** A reply goes to the team's inbox unless the email names its own reply address (a staff alert names the traveller). */
+const replyTo = (mail: Mail): string | undefined => mail.replyTo || env.SPECIALIST_EMAIL || undefined;
+
 const sendViaResend = async (mail: Mail): Promise<void> => {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -34,7 +37,7 @@ const sendViaResend = async (mail: Mail): Promise<void> => {
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
-      reply_to: mail.replyTo
+      reply_to: replyTo(mail)
     })
   });
   if (!res.ok) {
@@ -57,7 +60,7 @@ const sendViaSmtp = async (mail: Mail): Promise<void> => {
     subject: mail.subject,
     html: mail.html,
     text: mail.text,
-    replyTo: mail.replyTo
+    replyTo: replyTo(mail)
   });
 };
 

@@ -196,7 +196,7 @@
 
 <article class="rounded-xl border border-ink/10 bg-surface p-5 shadow-card">
   <div class="flex items-start gap-3">
-    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest/10 text-forest ring-1 ring-ink/5 dark:text-goldfinch-gold">
+    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest/10 text-forest ring-1 ring-ink/5 dark:text-brand-gold">
       <MessageCircle size={19} />
     </span>
     <div class="min-w-0 flex-1">
@@ -226,7 +226,7 @@
         </div>
       {:else}
         {#if onEnvFallback}
-          <p class="mt-3 rounded-xl border border-goldfinch-gold/35 bg-goldfinch-gold/[0.08] px-3 py-2 text-xs leading-5 text-ink/70">
+          <p class="mt-3 rounded-xl border border-brand-gold/35 bg-brand-gold/[0.08] px-3 py-2 text-xs leading-5 text-ink/70">
             Currently sending from the number configured on the server. Connecting your own account replaces it.
           </p>
         {/if}

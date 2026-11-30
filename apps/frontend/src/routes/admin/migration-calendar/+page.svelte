@@ -228,7 +228,7 @@
               <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest/10 px-3 text-xs font-semibold text-forest transition hover:bg-forest/20" type="button" onclick={() => togglePublished(e)}>
                 {#if e.is_published === false}<Eye size={13} />Publish{:else}<EyeOff size={13} />Hide{/if}
               </CmsButton>
-              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(e)}>
+              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(e)}>
                 <Edit size={13} />Edit
               </CmsButton>
               <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(e)}>

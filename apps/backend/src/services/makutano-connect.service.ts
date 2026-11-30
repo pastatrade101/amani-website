@@ -124,10 +124,10 @@ export const syncBookingToMakutano = async (booking: Record<string, unknown>): P
         notes:
           [String(booking.message ?? ''), String(booking.special_requests ?? '')].filter(Boolean).join('\n\n') || null,
         externalReference: String(booking.booking_code ?? booking.id ?? ''),
-        externalSource: 'goldfinch',
+        externalSource: 'key2africa',
         metadata: {
-          goldfinch_booking_id: String(booking.id ?? ''),
-          goldfinch_source: String(booking.source ?? ''),
+          key2africa_booking_id: String(booking.id ?? ''),
+          key2africa_source: String(booking.source ?? ''),
           lead_context: (booking.lead_context as Record<string, unknown>) ?? null
         },
         sendAcknowledgement: false
@@ -180,7 +180,7 @@ export const syncBookingChangeToMakutano = async (
     const total = booking.estimated_amount == null ? null : Number(booking.estimated_amount);
     await put('/booking-requests/mirror', {
       externalReference: reference,
-      externalSource: 'goldfinch',
+      externalSource: 'key2africa',
       status: booking.status ? String(booking.status) : null,
       paymentStatus: booking.payment_status ? String(booking.payment_status) : null,
       estimatedTotal: total && total > 0 ? total.toFixed(2) : null,
@@ -286,7 +286,7 @@ export const syncQuotationToMakutano = async (quotation: Record<string, unknown>
 
     await put('/quotations/mirror', {
       externalReference: String(quotation.quote_code ?? quotation.id),
-      externalSource: 'goldfinch',
+      externalSource: 'key2africa',
       customer: {
         firstName: firstName || 'Traveller',
         lastName: rest.join(' '),

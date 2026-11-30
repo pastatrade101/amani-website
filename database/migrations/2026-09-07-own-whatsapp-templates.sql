@@ -1,12 +1,12 @@
--- Give Goldfinch's own templates their own names on the shared WABA.
+-- Give Key2africa's own templates their own names on the shared WABA.
 -- Apply by pasting into the Supabase SQL editor. Supersedes the template half
 -- of 2026-09-05-payment-requests.sql.
 --
--- Goldfinch and Makutano Connect send through the same WhatsApp Business
+-- Key2africa and Makutano Connect send through the same WhatsApp Business
 -- Account, and Meta allows exactly one template per name+language on a WABA.
 -- Connect already owns `payment_request` there: approved, five variables
 -- (first_name, amount_due, type_label, reference, instructions) and two quick
--- replies. Goldfinch registering the same name against a four-variable body
+-- replies. Key2africa registering the same name against a four-variable body
 -- would either collide on creation or, worse, be edited into Connect's live
 -- template and break every payment request Connect sends.
 --
@@ -23,7 +23,7 @@ begin;
 
 update whatsapp_templates
    set meta_template_name = 'gf_payment_request',
-       description        = 'Goldfinch payment request. Distinct name from Connect''s payment_request, which lives on the same WABA.',
+       description        = 'Key2africa payment request. Distinct name from Connect''s payment_request, which lives on the same WABA.',
        -- Null on purpose. The payload is set per SEND, not per template: each
        -- request's button carries that request's own id, so a tap resolves to
        -- one row instead of being guessed at from the phone number and a

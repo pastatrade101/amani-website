@@ -5,7 +5,7 @@ export type BrandColors = {
   clay: string;
   deep_green: string;
   forest: string;
-  goldfinch_gold: string;
+  brand_gold: string;
   ink: string;
   sand: string;
   savanna: string;
@@ -31,7 +31,7 @@ export const defaultColors: BrandColors = {
   clay: '#AA3D1D',
   deep_green: '#25221D',
   forest: '#3B352B',
-  goldfinch_gold: '#F6D21B',
+  brand_gold: '#F6D21B',
   ink: '#25221D',
   sand: '#f4f3f2',
   savanna: '#f4f3f2'
@@ -60,7 +60,7 @@ const cssVarMap: Record<keyof BrandColors, string> = {
   clay: '--c-clay',
   deep_green: '--c-deep-green',
   forest: '--c-forest',
-  goldfinch_gold: '--c-goldfinch-gold',
+  brand_gold: '--c-brand-gold',
   ink: '--c-ink',
   sand: '--c-sand',
   savanna: '--c-savanna'

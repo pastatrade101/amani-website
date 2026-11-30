@@ -22,7 +22,7 @@ describe('buildLeadFromBooking — contextual forms (nested lead_context)', () =
     lead_context: {
       v: 1,
       form_type: 'category_enquiry',
-      page: { url: 'https://goldfinch.example/safari-styles/great-migration', title: 'Great Migration Safaris' },
+      page: { url: 'https://key2africa.example/safari-styles/great-migration', title: 'Great Migration Safaris' },
       category: { id: 'cat-1', name: 'Great Migration Safaris', slug: 'great-migration-safari-tanzania' },
       utm: { utm_source: 'google', utm_medium: 'cpc' },
       language: 'en',
@@ -64,8 +64,8 @@ describe('buildLeadFromBooking — contextual forms (nested lead_context)', () =
 
   it('records the page the enquiry came from', () => {
     const lead = buildLeadFromBooking(booking);
-    assert.equal(lead.sourcePageUrl, 'https://goldfinch.example/safari-styles/great-migration');
-    assert.match(lead.summary, /Enquired from: https:\/\/goldfinch\.example/);
+    assert.equal(lead.sourcePageUrl, 'https://key2africa.example/safari-styles/great-migration');
+    assert.match(lead.summary, /Enquired from: https:\/\/key2africa\.example/);
   });
 
   it('does not repeat a named field in the extras', () => {
@@ -88,7 +88,7 @@ describe('buildLeadFromBooking — older forms (flat lead_context) still work', 
       trip_duration: '4-6 days',
       budget_per_person: '$3,500-$5,000',
       accommodation_preference: 'Luxury',
-      source_page_url: 'https://goldfinch.example/plan-my-trip'
+      source_page_url: 'https://key2africa.example/plan-my-trip'
     }
   };
 
@@ -99,7 +99,7 @@ describe('buildLeadFromBooking — older forms (flat lead_context) still work', 
     assert.equal(lead.tripDuration, '4-6 days');
     assert.equal(lead.budgetRange, '$3,500-$5,000');
     assert.equal(lead.accommodationPreference, 'Luxury');
-    assert.equal(lead.sourcePageUrl, 'https://goldfinch.example/plan-my-trip');
+    assert.equal(lead.sourcePageUrl, 'https://key2africa.example/plan-my-trip');
   });
 });
 

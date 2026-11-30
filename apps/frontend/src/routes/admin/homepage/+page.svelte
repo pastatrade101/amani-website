@@ -183,8 +183,8 @@
         subtitle: 'Most travel mistakes happen before arrival. The wrong route, too many one-night stops, poor lodge locations or badly timed transfers can make even a beautiful trip feel tiring.',
         extra_data: {
           eyebrow: "Advisor's Note",
-          author_name: 'Deo Robert',
-          author_role: 'Founder & Advisor, Key2africa Safaris',
+          author_name: '',
+          author_role: '',
           footnote: 'That is why we start with your dates, travel style and priorities — not with a fixed package.',
           columns: [
             {
@@ -631,8 +631,8 @@
   let secondaryCtaUrl = '';
   let trustPointsText = '';
   let advisorColumns: AdvisorColumnRow[] = [];
-  let advisorAuthorName = 'Deo Robert';
-  let advisorAuthorRole = 'Founder & Advisor, Key2africa Safaris';
+  let advisorAuthorName = '';
+  let advisorAuthorRole = '';
   let advisorFootnote = '';
   let howSteps: HowStepRow[] = [];
   let howCaptionEyebrow = 'Planned With You';
@@ -884,10 +884,10 @@
     whyTitleHighlight = key === 'why_us' ? String(ed.title_highlight ?? 'Tanzania') : 'Tanzania';
 
     advisorColumns = extraToAdvisorColumns(key === 'advisor_note' ? ed : {});
-    advisorAuthorName = key === 'advisor_note' ? String(ed.author_name ?? 'Deo Robert') : 'Deo Robert';
+    advisorAuthorName = key === 'advisor_note' ? String(ed.author_name ?? '') : '';
     advisorAuthorRole = key === 'advisor_note'
-      ? String(ed.author_role ?? 'Founder & Advisor, Key2africa Safaris')
-      : 'Founder & Advisor, Key2africa Safaris';
+      ? String(ed.author_role ?? '')
+      : '';
     advisorFootnote = key === 'advisor_note'
       ? String(ed.footnote ?? 'That is why we start with your dates, travel style and priorities — not with a fixed package.')
       : '';
@@ -1492,16 +1492,16 @@
   />
 
   {#if !loading && !error}
-    <section class="grid gap-5 rounded-xl border border-goldfinch-gold/30 bg-goldfinch-gold/[0.055] p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <section class="grid gap-5 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.055] p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <div class="flex min-w-0 gap-4">
-        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-goldfinch-gold/20 text-clay ring-1 ring-goldfinch-gold/35">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-gold/20 text-clay ring-1 ring-brand-gold/35">
           <LayoutTemplate size={21} strokeWidth={2.2} />
         </span>
         <div class="min-w-0">
           <p class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-forest/65">Homepage experience selector</p>
           <h2 class="mt-1 text-xl font-extrabold text-heading">Ways to Travel</h2>
           <p class="mt-1 max-w-3xl text-sm leading-6 text-ink/60">Edit “What Kind of Tanzania Trip Are You Imagining?” and every tab, image, left-side detail, highlight, audience line and CTA in one place.</p>
-          <span class={`mt-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${experiencesSection?.is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70' : experiencesSection ? 'bg-ink/5 text-ink/45' : 'bg-goldfinch-gold/20 text-heading ring-1 ring-goldfinch-gold/30'}`}>
+          <span class={`mt-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${experiencesSection?.is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70' : experiencesSection ? 'bg-ink/5 text-ink/45' : 'bg-brand-gold/20 text-heading ring-1 ring-brand-gold/30'}`}>
             {experiencesSection ? (experiencesSection.is_active ? 'Visible on homepage' : 'Inactive') : 'Ready to create'}
           </span>
         </div>
@@ -1682,7 +1682,7 @@
               <p class="mt-1 text-xs font-semibold text-forest/75">Editable: {meta.fields.join(', ')}</p>
             {/if}
             {#if section.button_text}
-              <span class="mt-2 inline-flex items-center gap-1 rounded-lg bg-goldfinch-gold/20 px-2 py-0.5 text-[11px] font-semibold text-heading">Button: {section.button_text}</span>
+              <span class="mt-2 inline-flex items-center gap-1 rounded-lg bg-brand-gold/20 px-2 py-0.5 text-[11px] font-semibold text-heading">Button: {section.button_text}</span>
             {/if}
           </div>
 
@@ -1692,7 +1692,7 @@
               <CmsCheckbox class="h-4 w-4 accent-forest"  checked={section.is_active} onCheckedChange={() => toggleActive(section)} />
               {section.is_active ? 'Active' : 'Inactive'}
             </CmsLabel>
-            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(section)}>
+            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(section)}>
               <Edit size={14} />Edit
             </CmsButton>
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(section)}>
@@ -1827,13 +1827,13 @@
         {#if form.section_key.trim() === 'company_intro'}<AdminFormInput label="Reassurance below the introduction" name="intro_footnote" bind:value={introFootnote} />{/if}
         {#if form.section_key.trim() === 'hero'}
           <div class="grid gap-4 rounded-xl border border-ink/10 p-4"><AdminFormInput label="Enquiry card heading" name="hero_form_title" bind:value={heroFormTitle} /><AdminTextArea label="Enquiry card introduction" name="hero_form_intro" bind:value={heroFormIntro} rows={2} /></div>
-          <div class="grid gap-5 rounded-xl border border-goldfinch-gold/30 bg-goldfinch-gold/[0.055] p-4">
+          <div class="grid gap-5 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.055] p-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Hero slides</p>
                 <p class="mt-1 max-w-2xl text-xs leading-5 text-ink/55">Add up to five slides. Each slide has its own image and can override the hero’s eyebrow, heading, supporting text and two CTAs. Empty content fields use the main hero values above.</p>
               </div>
-              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70 disabled:opacity-40" disabled={heroSlides.length >= 5} onclick={addHeroSlide}>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70 disabled:opacity-40" disabled={heroSlides.length >= 5} onclick={addHeroSlide}>
                 <Plus size={14} /> Add slide {heroSlides.length ? `(${heroSlides.length}/5)` : ''}
               </CmsButton>
             </div>
@@ -1894,7 +1894,7 @@
                 <div class="grid gap-3 rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
                   <div class="flex items-center justify-between gap-3">
                     <p class="text-xs font-extrabold uppercase tracking-[0.12em] text-heading">Point {i + 1}</p>
-                    <span class="rounded-full bg-goldfinch-gold/20 px-2 py-0.5 text-[10px] font-bold text-heading">Fixed position</span>
+                    <span class="rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-bold text-heading">Fixed position</span>
                   </div>
                   <MediaPicker
                     label="Illustrated icon"
@@ -1979,7 +1979,7 @@
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Homepage image carousel</p>
                 <p class="mt-1 max-w-2xl text-xs leading-5 text-ink/50">Edit the portrait cards, images and destinations shown in the carousel. Start from published Safari Styles, then save your own selection and order.</p>
               </div>
-              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" onclick={addExperienceCard}>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" onclick={addExperienceCard}>
                 <Plus size={14} />Add experience
               </CmsButton>
             </div>
@@ -2062,7 +2062,7 @@
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Partner logos</p>
                 <p class="mt-1 text-xs text-ink/50">Shown as an auto-scrolling homepage strip. Use transparent SVG or PNG logos and keep names accurate for accessibility.</p>
               </div>
-              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" onclick={addLogo}>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" onclick={addLogo}>
                 <Plus size={14} />Add logo
               </CmsButton>
             </div>
@@ -2113,7 +2113,7 @@
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Login page slides</p>
                 <p class="mt-1 text-xs text-ink/50">Shown on the admin login screen — each slide has an image, a heading and a short line. Rotates automatically.</p>
               </div>
-              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" onclick={addSlide}>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" onclick={addSlide}>
                 <Plus size={14} />Add slide
               </CmsButton>
             </div>
@@ -2148,7 +2148,7 @@
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Typical cost ranges</p>
                 <p class="mt-1 text-xs text-ink/50">The "What trips typically cost" band on the homepage. Each row: trip type, a "from" price, and an optional note. Include the currency, duration and per-person basis in the price text. An empty list displays no price cards.</p>
               </div>
-              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" onclick={addCostRange}>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" onclick={addCostRange}>
                 <Plus size={14} />Add row
               </CmsButton>
             </div>
@@ -2177,7 +2177,7 @@
                 <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Home page questions</p>
                 <p class="mt-1 text-xs text-ink/50">Home page questions come from the FAQ library. Mark a question 'Home page' there to show it here.</p>
               </div>
-              <a class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" href="/admin/faqs?placement=home" target="_blank" rel="noopener">
+              <a class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href="/admin/faqs?placement=home" target="_blank" rel="noopener">
                 Manage home page FAQs <ExternalLink size={13} />
               </a>
             </div>
@@ -2245,7 +2245,7 @@
               <h3 class="text-xl font-extrabold">{form.title || prettyKey(form.section_key || 'section')}</h3>
               {#if form.subtitle}<p class="mx-auto mt-2 max-w-md text-sm text-white/80">{form.subtitle}</p>{/if}
               {#if form.button_text}
-                <span class="mt-4 inline-flex h-10 items-center rounded-xl bg-goldfinch-gold px-5 text-sm font-bold text-heading">{form.button_text}</span>
+                <span class="mt-4 inline-flex h-10 items-center rounded-xl bg-brand-gold px-5 text-sm font-bold text-heading">{form.button_text}</span>
               {/if}
             </div>
           </div>

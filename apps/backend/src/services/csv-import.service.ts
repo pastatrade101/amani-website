@@ -92,7 +92,7 @@ export const ENTITIES: Record<string, Entity> = {
     ],
     template: {
       headers: ['name', 'slug', 'description', 'who_its_for', 'fitness', 'highlights', 'image_url', 'sort_order', 'status', 'meta_title', 'meta_description'],
-      example: ['Great Migration', 'great-migration', 'Follow one million wildebeest across the Serengeti and Ndutu.', 'Wildlife lovers and photographers chasing the herds.', 'Easy — game drives, no walking required.', 'Calving season|River crossings|Predator action', 'https://images.unsplash.com/photo-1534177616072-ef7dc120449d', '2', 'published', 'Great Migration Safari | Goldfinch Adventures', 'Witness the Great Migration on a private Tanzania safari.']
+      example: ['Great Migration', 'great-migration', 'Follow one million wildebeest across the Serengeti and Ndutu.', 'Wildlife lovers and photographers chasing the herds.', 'Easy — game drives, no walking required.', 'Calving season|River crossings|Predator action', 'https://images.unsplash.com/photo-1534177616072-ef7dc120449d', '2', 'published', 'Great Migration Safari | Key2africa Safaris', 'Witness the Great Migration on a private Tanzania safari.']
     }
   },
   destinations: {
@@ -125,7 +125,7 @@ export const ENTITIES: Record<string, Entity> = {
     ],
     template: {
       headers: ['name', 'slug', 'country', 'region', 'short_description', 'description', 'image_url', 'main_image_url', 'banner_image_url', 'score_wildlife', 'score_luxury', 'score_family', 'score_photography', 'score_adventure', 'is_featured', 'status', 'meta_title', 'meta_description'],
-      example: ['Serengeti', 'serengeti', 'Tanzania', 'Northern Circuit', 'Endless plains, predator country and the Great Migration.', 'The Serengeti is the most celebrated safari landscape on earth.', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', '', '', '10', '9', '8', '10', '9', 'true', 'published', 'Serengeti National Park | Goldfinch Adventures', 'Plan a private Serengeti safari with Goldfinch Adventures.']
+      example: ['Serengeti', 'serengeti', 'Tanzania', 'Northern Circuit', 'Endless plains, predator country and the Great Migration.', 'The Serengeti is the most celebrated safari landscape on earth.', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', '', '', '10', '9', '8', '10', '9', 'true', 'published', 'Serengeti National Park | Key2africa Safaris', 'Plan a private Serengeti safari with Key2africa Safaris.']
     }
   },
   lodges: {
@@ -202,7 +202,7 @@ export const ENTITIES: Record<string, Entity> = {
     refs: [{ col: 'category', table: 'blog_categories', fk: 'category_id', create: { status: 'published' } }],
     template: {
       headers: ['title', 'slug', 'category', 'excerpt', 'content', 'author_name', 'featured_image_url', 'published_at', 'status', 'meta_title', 'meta_description'],
-      example: ['Best Time to Visit the Serengeti', 'best-time-serengeti', 'Planning Guides', 'A month-by-month guide to the Serengeti seasons.', 'The honest answer to when to visit the Serengeti is: there is no bad time...', 'Goldfinch Adventures', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', '2026-01-15', 'published', 'Best Time to Visit the Serengeti | Goldfinch Adventures', 'A month-by-month guide to the Serengeti from a local guide team.']
+      example: ['Best Time to Visit the Serengeti', 'best-time-serengeti', 'Planning Guides', 'A month-by-month guide to the Serengeti seasons.', 'The honest answer to when to visit the Serengeti is: there is no bad time...', 'Key2africa Safaris', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', '2026-01-15', 'published', 'Best Time to Visit the Serengeti | Key2africa Safaris', 'A month-by-month guide to the Serengeti from a local guide team.']
     }
   },
   faqs: {

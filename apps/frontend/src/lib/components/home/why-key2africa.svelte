@@ -6,7 +6,7 @@
  let { section, canEnquire }: { section: HomepageSection; canEnquire: boolean } = $props();
  let failedIcons = $state<string[]>([]);
  const icons = [Route, Compass, HeartHandshake, ShieldCheck, Sparkles, Map];
- const brandText = (text?: string | null) => (text || '').replace(/goldfinch(?: adventures)?/gi, 'Key2africa');
+ const brandText = (text?: string | null) => (text || '');
  const defaults = [
   { title: 'Local knowledge. Personal connections.', text: 'Explore Tanzania with a team that knows its parks, people and hidden corners.', icon_url: '/images/icons-home/icon-local-knowledge.png' },
   { title: 'A journey shaped around you', text: 'Your interests, your travel dates, your pace. Every detail thoughtfully brought together.', icon_url: '/images/icons-home/icon-planned.png' },

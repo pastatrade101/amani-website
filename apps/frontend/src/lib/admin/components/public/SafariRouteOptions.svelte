@@ -166,7 +166,7 @@
   $: void hydrateStayMedia(selectedStays);
 
   const GOLD =
-    'route-cta inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-goldfinch-gold px-6 text-[14px] font-bold text-heading transition hover:brightness-105';
+    'route-cta inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-gold px-6 text-[14px] font-bold text-heading transition hover:brightness-105';
   const SUB = 'font-serif text-[20px] font-semibold text-heading md:text-[24px]';
   const BODY = 'text-[14.5px] leading-relaxed text-ink/70';
 </script>
@@ -381,7 +381,7 @@
 {/if}
 
 <style>
-  .accommodation-note { margin-top:20px; padding:14px 16px; border-left:2px solid rgb(var(--c-goldfinch-gold)/.65); background:rgb(var(--c-canvas)); font-size:12px; line-height:1.8; color:rgb(var(--c-ink)/.6); overflow-wrap:anywhere; }
+  .accommodation-note { margin-top:20px; padding:14px 16px; border-left:2px solid rgb(var(--c-brand-gold)/.65); background:rgb(var(--c-canvas)); font-size:12px; line-height:1.8; color:rgb(var(--c-ink)/.6); overflow-wrap:anywhere; }
   .route-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; margin-top:32px; }
   .route-tabs button { display:flex; align-items:center; gap:12px; min-width:0; padding:18px; text-align:left; border-radius:9px; }
   .route-tabs button :global(svg) { flex-shrink:0; }

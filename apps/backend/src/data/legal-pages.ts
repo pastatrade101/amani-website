@@ -48,10 +48,10 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
     title: 'Privacy Policy',
     updated: 'August 2026',
     intro: 'Your trust matters to us. This policy explains what information we collect when you browse our site, send an enquiry, chat with our AI Travel Advisor, or talk to us on WhatsApp — and exactly how we use and protect it.',
-    meta_description: 'How Goldfinch Adventures collects, uses and protects your personal information when you plan a trip with us, chat with our AI Travel Advisor, or talk to us on WhatsApp.',
+    meta_description: 'How Key2africa Safaris collects, uses and protects your personal information when you plan a trip with us, chat with our AI Travel Advisor, or talk to us on WhatsApp.',
     body: `
 <h2>Who is responsible for your data</h2>
-<p><strong>Goldfinch Adventures Limited</strong> is responsible for the personal information described in this policy. We are an East Africa travel-planning company, based at 1923 Dodoma, United Republic of Tanzania. We help travellers plan safaris, Kilimanjaro climbs, gorilla trekking and beach holidays through honest, local expertise. In this policy, "we", "us" and "our" mean Goldfinch Adventures Limited.</p>
+<p><strong>Key2africa Tours and Safaris ltd</strong> is responsible for the personal information described in this policy. We are a Tanzania safari company based in Arusha, Tanzania. We help travellers plan safaris, Kilimanjaro climbs, gorilla trekking and beach holidays through honest, local expertise. In this policy, "we", "us" and "our" mean Key2africa Tours and Safaris ltd.</p>
 <p>If you have any question about your privacy, or you want to exercise any of the rights below, please reach us through the <a href="/contact">Contact</a> page and a specialist will pick it up.</p>
 <p>This policy applies to our website, our AI Travel Advisor and our WhatsApp conversations with you. It does not cover third-party websites we may link to.</p>
 
@@ -92,7 +92,7 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
 </ul>
 
 <h2>Talking to us on WhatsApp</h2>
-<p>You can hold a normal two-way conversation with us on WhatsApp, and we message from <strong>+255 673 337 026</strong>. WhatsApp is run by Meta, so Meta processes those messages in order to deliver them — the same as for any other WhatsApp conversation you have.</p>
+<p>You can hold a normal two-way conversation with us on WhatsApp, and we message from <strong>+255 743 900 014</strong>. WhatsApp is run by Meta, so Meta processes those messages in order to deliver them — the same as for any other WhatsApp conversation you have.</p>
 <h3>How we get your permission</h3>
 <ul>
   <li>Every form on our site carries a checkbox — "Contact me on WhatsApp about my trip, quotation and booking updates" — that is <strong>unticked by default</strong>. We record your permission with the time you gave it and the form it came from.</li>
@@ -120,7 +120,7 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
 <p>Our forms carry a hidden field that a real visitor never sees and never fills in, we limit how many times the same visitor can submit a form in a short window, and we use Cloudflare Turnstile to tell real visitors from automated abuse. These checks look at the submission and the connection, not at who you are.</p>
 
 <h2>Who we share it with</h2>
-<p>We share information only with the service providers that help us run Goldfinch Adventures, and only the minimum needed:</p>
+<p>We share information only with the service providers that help us run Key2africa Safaris, and only the minimum needed:</p>
 <ul>
   <li><strong>Supabase</strong> — hosts our website, database and uploaded files.</li>
   <li><strong>Anthropic</strong> — powers the AI Travel Advisor with Claude.</li>
@@ -164,16 +164,16 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
     title: 'Terms of Service',
     updated: 'August 2026',
     intro: 'These terms explain how our website, AI Travel Advisor, quotations and WhatsApp messaging work — and, importantly, that everything here is a planning request that a human specialist confirms before anything is booked or paid.',
-    meta_description: 'The terms that govern your use of the Goldfinch Adventures website, AI Travel Advisor, quotations and WhatsApp messaging — including why a request or an accepted quotation is never a confirmed booking.',
+    meta_description: 'The terms that govern your use of the Key2africa Safaris website, AI Travel Advisor, quotations and WhatsApp messaging — including why a request or an accepted quotation is never a confirmed booking.',
     body: `
 <h2>Acceptance of these terms</h2>
-<p>By using the Goldfinch Adventures website or AI Travel Advisor, you agree to these terms. If you do not agree, please do not use the site.</p>
+<p>By using the Key2africa Safaris website or AI Travel Advisor, you agree to these terms. If you do not agree, please do not use the site.</p>
 
-<h2>What Goldfinch Adventures does</h2>
-<p>Goldfinch Adventures Limited ("Goldfinch Adventures", "we", "us") helps travellers plan trips across East Africa. Through this website you can browse trips and destinations, ask our AI Travel Advisor for guidance, and submit a request for a Goldfinch specialist to help plan your trip. As your plans take shape, a specialist may send you a written quotation, and — if you ask us to — keep in touch with you on WhatsApp.</p>
+<h2>What Key2africa Safaris does</h2>
+<p>Key2africa Tours and Safaris ltd ("Key2africa Safaris", "we", "us") helps travellers plan trips across East Africa. Through this website you can browse trips and destinations, ask our AI Travel Advisor for guidance, and submit a request for a Key2africa specialist to help plan your trip. As your plans take shape, a specialist may send you a written quotation, and — if you ask us to — keep in touch with you on WhatsApp.</p>
 
 <h2>Booking requests, not confirmed bookings</h2>
-<p>Submitting a request — whether through a form or the AI Travel Advisor — <strong>does not create a confirmed booking</strong>. Every request is a planning enquiry. A Goldfinch specialist reviews it and contacts you to discuss the details, check availability, and confirm an accurate price before anything is agreed.</p>
+<p>Submitting a request — whether through a form or the AI Travel Advisor — <strong>does not create a confirmed booking</strong>. Every request is a planning enquiry. A Key2africa specialist reviews it and contacts you to discuss the details, check availability, and confirm an accurate price before anything is agreed.</p>
 
 <h2>Quotations</h2>
 <p>A quotation is a priced offer that a specialist prepares for your trip, based on what you have told us. It is a proposal for you to consider — <strong>not a confirmed booking</strong>, and never a request for payment.</p>
@@ -234,29 +234,29 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
 <p>We work to keep the website and AI Travel Advisor running well, but they may be unavailable at times — for maintenance and updates, or because of a problem with a service we depend on. We do not guarantee uninterrupted or error-free service, and features may change over time; if you cannot reach us here, the <a href="/contact">Contact</a> page has other ways to get hold of a specialist.</p>
 
 <h2>Intellectual property</h2>
-<p>The content on this website — text, images, branding and design — belongs to Goldfinch Adventures or its licensors and may not be copied or reused without permission.</p>
+<p>The content on this website — text, images, branding and design — belongs to Key2africa Safaris or its licensors and may not be copied or reused without permission.</p>
 
 <h2>Third-party links</h2>
 <p>Our site may link to third-party websites. We are not responsible for their content or practices, and you use them at your own discretion.</p>
 
 <h2>Limitation of liability</h2>
-<p>To the fullest extent permitted by law, Goldfinch Adventures is not liable for any indirect or consequential loss arising from your use of the website or AI Travel Advisor, or from reliance on indicative information published here before it is confirmed by a specialist. Once your trip is confirmed, the specific terms of that confirmed arrangement will govern it.</p>
+<p>To the fullest extent permitted by law, Key2africa Safaris is not liable for any indirect or consequential loss arising from your use of the website or AI Travel Advisor, or from reliance on indicative information published here before it is confirmed by a specialist. Once your trip is confirmed, the specific terms of that confirmed arrangement will govern it.</p>
 
 <h2>Governing law</h2>
-<p>These terms are governed by the laws of the United Republic of Tanzania, where Goldfinch Adventures is based, unless otherwise agreed in writing.</p>
+<p>These terms are governed by the laws of the United Republic of Tanzania, where Key2africa Safaris is based, unless otherwise agreed in writing.</p>
 
 <h2>Changes to these terms</h2>
 <p>We may update these terms from time to time. The "last updated" date above reflects the current version.</p>
 
 <h2>Contact us</h2>
-<p>If you have any questions about these terms, please reach us through the <a href="/contact">Contact</a> page. You can also call or message us on <strong>+255 673 337 026</strong>, or write to Goldfinch Adventures Limited, 1923 Dodoma, Tanzania.</p>
+<p>If you have any questions about these terms, please reach us through the <a href="/contact">Contact</a> page. You can also call or message us on <strong>+255 743 900 014</strong>, or email <a href="mailto:info@key2africasafaris.com">info@key2africasafaris.com</a>.</p>
 `.trim()
   },
   cancellation: {
     title: 'Cancellation & Refund Policy',
     updated: 'June 2026',
     intro: 'We keep things fair and transparent. Planning requests are free to cancel, and once your trip is confirmed the exact cancellation terms are always shared with you in writing before any payment.',
-    meta_description: 'How cancellations, changes and refunds work at Goldfinch Adventures — from a free-to-cancel planning request to confirmed trips governed by your written quote.',
+    meta_description: 'How cancellations, changes and refunds work at Key2africa Safaris — from a free-to-cancel planning request to confirmed trips governed by your written quote.',
     body: `
 <h2>Cancelling a planning request or enquiry</h2>
 <p>If you have only submitted a planning request or enquiry — through a form or the AI Travel Advisor — there is <strong>nothing to cancel and no charge</strong>. A request is not a booking. If you no longer wish to proceed, simply let your specialist know, or <a href="/contact">contact us</a>, and we will close the enquiry.</p>
@@ -286,14 +286,14 @@ export const LEGAL_DEFAULTS: Record<LegalDocKey, LegalPage> = {
 <p>Occasionally events outside anyone's control — extreme weather, park or border closures, or similar — may force a change or cancellation. In those cases we will work with you and our suppliers to reschedule or recover what we can on your behalf.</p>
 
 <h2>Contact us</h2>
-<p>To cancel, change a trip, or ask about refunds, please <a href="/contact">contact us</a> — a Goldfinch specialist will help you directly.</p>
+<p>To cancel, change a trip, or ask about refunds, please <a href="/contact">contact us</a> — a Key2africa specialist will help you directly.</p>
 `.trim()
   },
   data_retention: {
     title: 'Data Retention',
     updated: 'June 2026',
     intro: 'We keep your information only for as long as it is useful to help you and to meet our obligations — then we remove it. Here is exactly how that works.',
-    meta_description: 'How long Goldfinch Adventures keeps your information, including AI Travel Advisor conversations, and how to ask us to delete your data.',
+    meta_description: 'How long Key2africa Safaris keeps your information, including AI Travel Advisor conversations, and how to ask us to delete your data.',
     body: `
 <h2>What we keep, and for how long</h2>
 <ul>

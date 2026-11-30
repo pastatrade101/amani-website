@@ -23,7 +23,7 @@
 	const live = (key: string) => chrome.sections.find((s) => s.section_key === key && s.is_active !== false);
 	const builtIn = (key: string) => refreshSections.find((s) => s.section_key === key);
 	// Old records were written for another brand; the name on this site is always Key2africa.
-	const brand = (text?: string | null) => String(text ?? '').replace(/goldfinch(?: adventures)?/gi, 'Key2africa').trim();
+	const brand = (text?: string | null) => String(text ?? '').trim();
 	const list = <T,>(value: unknown) => (Array.isArray(value) ? (value as T[]) : []);
 
 	let intro = $derived(live('company_intro') ?? builtIn('company_intro'));

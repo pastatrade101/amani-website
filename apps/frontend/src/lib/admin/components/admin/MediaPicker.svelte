@@ -335,7 +335,7 @@
             {#each filtered as m (m.id)}
               <CmsButton variant="ghost"
                 type="button"
-                class={`group flex h-auto flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-xl border bg-surface p-0 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-sm ${(multiple ? selectedUrls.has(m.file_url) : value === m.file_url) ? 'border-goldfinch-gold ring-2 ring-goldfinch-gold/45' : 'border-ink/10 hover:border-forest/35'}`}
+                class={`group flex h-auto flex-col items-stretch justify-start gap-0 overflow-hidden whitespace-normal rounded-xl border bg-surface p-0 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-sm ${(multiple ? selectedUrls.has(m.file_url) : value === m.file_url) ? 'border-brand-gold ring-2 ring-brand-gold/45' : 'border-ink/10 hover:border-forest/35'}`}
                 onclick={() => select(m.file_url, m)}
               >
                 <span class="relative block aspect-[4/3] w-full overflow-hidden bg-sand/35">
@@ -348,7 +348,7 @@
                     on:load={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = '1')}
                   />
                   {#if multiple ? selectedUrls.has(m.file_url) : value === m.file_url}
-                    <span class="absolute right-2 top-2 rounded-xl bg-goldfinch-gold px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-heading shadow-sm">Selected</span>
+                    <span class="absolute right-2 top-2 rounded-xl bg-brand-gold px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-heading shadow-sm">Selected</span>
                   {/if}
                 </span>
                 <span class="block min-h-11 px-3 py-2">

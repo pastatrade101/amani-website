@@ -542,7 +542,7 @@
           </div>
           <div class="flex shrink-0 flex-col items-end gap-1.5">
             <StatusBadge status={row.status} />
-            {#if row.is_featured}<span class="rounded-full bg-goldfinch-gold/15 px-2 py-0.5 text-[10px] font-semibold text-heading ring-1 ring-goldfinch-gold/30">Featured</span>{/if}
+            {#if row.is_featured}<span class="rounded-full bg-brand-gold/15 px-2 py-0.5 text-[10px] font-semibold text-heading ring-1 ring-brand-gold/30">Featured</span>{/if}
           </div>
         </div>
         <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink/60"><span class="inline-flex items-center gap-1"><MapPin size={12} />{whereLabel(row)}</span><span class="inline-flex items-center gap-1"><Route size={12} />{tourCount(row)} {tourCount(row) === 1 ? 'tour' : 'tours'}</span></p>
@@ -574,7 +574,7 @@
           {#each rows as row (row.id)}
             <CmsTable.Row class="transition hover:bg-sand/25">
               <CmsTable.Cell class="w-[34%] max-w-0 px-4 py-4">
-                <div class="flex items-center gap-2 truncate font-semibold text-ink">{#if row.is_featured}<Star size={13} class="shrink-0 fill-goldfinch-gold text-goldfinch-gold" />{/if}<span class="truncate">{row.name}</span></div>
+                <div class="flex items-center gap-2 truncate font-semibold text-ink">{#if row.is_featured}<Star size={13} class="shrink-0 fill-brand-gold text-brand-gold" />{/if}<span class="truncate">{row.name}</span></div>
                 <p class="mt-1 truncate text-xs text-ink/55">{categoryLabel(row.category)}{row.duration_label ? ` · ${row.duration_label}` : ''}{row.description ? ` · ${toMetaText(row.description, 90)}` : ''}</p>
               </CmsTable.Cell>
               <CmsTable.Cell class="max-w-0 truncate px-4 py-4 text-ink/65">{whereLabel(row)}</CmsTable.Cell>
@@ -583,7 +583,7 @@
               <CmsTable.Cell class="px-4 py-4 text-ink/65">{formatDate(row.updated_at ?? row.created_at)}</CmsTable.Cell>
               <CmsTable.Cell class="px-4 py-4">
                 <div class="flex justify-end gap-2">
-                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEditModal(row)}><Edit size={14} />Edit</CmsButton>
+                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEditModal(row)}><Edit size={14} />Edit</CmsButton>
                   <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDeleteConfirm(row)}><Trash2 size={14} />Delete</CmsButton>
                 </div>
               </CmsTable.Cell>

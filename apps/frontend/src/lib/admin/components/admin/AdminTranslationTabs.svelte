@@ -238,9 +238,9 @@
   $: languageName = (code: string) => data?.languages.find((l) => l.code === code)?.name ?? code;
 
   const fieldClass =
-    'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
+    'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
   const areaClass =
-    'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
+    'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
   const srcBox = 'whitespace-pre-line rounded-md border border-ink/10 bg-sand/25 px-3 py-2.5 text-sm leading-6 text-ink/70';
 </script>
 
@@ -281,7 +281,7 @@
                   : isSource || live
                     ? 'bg-emerald-50 text-emerald-700'
                     : record && record.completeness > 0
-                      ? 'bg-goldfinch-gold/25 text-heading'
+                      ? 'bg-brand-gold/25 text-heading'
                       : 'bg-ink/[0.06] text-ink/45'
               }`}
             >
@@ -357,7 +357,7 @@
                   {#if missing}
                     <!-- Marked where the field is, rather than named in a list
                          at the top that has to be matched up by eye. -->
-                    <span class="rounded-full bg-goldfinch-gold/25 px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal text-heading">
+                    <span class="rounded-full bg-brand-gold/25 px-1.5 py-0.5 text-[9px] font-bold normal-case tracking-normal text-heading">
                       Needed to publish
                     </span>
                   {/if}
@@ -399,7 +399,7 @@
             </span>
           {:else if !canPublish}
             <span class="mr-auto flex items-center gap-1.5 text-[11px] text-ink/50">
-              <AlertTriangle size={12} class="text-goldfinch-gold" />
+              <AlertTriangle size={12} class="text-brand-gold" />
               {requiredFields.length - doneRequired}
               {requiredFields.length - doneRequired === 1 ? 'field is' : 'fields are'} still needed before this can go live.
             </span>

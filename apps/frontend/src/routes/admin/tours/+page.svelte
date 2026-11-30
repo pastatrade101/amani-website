@@ -310,7 +310,7 @@
     />
   {:else}
     {#if selectedCount}
-      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-goldfinch-gold/40 bg-goldfinch-gold/10 px-4 py-3">
+      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-4 py-3">
         <p class="text-sm font-bold text-heading" aria-live="polite">
           {selectedCount} tour{selectedCount === 1 ? '' : 's'} selected
         </p>
@@ -350,12 +350,12 @@
         Select all on this page
       </label>
       {#each rows as tour (tour.id)}
-        <article class={`rounded-xl border bg-surface p-4 shadow-sm ${selectedIds.has(tour.id) ? 'border-goldfinch-gold/50 bg-goldfinch-gold/5' : 'border-ink/10'}`}>
+        <article class={`rounded-xl border bg-surface p-4 shadow-sm ${selectedIds.has(tour.id) ? 'border-brand-gold/50 bg-brand-gold/5' : 'border-ink/10'}`}>
           <div class="flex items-start gap-3">
             <CmsCheckbox class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-forest" aria-label={`Select ${tour.title}`} checked={selectedIds.has(tour.id)} onCheckedChange={() => toggleOne(tour.id)} />
             <div class="min-w-0 flex-1">
               <h3 class="flex items-start gap-1.5 break-words font-semibold text-ink">
-                {#if tour.is_featured}<Star size={13} class="mt-1 shrink-0 fill-goldfinch-gold text-goldfinch-gold" />{/if}{tour.title}
+                {#if tour.is_featured}<Star size={13} class="mt-1 shrink-0 fill-brand-gold text-brand-gold" />{/if}{tour.title}
               </h3>
               <p class="mt-0.5 truncate text-xs text-ink/50">/{tour.slug}</p>
             </div>
@@ -416,7 +416,7 @@
           </CmsTable.Header>
           <CmsTable.Body class="divide-y divide-ink/10">
             {#each rows as tour (tour.id)}
-              <CmsTable.Row class={`transition hover:bg-sand/25 ${selectedIds.has(tour.id) ? 'bg-goldfinch-gold/10' : ''}`}>
+              <CmsTable.Row class={`transition hover:bg-sand/25 ${selectedIds.has(tour.id) ? 'bg-brand-gold/10' : ''}`}>
                 <CmsTable.Cell class="px-4 py-4">
                   <CmsCheckbox
                     class="h-4 w-4 cursor-pointer accent-forest"
@@ -426,7 +426,7 @@
                   />
                 </CmsTable.Cell>
                 <CmsTable.Cell class="w-[34%] max-w-0 px-4 py-4">
-                  <div class="flex items-center gap-2 font-semibold text-ink">{#if tour.is_featured}<Star size={13} class="shrink-0 fill-goldfinch-gold text-goldfinch-gold" />{/if}<span class="truncate" title={tour.title}>{tour.title}</span></div>
+                  <div class="flex items-center gap-2 font-semibold text-ink">{#if tour.is_featured}<Star size={13} class="shrink-0 fill-brand-gold text-brand-gold" />{/if}<span class="truncate" title={tour.title}>{tour.title}</span></div>
                   <p class="mt-1 truncate text-xs text-ink/55">/{tour.slug}</p>
                 </CmsTable.Cell>
                 <CmsTable.Cell class="whitespace-nowrap px-4 py-4 text-ink/65">{tripDays(tour)}d / {tour.duration_nights ?? Math.max(0, tripDays(tour) - 1)}n</CmsTable.Cell>
@@ -448,7 +448,7 @@
                 <CmsTable.Cell class="whitespace-nowrap px-4 py-4 text-ink/65">{formatDate(tour.updated_at ?? tour.created_at)}</CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-4">
                   <div class="flex justify-end gap-2">
-                    <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" href={`/admin/tours/${tour.id}/edit`}>
+                    <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={`/admin/tours/${tour.id}/edit`}>
                       <Edit size={14} />
                       Edit
                     </a>

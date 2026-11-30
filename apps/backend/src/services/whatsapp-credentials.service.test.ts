@@ -26,7 +26,7 @@ const account = (overrides: Partial<WhatsAppAccountRow> = {}): WhatsAppAccountRo
   waba_id: 'account-waba',
   phone_number_id: 'account-phone',
   display_phone_number: '+255 700 000 000',
-  verified_name: 'Goldfinch Adventures',
+  verified_name: 'Key2africa Safaris',
   access_token_encrypted: 'sealed',
   token_source: 'embedded_signup',
   status: 'connected',
@@ -110,7 +110,7 @@ describe('toPublicAccount', () => {
     assert.equal(JSON.stringify(publicAccount).includes('sealed'), false);
     // Everything an admin needs to recognise the connection survives.
     assert.equal(publicAccount.display_phone_number, '+255 700 000 000');
-    assert.equal(publicAccount.verified_name, 'Goldfinch Adventures');
+    assert.equal(publicAccount.verified_name, 'Key2africa Safaris');
     assert.equal(publicAccount.phone_number_id, 'account-phone');
   });
 });

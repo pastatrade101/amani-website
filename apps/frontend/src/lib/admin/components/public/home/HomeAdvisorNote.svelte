@@ -16,8 +16,9 @@
   export let body =
     'Most travel mistakes happen before arrival. The wrong route, too many one-night stops, poor lodge locations or badly timed transfers can make even a beautiful trip feel tiring.';
   export let imageUrl = '';
-  export let authorName = 'Deo Robert';
-  export let authorRole = 'Founder & Advisor, Key2africa Safaris';
+  // No default person: the note is signed only when the CMS names someone.
+  export let authorName = '';
+  export let authorRole = '';
   export let footnote =
     'That is why we start with your dates, travel style and priorities — not with a fixed package.';
   export let columns: AdvisorColumn[] = [
@@ -63,9 +64,9 @@
   <div class="container-shell">
     <div class="grid overflow-hidden rounded-2xl shadow-[0_10px_32px_-12px_rgba(57,61,50,0.28)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div class="relative flex flex-col bg-[#393D32] p-9 md:p-11">
-        <span class="font-serif text-7xl leading-[0.7] text-goldfinch-gold opacity-90" aria-hidden="true">“</span>
+        <span class="font-serif text-7xl leading-[0.7] text-brand-gold opacity-90" aria-hidden="true">“</span>
         {#if eyebrow}
-          <span class="mt-4 text-xs font-semibold uppercase tracking-[0.15em] text-goldfinch-gold">{eyebrow}</span>
+          <span class="mt-4 text-xs font-semibold uppercase tracking-[0.15em] text-brand-gold">{eyebrow}</span>
         {/if}
         {#if title}
           <h2 class="mt-3 font-serif text-[28px] font-semibold leading-[1.15] text-white md:text-[30px]">{title}</h2>
@@ -74,6 +75,7 @@
           <RichText value={body} className="mt-3.5 text-sm leading-relaxed text-white/70" />
         {/if}
 
+        {#if authorName}
         <div class="mt-8 flex items-center gap-3 border-t border-white/[0.14] pt-6 sm:mt-auto">
           {#if imageUrl}
             <Img
@@ -82,10 +84,10 @@
               width={96}
               height={96}
               sizes="48px"
-              className="h-12 w-12 shrink-0 rounded-full border-2 border-goldfinch-gold object-cover object-top"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-brand-gold object-cover object-top"
             />
           {:else}
-            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-goldfinch-gold bg-white/10 font-serif text-sm font-semibold text-white">
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-brand-gold bg-white/10 font-serif text-sm font-semibold text-white">
               {initials(authorName)}
             </span>
           {/if}
@@ -94,6 +96,7 @@
             <div class="mt-0.5 text-xs text-white/60">{authorRole}</div>
           </div>
         </div>
+        {/if}
       </div>
 
       <div class="bg-canvas p-9 md:p-11">
@@ -110,11 +113,11 @@
                   {/if}
                   <h3 class="font-serif text-lg font-semibold text-heading">{column.title}</h3>
                 </div>
-                <div class="mb-4 mt-2.5 h-[2px] w-7 bg-goldfinch-gold" aria-hidden="true"></div>
+                <div class="mb-4 mt-2.5 h-[2px] w-7 bg-brand-gold" aria-hidden="true"></div>
                 <ul class="flex flex-col gap-4">
                   {#each column.items as item, itemIndex (itemIndex)}
                     <li class="flex gap-2.5 text-[13.5px] leading-relaxed text-ink/65">
-                      <span class="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-goldfinch-gold bg-white">
+                      <span class="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-brand-gold bg-white">
                         <Check size={10} strokeWidth={3} class="text-clay" aria-hidden="true" />
                       </span>
                       <span>{item}</span>

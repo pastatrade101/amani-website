@@ -296,7 +296,7 @@
       <div class="rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
         <p class="text-xs font-semibold uppercase tracking-wide text-ink/50">Average rating</p>
         <p class="mt-1 flex items-center gap-1.5 text-2xl font-bold text-ink">
-          {summary.average.toFixed(1)}<Star size={18} class="text-goldfinch-gold" fill="currentColor" />
+          {summary.average.toFixed(1)}<Star size={18} class="text-brand-gold" fill="currentColor" />
         </p>
       </div>
       {#each summary.by_platform.slice(0, 2) as p}
@@ -360,7 +360,7 @@
 
           <div class="flex items-center gap-0.5">
             {#each Array(5) as _, i}
-              <Star size={15} class={i < r.rating ? 'text-goldfinch-gold' : 'text-ink/15'} fill={i < r.rating ? 'currentColor' : 'none'} />
+              <Star size={15} class={i < r.rating ? 'text-brand-gold' : 'text-ink/15'} fill={i < r.rating ? 'currentColor' : 'none'} />
             {/each}
             <span class="ml-1 text-xs font-semibold text-ink/45">{r.rating}/5</span>
           </div>
@@ -370,7 +370,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <StatusBadge status={r.status ?? 'pending'} />
             {#if r.is_featured}
-              <span class="inline-flex items-center gap-1 rounded-full bg-goldfinch-gold px-2 py-0.5 text-[11px] font-bold text-heading"><Star size={10} fill="currentColor" />Featured</span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-brand-gold px-2 py-0.5 text-[11px] font-bold text-heading"><Star size={10} fill="currentColor" />Featured</span>
             {/if}
             <span class="rounded-full bg-sand/70 px-2 py-0.5 text-[11px] font-semibold text-ink/55">Sort {r.sort_order ?? 0}</span>
             {#if r.tour_title}
@@ -385,10 +385,10 @@
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest/10 px-3 text-xs font-semibold text-forest transition hover:bg-forest/20" type="button" onclick={() => toggleApproved(r)}>
               {#if r.status === 'approved'}<Clock size={13} />Unapprove{:else}<CheckCircle2 size={13} />Approve{/if}
             </CmsButton>
-            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-goldfinch-gold/15 px-3 text-xs font-semibold text-heading transition hover:bg-goldfinch-gold/30" type="button" onclick={() => toggleFeatured(r)}>
+            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-gold/15 px-3 text-xs font-semibold text-heading transition hover:bg-brand-gold/30" type="button" onclick={() => toggleFeatured(r)}>
               <Star size={13} fill={r.is_featured ? 'currentColor' : 'none'} />{r.is_featured ? 'Unfeature' : 'Feature'}
             </CmsButton>
-            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(r)}>
+            <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(r)}>
               <Edit size={13} />Edit
             </CmsButton>
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(r)}>
@@ -439,7 +439,7 @@
           <div class="flex items-center gap-1.5">
             {#each Array(5) as _, i}
               <CmsButton variant="ghost" type="button" class="transition hover:scale-110" aria-label={`Rate ${i + 1}`} onclick={() => (form.rating = i + 1)}>
-                <Star size={26} class={i < form.rating ? 'text-goldfinch-gold' : 'text-ink/20'} fill={i < form.rating ? 'currentColor' : 'none'} />
+                <Star size={26} class={i < form.rating ? 'text-brand-gold' : 'text-ink/20'} fill={i < form.rating ? 'currentColor' : 'none'} />
               </CmsButton>
             {/each}
             <span class="ml-2 text-sm font-semibold text-ink/55">{form.rating} / 5</span>

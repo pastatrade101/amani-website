@@ -1,5 +1,5 @@
 -- ============================================================================
--- Goldfinch AI Travel Advisor — v2 hardening (ADDITIVE ONLY)
+-- Key2africa Travel Advisor — v2 hardening (ADDITIVE ONLY)
 -- ----------------------------------------------------------------------------
 -- This migration only ADDS: new extensions, new nullable columns, new tables,
 -- new enum values, new indexes and new triggers. It never alters or drops an

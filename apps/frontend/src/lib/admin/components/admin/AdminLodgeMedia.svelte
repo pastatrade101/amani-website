@@ -203,8 +203,8 @@
             <div class="flex items-center gap-1 sm:flex-col sm:items-end">
               <CmsButton variant="ghost"
                 class="grid h-8 w-8 place-items-center rounded-md border transition {image.is_cover
-                  ? 'border-goldfinch-gold bg-goldfinch-gold/15 text-goldfinch-gold'
-                  : 'border-ink/10 text-ink/45 hover:border-goldfinch-gold hover:text-goldfinch-gold'}"
+                  ? 'border-brand-gold bg-brand-gold/15 text-brand-gold'
+                  : 'border-ink/10 text-ink/45 hover:border-brand-gold hover:text-brand-gold'}"
                 type="button"
                 aria-label={image.is_cover ? `Photo ${index + 1} is the cover` : `Make photo ${index + 1} the cover`}
                 aria-pressed={image.is_cover}

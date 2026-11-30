@@ -94,7 +94,7 @@ export const sendTripLinkEmail = async (bookingId: string, adminId: string | nul
     const tripTitle = ((b.tours as { title?: string } | null)?.title) ?? 'your East Africa trip';
     emailed = await sendEmail({
       to,
-      subject: `Your Goldfinch trip portal — ${String(b.booking_code ?? '')}`,
+      subject: `Your Key2africa trip portal — ${String(b.booking_code ?? '')}`,
       // The name comes from the traveller's own form entry: escaped like everything else.
       html: await emailLayout(
         `Hi ${escapeHtml(name)}, here's your trip portal`,
@@ -103,7 +103,7 @@ export const sendTripLinkEmail = async (bookingId: string, adminId: string | nul
         { label: 'Open my trip', url: escapeHtml(url) },
         { audience: 'traveller', preheader: `Your itinerary, balance and specialist for ${tripTitle} — in one place.` }
       ),
-      text: `Hi ${name}, open your Goldfinch trip portal here: ${url}`
+      text: `Hi ${name}, open your Key2africa trip portal here: ${url}`
     });
   }
 

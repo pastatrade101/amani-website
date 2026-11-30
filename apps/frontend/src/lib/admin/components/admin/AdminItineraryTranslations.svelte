@@ -216,8 +216,8 @@
 
   const toggle = (id: string) => (openDays = { ...openDays, [id]: !openDays[id] });
 
-  const field = 'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
-  const area = 'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
+  const field = 'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
+  const area = 'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
   const srcBox = 'rounded-md border border-ink/10 bg-sand/25 px-3 py-2.5 text-sm leading-6 text-ink/70';
 </script>
 
@@ -266,7 +266,7 @@
         </span>
         <span class="h-1.5 w-24 overflow-hidden rounded-full bg-ink/10">
           <span
-            class="block h-full rounded-full transition-all {allDone ? 'bg-emerald-500' : 'bg-goldfinch-gold'}"
+            class="block h-full rounded-full transition-all {allDone ? 'bg-emerald-500' : 'bg-brand-gold'}"
             style={`width: ${sortedDays.length ? (doneCount / sortedDays.length) * 100 : 0}%`}
           ></span>
         </span>
@@ -305,7 +305,7 @@
           {@const id = String(day.id)}
           {@const done = dayComplete(id)}
           {@const live = statuses[id] === 'published'}
-          <div class="overflow-hidden rounded-md border {done ? 'border-ink/12' : 'border-goldfinch-gold/40'} bg-surface">
+          <div class="overflow-hidden rounded-md border {done ? 'border-ink/12' : 'border-brand-gold/40'} bg-surface">
             <CmsButton variant="ghost" class="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-sand/25" type="button" onclick={() => toggle(id)}>
               <ChevronDown size={16} class={`shrink-0 text-ink/40 transition ${openDays[id] ? 'rotate-180' : ''}`} />
               <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-sand/70 text-[11px] font-bold text-heading">
@@ -322,7 +322,7 @@
               {:else if done}
                 <span class="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">Ready</span>
               {:else}
-                <span class="shrink-0 rounded-full bg-goldfinch-gold/20 px-2 py-0.5 text-[10px] font-bold text-heading">To do</span>
+                <span class="shrink-0 rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] font-bold text-heading">To do</span>
               {/if}
             </CmsButton>
 
@@ -384,7 +384,7 @@
                 <div class="flex flex-wrap items-center justify-end gap-2 border-t border-ink/10 pt-3">
                   {#if !done}
                     <span class="mr-auto flex items-center gap-1.5 text-[11px] text-ink/50">
-                      <AlertTriangle size={12} class="text-goldfinch-gold" />
+                      <AlertTriangle size={12} class="text-brand-gold" />
                       The title and the day's description are needed before this can go live.
                     </span>
                   {/if}

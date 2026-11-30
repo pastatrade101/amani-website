@@ -1,7 +1,7 @@
-# Goldfinch Tour Website — Backend API
+# Key2africa Tour Website — Backend API
 
 Express + TypeScript API backed by Supabase (PostgreSQL + Storage) for the
-Goldfinch Adventures public site, admin CMS, customer trip portal, and AI advisor.
+Key2africa Safaris public site, admin CMS, customer trip portal, and AI advisor.
 
 ## 📚 Documentation
 

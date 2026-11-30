@@ -1,8 +1,8 @@
 -- ============================================================================
--- APPLY-ALL (COMPLETE • IDEMPOTENT) — the full Goldfinch CMS schema in one run.
+-- APPLY-ALL (COMPLETE • IDEMPOTENT) — the full Key2africa CMS schema in one run.
 -- Regenerated to include EVERY migration through 2026-08-02, including the
 -- merged Emnel features (destination-guide, specialists, faq-destination,
--- responsive-images) and the Goldfinch Tier-1/2 features (reviews, page-seo,
+-- responsive-images) and the Key2africa Tier-1/2 features (reviews, page-seo,
 -- migration-calendar, slug-redirects, error-logs, login-rate-limits,
 -- analytics-sessions). Safe to run repeatedly (Supabase SQL editor).
 --
@@ -336,7 +336,7 @@ on conflict do nothing;
 
 -- ========== 2026-06-22-ai-advisor-v2.sql ==========
 -- ============================================================================
--- Goldfinch AI Travel Advisor — v2 hardening (ADDITIVE ONLY)
+-- Key2africa Travel Advisor — v2 hardening (ADDITIVE ONLY)
 -- ----------------------------------------------------------------------------
 -- This migration only ADDS: new extensions, new nullable columns, new tables,
 -- new enum values, new indexes and new triggers. It never alters or drops an
@@ -548,7 +548,7 @@ create trigger set_cms_embeddings_updated_at before update on cms_embeddings
 
 -- ========== 2026-06-22-ai-vector-search.sql ==========
 -- ============================================================================
--- Goldfinch AI Travel Advisor — v2 semantic layer search functions (§10).
+-- Key2africa Travel Advisor — v2 semantic layer search functions (§10).
 -- ADDITIVE: creates two stable SQL functions used by aiRetrieval. Requires the
 -- pgvector tables from 2026-06-22-ai-advisor-v2.sql.
 --

@@ -386,7 +386,7 @@
   }
 
   .admin-rich blockquote {
-    border-left: 2px solid rgb(var(--c-goldfinch-gold));
+    border-left: 2px solid rgb(var(--c-brand-gold));
     padding-left: 0.9em;
     font-style: italic;
   }

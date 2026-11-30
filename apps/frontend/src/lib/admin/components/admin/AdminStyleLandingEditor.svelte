@@ -178,8 +178,8 @@
   let open: Record<string, boolean> = { hero: true };
   const toggle = (key: string) => (open = { ...open, [key]: !open[key] });
 
-  const field = 'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
-  const area = 'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/20';
+  const field = 'h-10 w-full min-w-0 rounded-md border border-ink/15 bg-surface px-3 text-sm text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
+  const area = 'w-full rounded-md border border-ink/15 bg-surface px-3 py-2.5 text-sm leading-6 text-heading outline-none transition focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/20';
   const label = 'text-[13px] font-semibold text-ink/65';
   const hint = 'text-[11px] leading-5 text-ink/45';
 

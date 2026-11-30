@@ -81,7 +81,7 @@
   const HEADING = 'package-section-title font-serif mt-3 max-w-[820px] text-[28px] font-semibold leading-[1.18] tracking-tight text-heading md:text-[38px]';
   const INTRO = 'mt-4 max-w-3xl text-[15.5px] leading-relaxed text-ink/70';
   const GOLD =
-    'inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-goldfinch-gold px-6 text-[14px] font-bold text-heading transition hover:brightness-105';
+    'inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-gold px-6 text-[14px] font-bold text-heading transition hover:brightness-105';
 
   /**
    * The package's route options for the quote form, named exactly as the route
@@ -166,7 +166,7 @@
           {#each items as item, i (i)}
             {@const Icon = FACT_ICON[str(item.icon).trim().toLowerCase()]}
             <div class="package-fact flex min-w-0 items-start gap-2.5">
-              {#if Icon}<Icon size={18} strokeWidth={1.6} class="mt-0.5 shrink-0 text-goldfinch-gold" />{/if}
+              {#if Icon}<Icon size={18} strokeWidth={1.6} class="mt-0.5 shrink-0 text-brand-gold" />{/if}
               <div class="min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-[0.13em] text-canvas/60">{str(item.label)}</p>
                 <p class="mt-0.5 text-[13.5px] leading-snug text-surface">{str(item.value)}</p>
@@ -240,7 +240,7 @@
               <ul class="mt-6 grid gap-3">
                 {#each items as item, i (i)}
                   <li class="flex items-start gap-2.5 text-[15px] leading-relaxed text-ink/75">
-                    <span class="mt-1.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border border-goldfinch-gold bg-surface">
+                    <span class="mt-1.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border border-brand-gold bg-surface">
                       <Check size={10} strokeWidth={3} class="text-clay" />
                     </span>
                     <span>{item}</span>
@@ -558,7 +558,7 @@
                   <ul class="mt-4 grid gap-2.5">
                     {#each can as item, i (i)}
                       <li class="flex gap-2.5 text-[14.5px] leading-relaxed text-ink/70">
-                        <span class="mt-[3px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-goldfinch-gold text-heading">
+                        <span class="mt-[3px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-brand-gold text-heading">
                           <Check size={11} strokeWidth={3} />
                         </span>
                         <span>{item}</span>
@@ -646,7 +646,7 @@
           {/if}
 
           {#if str(block.note)}
-            <div class="package-card-content mt-6 rounded-[12px] border-l-[3px] border-goldfinch-gold bg-surface p-5">
+            <div class="package-card-content mt-6 rounded-[12px] border-l-[3px] border-brand-gold bg-surface p-5">
               {#if str(block.note_label)}<span class="text-[11px] font-bold uppercase tracking-[0.14em] text-clay">{str(block.note_label)}</span>{/if}
               <p class="mt-2 text-[15px] leading-relaxed text-heading">{str(block.note)}</p>
             </div>
@@ -672,7 +672,7 @@
   .package-facts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:24px; padding-block:28px; }
   .package-fact { overflow-wrap:anywhere; }
   .package-overview-copy { max-width:70ch; }
-  .package-overview-note > div { position:sticky; top:calc(var(--nav-h,70px) + 92px); background:rgb(var(--c-surface)/.65); border:0; border-left:3px solid rgb(var(--c-goldfinch-gold)); padding:26px; border-radius:0 10px 10px 0; }
+  .package-overview-note > div { position:sticky; top:calc(var(--nav-h,70px) + 92px); background:rgb(var(--c-surface)/.65); border:0; border-left:3px solid rgb(var(--c-brand-gold)); padding:26px; border-radius:0 10px 10px 0; }
   .package-overview-note p { font-size:19px; line-height:1.6; }
   /* Pasted content keeps its words and semantics; the template owns its type scale. */
   .package-section :global(.rich) { overflow-wrap:anywhere; line-height:1.8; }
@@ -705,7 +705,7 @@
     .package-tour-cards :global(article > .p-5) { padding: 16px; }
 
     .package-section :global(h2) { font-size: 27px; line-height: 1.18; text-wrap: balance; }
-    .package-section :global(a.bg-goldfinch-gold) { min-height: 48px; height: auto; padding-block: 12px; text-align: center; color: rgb(var(--c-forest)); }
+    .package-section :global(a.bg-brand-gold) { min-height: 48px; height: auto; padding-block: 12px; text-align: center; color: rgb(var(--c-forest)); }
     .package-fact { border-left: 1px solid rgb(255 255 255 / 0.14); padding-left: 12px; }
     .package-fact:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .package-gallery, .package-tour-cards {

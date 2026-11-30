@@ -339,8 +339,8 @@
                                       <CmsLabel class="mt-3 grid gap-1 text-xs text-ink/60">Search properties<CmsInput type="search" placeholder="Search by name or destination" class="rounded-md border border-ink/15 p-2.5 text-sm" bind:value={lodgeSearch[lodgeGroup]} /></CmsLabel>
                                       <div class="lodge-picker-options grid gap-2 sm:grid-cols-2">
                                       {#each matchingLodges.filter((lodge) => `${lodge.name} ${lodge.destinations?.name ?? ''}`.toLowerCase().includes((lodgeSearch[lodgeGroup] ?? '').toLowerCase())).sort((a, b) => Number(selectedIds.includes(b.id)) - Number(selectedIds.includes(a.id))) as lodge (lodge.id)}
-                                        <CmsLabel class={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition ${selectedIds.includes(lodge.id) ? 'border-goldfinch-gold bg-goldfinch-gold/10' : 'border-ink/10 bg-canvas hover:border-goldfinch-gold/45'}`}>
-                                          <CmsCheckbox class="mt-0.5 h-4 w-4 border-ink/30 text-goldfinch-gold focus:ring-goldfinch-gold"  name={lodgeGroup} checked={selectedIds.includes(lodge.id)} onCheckedChange={() => pickAccommodation(index, field.key, rowIndex, sub.key, comfortIndex, lodge.id)} />
+                                        <CmsLabel class={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition ${selectedIds.includes(lodge.id) ? 'border-brand-gold bg-brand-gold/10' : 'border-ink/10 bg-canvas hover:border-brand-gold/45'}`}>
+                                          <CmsCheckbox class="mt-0.5 h-4 w-4 border-ink/30 text-brand-gold focus:ring-brand-gold"  name={lodgeGroup} checked={selectedIds.includes(lodge.id)} onCheckedChange={() => pickAccommodation(index, field.key, rowIndex, sub.key, comfortIndex, lodge.id)} />
                                           <span class="min-w-0"><span class="block text-[12px] font-semibold text-heading">{lodge.name}</span>{#if lodge.destinations?.name}<span class="block truncate text-[11px] text-ink/50">{lodge.destinations.name}</span>{/if}</span>
                                         </CmsLabel>
                                       {/each}
@@ -467,7 +467,7 @@
   .editor-guide svg { flex-shrink:0; margin-top:2px; }
   .editor-guide strong { font-size:14px; }
   .editor-guide p { margin-top:4px; max-width:75ch; font-size:13px; line-height:1.7; color:rgb(var(--c-ink)/.65); }
-  .editor-notice { position:sticky; top:0; z-index:25; display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px 18px; border:1px solid rgb(var(--c-goldfinch-gold)/.5); border-radius:10px; background:#fffbef; font-size:13px; }
+  .editor-notice { position:sticky; top:0; z-index:25; display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px 18px; border:1px solid rgb(var(--c-brand-gold)/.5); border-radius:10px; background:#fffbef; font-size:13px; }
   .editor-notice > div, .editor-notice > span { flex:1; }
   .editor-notice p { margin-top:3px; font-size:12px; }
   .editor-notice button { display:flex; align-items:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid rgb(var(--c-ink)/.15); border-radius:6px; font-weight:600; }

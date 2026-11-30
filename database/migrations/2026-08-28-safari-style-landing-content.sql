@@ -108,7 +108,7 @@ set landing_page_content = jsonb_build_object(
     'title', 'Travellers Who Planned Tanzania With Us',
     'intro', 'Real guests, real routes and the planning details that made their trips work.'
   ),
-  'faq', jsonb_build_object('title','Questions About ' || c.name,'answeredBy','Goldfinch Adventures'),
+  'faq', jsonb_build_object('title','Questions About ' || c.name,'answeredBy','Key2africa Safaris'),
   'finalCta', jsonb_build_object(
     'label', 'Start Planning',
     'headline', 'Request Your ' || c.name || ' Plan',

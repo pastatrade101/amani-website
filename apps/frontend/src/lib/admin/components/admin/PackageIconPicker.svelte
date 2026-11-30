@@ -27,8 +27,8 @@
         type="button"
         class={`grid h-10 w-10 place-items-center rounded-md border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 ${
           value === option.value
-            ? 'border-goldfinch-gold bg-goldfinch-gold/15 text-heading'
-            : 'border-ink/15 bg-surface text-ink/60 hover:border-goldfinch-gold/50 hover:text-heading'
+            ? 'border-brand-gold bg-brand-gold/15 text-heading'
+            : 'border-ink/15 bg-surface text-ink/60 hover:border-brand-gold/50 hover:text-heading'
         }`}
         role="option"
         aria-label={option.label}

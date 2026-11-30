@@ -1,5 +1,5 @@
 -- ============================================================================
--- Goldfinch AI Travel Advisor — v2 semantic layer search functions (§10).
+-- Key2africa Travel Advisor — v2 semantic layer search functions (§10).
 -- ADDITIVE: creates two stable SQL functions used by aiRetrieval. Requires the
 -- pgvector tables from 2026-06-22-ai-advisor-v2.sql.
 --

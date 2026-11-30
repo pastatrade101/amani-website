@@ -21,7 +21,7 @@ describe('cleanSettingValue', () => {
 
   it('leaves other settings untouched', () => {
     assert.equal(cleanSettingValue('legal_privacy_title', '<b>Privacy</b>'), '<b>Privacy</b>');
-    assert.equal(cleanSettingValue('site_name', 'Goldfinch'), 'Goldfinch');
+    assert.equal(cleanSettingValue('site_name', 'Key2africa'), 'Key2africa');
     assert.deepEqual(cleanSettingValue('whatsapp_display_pages', ['home']), ['home']);
   });
 });

@@ -53,7 +53,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'goldfinch-itinerary-import-template.csv';
+    a.download = 'key2africa-itinerary-import-template.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -121,7 +121,7 @@
     <p class="mt-1 text-sm text-ink/60">Each row is one full itinerary. Existing itineraries (matched by slug) are updated; new ones are created.</p>
 
     <CmsLabel
-      class="mt-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/15 bg-sand/40 px-6 py-10 text-center transition hover:border-goldfinch-gold/60 hover:bg-sand/70"
+      class="mt-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/15 bg-sand/40 px-6 py-10 text-center transition hover:border-brand-gold/60 hover:bg-sand/70"
     >
       <FileUp size={26} class="text-forest" />
       <span class="text-sm font-semibold text-heading">{file ? file.name : 'Click to choose a .csv file'}</span>
@@ -161,7 +161,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <h2 class="text-base font-bold text-heading">Import results</h2>
       <span class="rounded-full bg-forest/10 px-3 py-1 text-xs font-bold text-forest">{result.summary.created} created</span>
-      <span class="rounded-full bg-goldfinch-gold/15 px-3 py-1 text-xs font-bold text-clay">{result.summary.updated} updated</span>
+      <span class="rounded-full bg-brand-gold/15 px-3 py-1 text-xs font-bold text-clay">{result.summary.updated} updated</span>
       {#if result.summary.failed}
         <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">{result.summary.failed} failed</span>
       {/if}

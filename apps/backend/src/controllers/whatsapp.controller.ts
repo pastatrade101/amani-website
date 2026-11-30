@@ -179,7 +179,7 @@ const QUOTE_CODE = /\bGFQ-[A-Z0-9]{4,12}\b/i;
 /**
  * Payloads that mean "the traveller says they have paid".
  *
- * Goldfinch's own button carries `gf:payment_claim`. Connect's carries
+ * Key2africa's own button carries `gf:payment_claim`. Connect's carries
  * `connect:payment_report:<uuid>` — that one is recognised because Connect
  * sends through the same WhatsApp number, so its taps arrive here too and are
  * about the same traveller and the same money. Ignoring them would leave a

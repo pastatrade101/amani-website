@@ -57,7 +57,7 @@ import ConfirmModal from '$lib/admin/components/admin/ConfirmModal.svelte';
   };
 
   const statusMeta: Record<string, { chip: string; label: string }> = {
-    pending: { label: 'Pending', chip: 'bg-goldfinch-gold/20 text-heading ring-goldfinch-gold/30' },
+    pending: { label: 'Pending', chip: 'bg-brand-gold/20 text-heading ring-brand-gold/30' },
     contacted: { label: 'Contacted', chip: 'bg-sky-50 text-sky-700 ring-sky-200/70' },
     itinerary_sent: { label: 'Itinerary Sent', chip: 'bg-indigo-50 text-indigo-700 ring-indigo-200/70' },
     negotiating: { label: 'Negotiating', chip: 'bg-amber-50 text-amber-700 ring-amber-200/70' },
@@ -552,7 +552,7 @@ import ConfirmModal from '$lib/admin/components/admin/ConfirmModal.svelte';
     table, so the two read as the same vocabulary.
   -->
   <div class="grid grid-cols-3 gap-2 lg:grid-cols-6">
-    {#each [['Total', kpis.total, 'text-ink', 'bg-ink/25'], ['Pending', kpis.pending, 'text-goldfinch-gold', 'bg-goldfinch-gold'], ['Confirmed', kpis.confirmed, 'text-emerald-600', 'bg-emerald-500'], ['Completed', kpis.completed, 'text-forest', 'bg-forest'], ['Cancelled', kpis.cancelled, 'text-slate-500', 'bg-slate-400'], ['Unpaid', kpis.unpaid, 'text-red-500', 'bg-red-400']] as [label, value, tone, accent]}
+    {#each [['Total', kpis.total, 'text-ink', 'bg-ink/25'], ['Pending', kpis.pending, 'text-brand-gold', 'bg-brand-gold'], ['Confirmed', kpis.confirmed, 'text-emerald-600', 'bg-emerald-500'], ['Completed', kpis.completed, 'text-forest', 'bg-forest'], ['Cancelled', kpis.cancelled, 'text-slate-500', 'bg-slate-400'], ['Unpaid', kpis.unpaid, 'text-red-500', 'bg-red-400']] as [label, value, tone, accent]}
       <div class="flex items-center gap-2.5 overflow-hidden rounded-xl border border-ink/10 bg-surface px-3 py-2.5 shadow-sm">
         <span class={`h-8 w-1 shrink-0 rounded-full ${accent}`}></span>
         <span class="min-w-0">
@@ -657,9 +657,9 @@ import ConfirmModal from '$lib/admin/components/admin/ConfirmModal.svelte';
                 <CmsTable.Cell class="px-4 py-3 text-ink/65">{assigneeName(b.assigned_to) || '—'}</CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-3">
                   <div class="flex justify-end gap-1.5" role="presentation" on:click|stopPropagation>
-                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" aria-label="View" onclick={() => openView(b)}><Eye size={15} /></CmsButton>
-                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" aria-label="Edit" onclick={() => openEdit(b)}><Edit size={15} /></CmsButton>
-                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" aria-label="Create quotation" title="Create a quotation for this enquiry" onclick={() => openQuote(b)}><FileText size={15} /></CmsButton>
+                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" aria-label="View" onclick={() => openView(b)}><Eye size={15} /></CmsButton>
+                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" aria-label="Edit" onclick={() => openEdit(b)}><Edit size={15} /></CmsButton>
+                    <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" aria-label="Create quotation" title="Create a quotation for this enquiry" onclick={() => openQuote(b)}><FileText size={15} /></CmsButton>
                     <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-red-200 bg-surface text-red-600 shadow-sm transition hover:bg-red-50" type="button" aria-label="Delete" onclick={() => openDelete(b)}><Trash2 size={15} /></CmsButton>
                   </div>
                 </CmsTable.Cell>

@@ -266,7 +266,7 @@
     />
   {:else}
     {#if selectedCount}
-      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-goldfinch-gold/40 bg-goldfinch-gold/10 px-4 py-3">
+      <div class="flex flex-wrap items-center gap-3 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-4 py-3">
         <p class="text-sm font-bold text-heading" aria-live="polite">
           {selectedCount} propert{selectedCount === 1 ? 'y' : 'ies'} selected
         </p>
@@ -278,7 +278,7 @@
           <span class="text-xs font-bold uppercase tracking-[0.12em] text-ink/45">Set status</span>
           {#each LODGE_STATUSES as option (option.value)}
             <CmsButton variant="ghost"
-              class="inline-flex h-9 items-center rounded-xl border border-ink/12 bg-surface px-3 text-xs font-bold text-ink transition hover:border-goldfinch-gold/50 hover:bg-sand/60 disabled:opacity-60"
+              class="inline-flex h-9 items-center rounded-xl border border-ink/12 bg-surface px-3 text-xs font-bold text-ink transition hover:border-brand-gold/50 hover:bg-sand/60 disabled:opacity-60"
               type="button"
               disabled={bulkBusy}
               onclick={() => bulkSetStatus(option.value)}
@@ -311,13 +311,13 @@
       </CmsLabel>
       {#each rows as l (l.id)}
         {@const style = styleForLodgeLevel(l.accommodation_level)}
-        <article class={`rounded-xl border border-ink/10 bg-surface p-4 shadow-sm ${selectedIds.has(l.id) ? 'ring-2 ring-goldfinch-gold/40' : ''}`}>
+        <article class={`rounded-xl border border-ink/10 bg-surface p-4 shadow-sm ${selectedIds.has(l.id) ? 'ring-2 ring-brand-gold/40' : ''}`}>
           <div class="flex items-start gap-3">
             <CmsCheckbox class="mt-1 h-4 w-4 shrink-0" aria-label={`Select ${l.name}`} checked={selectedIds.has(l.id)} onCheckedChange={() => toggleOne(l.id)} />
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <h3 class="flex items-center gap-1.5 break-words font-semibold text-ink">{#if l.is_featured}<Star size={13} class="shrink-0 fill-goldfinch-gold text-goldfinch-gold" />{/if}{l.name}</h3>
+                  <h3 class="flex items-center gap-1.5 break-words font-semibold text-ink">{#if l.is_featured}<Star size={13} class="shrink-0 fill-brand-gold text-brand-gold" />{/if}{l.name}</h3>
                   <p class="mt-0.5 truncate text-xs text-ink/50">{propertyTypeLabel(l.lodge_type)}</p>
                 </div>
                 <StatusBadge status={l.status ?? 'draft'} />
@@ -365,12 +365,12 @@
           </CmsTable.Header>
           <CmsTable.Body class="divide-y divide-ink/10">
             {#each rows as l (l.id)}
-              <CmsTable.Row class={`transition hover:bg-sand/25 ${selectedIds.has(l.id) ? 'bg-goldfinch-gold/10' : ''}`}>
+              <CmsTable.Row class={`transition hover:bg-sand/25 ${selectedIds.has(l.id) ? 'bg-brand-gold/10' : ''}`}>
                 <CmsTable.Cell class="px-4 py-4">
                   <CmsCheckbox class="h-4 w-4 cursor-pointer" aria-label={`Select ${l.name}`} checked={selectedIds.has(l.id)} onCheckedChange={() => toggleOne(l.id)} />
                 </CmsTable.Cell>
                 <CmsTable.Cell class="w-[34%] max-w-0 px-4 py-4">
-                  <div class="flex items-center gap-2 font-semibold text-ink">{#if l.is_featured}<Star size={13} class="shrink-0 fill-goldfinch-gold text-goldfinch-gold" />{/if}<span class="truncate">{l.name}</span></div>
+                  <div class="flex items-center gap-2 font-semibold text-ink">{#if l.is_featured}<Star size={13} class="shrink-0 fill-brand-gold text-brand-gold" />{/if}<span class="truncate">{l.name}</span></div>
                   <p class="mt-1 truncate text-xs text-ink/55">{propertyTypeLabel(l.lodge_type)}{l.park_area ? ` · ${l.park_area}` : ''}</p>
                 </CmsTable.Cell>
                 <CmsTable.Cell class="max-w-0 truncate px-4 py-4 text-ink/65">{l.destinations?.name ?? '—'}</CmsTable.Cell>
@@ -380,7 +380,7 @@
                 <CmsTable.Cell class="whitespace-nowrap px-4 py-4 text-ink/65">{fmt(l.updated_at ?? l.created_at)}</CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-4">
                   <div class="flex justify-end gap-2">
-                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEdit(l.slug, l)}>
+                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEdit(l.slug, l)}>
                       <Edit size={14} />Edit
                     </CmsButton>
                     <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(l)}>

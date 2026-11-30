@@ -7,7 +7,7 @@
  * set, and keep showing up in the mega-menu and on listing pages.
  *
  * This soft-deletes any destination, category or tour whose slug is not in the
- * current goldfinch-import-ready CSVs. Soft delete = sets deleted_at, exactly
+ * current key2africa-import-ready CSVs. Soft delete = sets deleted_at, exactly
  * what the admin Delete button does, so it is reversible. Every foreign key
  * into these tables is ON DELETE SET NULL and a soft delete does not even
  * trigger that, so no child row is touched.

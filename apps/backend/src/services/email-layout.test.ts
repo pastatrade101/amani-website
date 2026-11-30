@@ -10,15 +10,15 @@ import { renderEmail, type EmailBrand } from './email-layout';
  */
 
 const brand: EmailBrand = {
-  siteName: 'Goldfinch Adventures',
-  companyName: 'Goldfinch Adventures Limited',
+  siteName: 'Key2africa Safaris',
+  companyName: 'Key2africa Tours and Safaris ltd',
   tagline: "Africa's Most Trusted Travel Planning Brand",
-  siteUrl: 'https://goldfinch-adventures.com',
-  logoUrl: 'https://goldfinch-adventures.com/favicon1.png',
-  email: 'info@goldfinch-adventures.com',
-  phone: '+255673337026',
-  whatsapp: '+255673337026',
-  address: 'AICC Kilimajaro Wing, room 521, Arusha, Tanzania',
+  siteUrl: 'https://key2africa.example',
+  logoUrl: 'https://key2africa.example/favicon1.png',
+  email: 'info@key2africa.example',
+  phone: '+255700000000',
+  whatsapp: '+255700000000',
+  address: 'Arusha, Tanzania',
   mapsUrl: 'https://maps.app.goo.gl/example',
   hours: 'Mon–Sat, 8am–6pm EAT',
   socials: [{ label: 'YouTube', url: 'https://www.youtube.com/channel/x' }]
@@ -26,11 +26,11 @@ const brand: EmailBrand = {
 
 describe('branded email', () => {
   it('carries the logo, the contact details and a working button', () => {
-    const html = renderEmail(brand, 'Thank you, Asha', '<p>We have your enquiry.</p>', { label: 'Open my trip', url: 'https://goldfinch-adventures.com/trip?t=1' });
-    assert.ok(html.includes('src="https://goldfinch-adventures.com/favicon1.png"'));
-    assert.ok(html.includes('mailto:info@goldfinch-adventures.com'));
-    assert.ok(html.includes('https://wa.me/255673337026'));
-    assert.ok(html.includes('tel:+255673337026'));
+    const html = renderEmail(brand, 'Thank you, Asha', '<p>We have your enquiry.</p>', { label: 'Open my trip', url: 'https://key2africa.example/trip?t=1' });
+    assert.ok(html.includes('src="https://key2africa.example/favicon1.png"'));
+    assert.ok(html.includes('mailto:info@key2africa.example'));
+    assert.ok(html.includes('https://wa.me/255700000000'));
+    assert.ok(html.includes('tel:+255700000000'));
     assert.ok(html.includes('href="https://maps.app.goo.gl/example"'));
     assert.ok(html.includes('Open my trip'));
     assert.ok(html.includes('YouTube'));
@@ -40,7 +40,7 @@ describe('branded email', () => {
     const html = renderEmail(brand, 'Thank you', '<p>Body</p>');
     assert.ok(html.includes('Warm regards'));
     assert.ok(html.includes('Questions about your trip?'));
-    assert.ok(html.includes('because you contacted Goldfinch Adventures'));
+    assert.ok(html.includes('because you contacted Key2africa Safaris'));
   });
 
   it('keeps staff alerts internal', () => {
@@ -56,7 +56,7 @@ describe('branded email', () => {
     assert.ok(!html.includes('tel:'));
     assert.ok(!html.includes('>Office<'));
     assert.ok(!html.includes('YouTube'));
-    assert.ok(html.includes('mailto:info@goldfinch-adventures.com'));
+    assert.ok(html.includes('mailto:info@key2africa.example'));
   });
 
   it('escapes values that come from Settings', () => {

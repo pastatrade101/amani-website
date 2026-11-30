@@ -353,7 +353,7 @@
 
   const VERDICT_STYLE: Record<string, string> = {
     strong: 'border-forest/30 bg-forest/[0.07] text-forest',
-    moderate: 'border-goldfinch-gold/40 bg-goldfinch-gold/10 text-heading',
+    moderate: 'border-brand-gold/40 bg-brand-gold/10 text-heading',
     weak: 'border-clay/30 bg-clay/[0.07] text-clay'
   };
 </script>
@@ -500,8 +500,8 @@
         </p>
         {#if dirty}
           <!-- The panel reads the saved page. Text typed since is not in it yet. -->
-          <p class="flex items-start gap-2 rounded-xl border border-goldfinch-gold/40 bg-goldfinch-gold/10 px-3 py-2.5 text-[13px] text-heading">
-            <AlertTriangle size={15} class="mt-0.5 shrink-0 text-goldfinch-gold" />
+          <p class="flex items-start gap-2 rounded-xl border border-brand-gold/40 bg-brand-gold/10 px-3 py-2.5 text-[13px] text-heading">
+            <AlertTriangle size={15} class="mt-0.5 shrink-0 text-brand-gold" />
             You have unsaved changes. Translations work from the saved page — save first, then reopen this package to translate the new text.
           </p>
         {/if}
@@ -541,7 +541,7 @@
 
     <div class="grid gap-3 rounded-[12px] border border-ink/12 bg-surface p-4">
       <CmsLabel class="flex items-start gap-3">
-        <CmsCheckbox  class="mt-1 h-4 w-4 rounded border-ink/30 text-goldfinch-gold focus:ring-goldfinch-gold" bind:checked={form.indexable} />
+        <CmsCheckbox  class="mt-1 h-4 w-4 rounded border-ink/30 text-brand-gold focus:ring-brand-gold" bind:checked={form.indexable} />
         <span>
           <span class="block text-sm font-semibold text-heading">Let search engines index this page</span>
           <span class="mt-0.5 block text-[12px] leading-5 text-ink/55">
@@ -610,12 +610,12 @@
           Cancel
         </CmsButton>
         {#if onTranslations}
-          <CmsButton variant="ghost" type="button" class="inline-flex h-11 items-center gap-2 rounded bg-goldfinch-gold px-5 text-sm font-bold text-heading transition hover:brightness-105 disabled:opacity-60" disabled={savingTranslation || !translationUnsaved} onclick={saveTranslation}>
+          <CmsButton variant="ghost" type="button" class="inline-flex h-11 items-center gap-2 rounded bg-brand-gold px-5 text-sm font-bold text-heading transition hover:brightness-105 disabled:opacity-60" disabled={savingTranslation || !translationUnsaved} onclick={saveTranslation}>
             {#if savingTranslation}<Loader2 size={15} class="animate-spin" />{:else}<Save size={15} />{/if}
             Save translation
           </CmsButton>
         {:else}
-          <CmsButton variant="ghost" type="button" class="inline-flex h-11 items-center gap-2 rounded bg-goldfinch-gold px-5 text-sm font-bold text-heading transition hover:brightness-105 disabled:opacity-60" disabled={saving} onclick={save}>
+          <CmsButton variant="ghost" type="button" class="inline-flex h-11 items-center gap-2 rounded bg-brand-gold px-5 text-sm font-bold text-heading transition hover:brightness-105 disabled:opacity-60" disabled={saving} onclick={save}>
             {#if saving}<Loader2 size={15} class="animate-spin" />{:else}<Save size={15} />{/if}
             {editingId ? 'Save changes' : 'Create package'}
           </CmsButton>

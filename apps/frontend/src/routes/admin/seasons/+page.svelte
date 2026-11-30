@@ -489,7 +489,7 @@
     <p class="mt-1 truncate text-sm font-semibold text-ink">{String(sectionRow?.title ?? 'When Should You Go?')}</p>
     <p class="mt-0.5 text-xs text-ink/55">Label “{String(sectionExtra.eyebrow ?? 'Best time to visit')}” · {guideCount} quick-guide {guideCount === 1 ? 'item' : 'items'}</p>
   </div>
-  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={openSectionEditor}>
+  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={openSectionEditor}>
     <Edit size={14} />
     Edit section
   </CmsButton>
@@ -584,7 +584,7 @@
               <CmsTable.Cell class="px-4 py-4 text-ink/65">{formatDate(season.updated_at ?? season.created_at)}</CmsTable.Cell>
               <CmsTable.Cell class="px-4 py-4">
                 <div class="flex justify-end gap-2">
-                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEditModal(season)}>
+                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEditModal(season)}>
                     <Edit size={14} />
                     Edit
                   </CmsButton>

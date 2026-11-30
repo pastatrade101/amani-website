@@ -27,9 +27,9 @@ const run = async () => {
 
   const ok = await sendEmail({
     to,
-    subject: 'Goldfinch email test ✅',
-    html: await emailLayout('Email is working', '<p style="margin:0">Your Goldfinch transactional email is configured correctly. This is how travellers see every message from the website.</p>'),
-    text: 'Your Goldfinch transactional email is configured correctly.'
+    subject: 'Key2africa email test ✅',
+    html: await emailLayout('Email is working', '<p style="margin:0">Your Key2africa transactional email is configured correctly. This is how travellers see every message from the website.</p>'),
+    text: 'Your Key2africa transactional email is configured correctly.'
   });
 
   console.log(ok ? '✓ Sent. Check the inbox (and spam folder).' : '✗ Failed — see the error logged above.');

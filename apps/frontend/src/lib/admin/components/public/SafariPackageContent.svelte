@@ -47,7 +47,7 @@
         <a class="package-back" href="/safari-packages"><ArrowLeft size={16} />{$t('ui.safari_packages')}</a>
         <div class="package-hero-copy">
           {#if record.hero_eyebrow}
-            <p class="text-xs font-semibold uppercase tracking-[0.15em] text-goldfinch-gold">{record.hero_eyebrow}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.15em] text-brand-gold">{record.hero_eyebrow}</p>
           {/if}
           <h1 class="font-serif mt-3 text-3xl leading-[1.06] tracking-tight sm:text-4xl md:text-5xl">{heroTitle}</h1>
           {#if record.hero_subtitle}
@@ -56,7 +56,7 @@
           <div class="package-hero-actions mt-8 flex flex-wrap gap-3">
             <a
               href={formHref}
-              class="inline-flex h-11 items-center justify-center rounded bg-goldfinch-gold px-5 text-sm font-semibold text-heading transition hover:brightness-105"
+              class="inline-flex h-11 items-center justify-center rounded bg-brand-gold px-5 text-sm font-semibold text-heading transition hover:brightness-105"
             >{$t('ui.plan_this_trip_2')}<ArrowRight size={17} class="ml-2 md:hidden" />
             </a>
             {#if record.tours?.slug}
@@ -113,7 +113,7 @@
     .package-hero-actions { display: grid; grid-template-columns: 1fr; margin-top: 24px; gap: 10px; }
     .package-hero-actions a { min-height: 50px; height: auto; padding: 12px 16px; border-radius: 12px; text-align: center; }
     .package-hero-actions a:first-child { color: rgb(var(--c-forest)); }
-    .package-hero-actions a:focus-visible, .package-back:focus-visible { outline: 2px solid rgb(var(--c-goldfinch-gold)); outline-offset: 4px; }
+    .package-hero-actions a:focus-visible, .package-back:focus-visible { outline: 2px solid rgb(var(--c-brand-gold)); outline-offset: 4px; }
     .safari-package-page :global([data-package-label]),
     .safari-package-page :global([data-package-enquiry]) { scroll-margin-top: calc(var(--nav-h, 70px) + 76px); }
   }

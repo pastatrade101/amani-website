@@ -82,8 +82,8 @@ where permission_key like '%.view';
 insert into admin_users (id, full_name, email, password_hash, role, is_active)
 values (
   '00000000-0000-4000-8000-000000000001',
-  'Goldfinch Super Admin',
-  'admin@goldfinch.local',
+  'Key2africa Super Admin',
+  'admin@key2africa.local',
   '$2a$12$CylUu5yBD7NCj2uu5dvdvujscWMAju8gtVm4kBHya56LLjmad668O',
   'super_admin',
   true
@@ -99,9 +99,9 @@ on conflict (id) do update set
 
 insert into destinations (id, name, slug, country, region, short_description, description, main_image_url, status, is_featured, meta_title, meta_description, created_by, updated_by)
 values
-  ('00000000-0000-4000-8000-000000000101', 'Tanzania', 'tanzania', 'Tanzania', 'Northern Circuit and Coast', 'Safari plains, Kilimanjaro climbs, and island extensions.', 'Tanzania is Goldfinch Adventures'' flagship planning region for Serengeti, Ngorongoro, Kilimanjaro, and Zanzibar trips.', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'published', true, 'Tanzania Safari and Kilimanjaro Tours', 'Plan Tanzania safaris, Kilimanjaro climbs, and beach extensions with confidence.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000102', 'Kenya', 'kenya', 'Kenya', 'Masai Mara and Coast', 'Big cat safaris, migration crossings, and Indian Ocean beach stays.', 'Kenya is prepared for Masai Mara, Amboseli, Laikipia, and Diani beach planning content.', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'published', true, 'Kenya Safari Tours', 'Plan Kenya safari and beach holidays with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000103', 'Rwanda', 'rwanda', 'Rwanda', 'Volcanoes and Lake Kivu', 'Gorilla trekking, green highlands, and conservation-led travel.', 'Rwanda is prepared for gorilla trekking, cultural travel, and premium conservation itineraries.', 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e', 'published', true, 'Rwanda Gorilla Trekking', 'Plan Rwanda gorilla trekking and highlands travel with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
+  ('00000000-0000-4000-8000-000000000101', 'Tanzania', 'tanzania', 'Tanzania', 'Northern Circuit and Coast', 'Safari plains, Kilimanjaro climbs, and island extensions.', 'Tanzania is Key2africa Safaris'' flagship planning region for Serengeti, Ngorongoro, Kilimanjaro, and Zanzibar trips.', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'published', true, 'Tanzania Safari and Kilimanjaro Tours', 'Plan Tanzania safaris, Kilimanjaro climbs, and beach extensions with confidence.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000102', 'Kenya', 'kenya', 'Kenya', 'Masai Mara and Coast', 'Big cat safaris, migration crossings, and Indian Ocean beach stays.', 'Kenya is prepared for Masai Mara, Amboseli, Laikipia, and Diani beach planning content.', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'published', true, 'Kenya Safari Tours', 'Plan Kenya safari and beach holidays with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000103', 'Rwanda', 'rwanda', 'Rwanda', 'Volcanoes and Lake Kivu', 'Gorilla trekking, green highlands, and conservation-led travel.', 'Rwanda is prepared for gorilla trekking, cultural travel, and premium conservation itineraries.', 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e', 'published', true, 'Rwanda Gorilla Trekking', 'Plan Rwanda gorilla trekking and highlands travel with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
 on conflict (id) do update set
   name = excluded.name,
   slug = excluded.slug,
@@ -118,9 +118,9 @@ on conflict (id) do update set
 insert into countries (id, name, slug, hero_image_url, intro_text, best_months, visa_info, health_info, currency, capital, phase, status, is_featured, seo_title, meta_description, created_by, updated_by)
 values
   ('00000000-0000-4000-8000-000000000401', 'Tanzania', 'tanzania', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'Tanzania is East Africa''s flagship safari country — home to the Serengeti, Ngorongoro Crater, Mount Kilimanjaro and the islands of Zanzibar. It is ideal for first safaris, families and a classic safari-and-beach combination.', array['June','July','August','September','October'], 'Most nationalities get a visa on arrival or via the eVisa portal. A passport valid for at least six months is required.', 'A yellow fever certificate may be required if arriving from an endemic country. Antimalarials are recommended for safari regions — talk to your doctor.', 'TZS', 'Dodoma', 'live', 'published', true, 'Tanzania Travel Guide', 'Plan a Tanzania safari, Kilimanjaro climb or Zanzibar escape with local experts.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000402', 'Kenya', 'kenya', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Kenya pairs the Masai Mara''s big-cat action and Great Migration river crossings with easy access from Nairobi and Indian Ocean beaches. Great value and dramatic wildlife make it a superb first or repeat safari.', array['July','August','September','October'], 'An eVisa (eTA) is required before travel for most nationalities. A passport valid for six months is required.', 'A yellow fever certificate may be required from endemic countries. Antimalarials are recommended for most safari areas.', 'KES', 'Nairobi', 'live', 'published', true, 'Kenya Travel Guide', 'Plan a Kenya safari and beach holiday with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000403', 'Rwanda', 'rwanda', 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e', 'Rwanda offers world-class mountain gorilla trekking in Volcanoes National Park, green highland scenery and a polished, conservation-led experience — an easy, premium add-on to a safari.', array['June','July','August','September'], 'Visas are available on arrival or via the online portal for most nationalities. Gorilla permits must be booked well in advance.', 'A yellow fever certificate is required. Antimalarials are recommended for lower-altitude areas.', 'RWF', 'Kigali', 'live', 'published', true, 'Rwanda Travel Guide', 'Plan Rwanda gorilla trekking and highland travel with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000404', 'Uganda', 'uganda', 'https://images.unsplash.com/photo-1502784444187-359ac186c5bb', 'Uganda is the adventurous choice — affordable gorilla trekking in Bwindi, chimpanzees in Kibale and classic savanna safari in Queen Elizabeth National Park, often combined in one trip.', array['June','July','August','September','December','January','February'], 'An eVisa is required before travel for most nationalities. The East Africa Tourist Visa covers Uganda, Kenya and Rwanda.', 'A yellow fever certificate is required. Antimalarials are recommended throughout.', 'UGX', 'Kampala', 'planned', 'published', false, 'Uganda Travel Guide', 'Plan Uganda gorilla trekking, chimps and safari with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
+  ('00000000-0000-4000-8000-000000000402', 'Kenya', 'kenya', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Kenya pairs the Masai Mara''s big-cat action and Great Migration river crossings with easy access from Nairobi and Indian Ocean beaches. Great value and dramatic wildlife make it a superb first or repeat safari.', array['July','August','September','October'], 'An eVisa (eTA) is required before travel for most nationalities. A passport valid for six months is required.', 'A yellow fever certificate may be required from endemic countries. Antimalarials are recommended for most safari areas.', 'KES', 'Nairobi', 'live', 'published', true, 'Kenya Travel Guide', 'Plan a Kenya safari and beach holiday with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000403', 'Rwanda', 'rwanda', 'https://images.unsplash.com/photo-1547471080-7cc2caa01a7e', 'Rwanda offers world-class mountain gorilla trekking in Volcanoes National Park, green highland scenery and a polished, conservation-led experience — an easy, premium add-on to a safari.', array['June','July','August','September'], 'Visas are available on arrival or via the online portal for most nationalities. Gorilla permits must be booked well in advance.', 'A yellow fever certificate is required. Antimalarials are recommended for lower-altitude areas.', 'RWF', 'Kigali', 'live', 'published', true, 'Rwanda Travel Guide', 'Plan Rwanda gorilla trekking and highland travel with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000404', 'Uganda', 'uganda', 'https://images.unsplash.com/photo-1502784444187-359ac186c5bb', 'Uganda is the adventurous choice — affordable gorilla trekking in Bwindi, chimpanzees in Kibale and classic savanna safari in Queen Elizabeth National Park, often combined in one trip.', array['June','July','August','September','December','January','February'], 'An eVisa is required before travel for most nationalities. The East Africa Tourist Visa covers Uganda, Kenya and Rwanda.', 'A yellow fever certificate is required. Antimalarials are recommended throughout.', 'UGX', 'Kampala', 'planned', 'published', false, 'Uganda Travel Guide', 'Plan Uganda gorilla trekking, chimps and safari with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
 on conflict (id) do update set
   name = excluded.name,
   slug = excluded.slug,
@@ -276,9 +276,9 @@ on conflict (id) do update set
 
 insert into tours (id, title, slug, short_description, full_description, destination_id, category_id, duration_days, duration_nights, price_from, currency, main_image_url, difficulty_level, group_size_min, group_size_max, minimum_age, start_trip_point_id, end_trip_point_id, status, is_featured, is_popular, meta_title, meta_description, created_by, updated_by)
 values
-  ('00000000-0000-4000-8000-000000000301', 'Tanzania Confidence Safari', 'tanzania-confidence-safari', 'A guided Tanzania safari built around clear advice, wildlife timing, and lodge confidence.', 'Explore Serengeti and Ngorongoro with professional guides, comfortable lodges, and planning support that explains tradeoffs clearly.', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201', 5, 4, 1850, 'USD', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'Easy', 2, 12, 8, '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000701', 'published', true, true, 'Tanzania Confidence Safari', 'Book a 5-day Tanzania safari with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000302', 'Kenya Safari and Coast', 'kenya-safari-and-coast', 'A Kenya safari with a relaxed beach extension for travelers who want balance.', 'Combine Masai Mara wildlife planning with a soft landing on the Kenya coast.', '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000202', 7, 6, 2400, 'USD', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e', 'Easy', 2, 10, 5, '00000000-0000-4000-8000-000000000703', '00000000-0000-4000-8000-000000000703', 'published', true, true, 'Kenya Safari and Coast', 'Book a Kenya safari and beach holiday with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('00000000-0000-4000-8000-000000000303', 'Kilimanjaro Confidence Climb', 'kilimanjaro-confidence-climb', 'A Kilimanjaro planning starter for travelers who want honest route and readiness advice.', 'Climb Kilimanjaro with guides, mountain crew, meals, route support, and preparation guidance.', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000203', 6, 5, 2150, 'USD', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Challenging', 1, 8, 12, '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000701', 'published', false, false, 'Kilimanjaro Confidence Climb', 'Book a guided Kilimanjaro climb with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
+  ('00000000-0000-4000-8000-000000000301', 'Tanzania Confidence Safari', 'tanzania-confidence-safari', 'A guided Tanzania safari built around clear advice, wildlife timing, and lodge confidence.', 'Explore Serengeti and Ngorongoro with professional guides, comfortable lodges, and planning support that explains tradeoffs clearly.', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000201', 5, 4, 1850, 'USD', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'Easy', 2, 12, 8, '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000701', 'published', true, true, 'Tanzania Confidence Safari', 'Book a 5-day Tanzania safari with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000302', 'Kenya Safari and Coast', 'kenya-safari-and-coast', 'A Kenya safari with a relaxed beach extension for travelers who want balance.', 'Combine Masai Mara wildlife planning with a soft landing on the Kenya coast.', '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000202', 7, 6, 2400, 'USD', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e', 'Easy', 2, 10, 5, '00000000-0000-4000-8000-000000000703', '00000000-0000-4000-8000-000000000703', 'published', true, true, 'Kenya Safari and Coast', 'Book a Kenya safari and beach holiday with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000303', 'Kilimanjaro Confidence Climb', 'kilimanjaro-confidence-climb', 'A Kilimanjaro planning starter for travelers who want honest route and readiness advice.', 'Climb Kilimanjaro with guides, mountain crew, meals, route support, and preparation guidance.', '00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000203', 6, 5, 2150, 'USD', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Challenging', 1, 8, 12, '00000000-0000-4000-8000-000000000701', '00000000-0000-4000-8000-000000000701', 'published', false, false, 'Kilimanjaro Confidence Climb', 'Book a guided Kilimanjaro climb with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
 on conflict (id) do update set
   title = excluded.title,
   slug = excluded.slug,
@@ -394,19 +394,19 @@ on conflict (slug) do update set name = excluded.name, status = excluded.status;
 
 insert into blog_posts (title, slug, excerpt, content, category_id, featured_image_url, author_name, status, meta_title, meta_description, published_at, created_by, updated_by)
 values
-  ('How to Plan a Serengeti Safari', 'how-to-plan-a-serengeti-safari', 'A short guide for choosing dates, routes, and lodges.', 'Use this starter article as a CMS placeholder for safari planning content.', '00000000-0000-4000-8000-000000000401', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'Goldfinch Team', 'published', 'How to Plan a Serengeti Safari', 'Serengeti safari planning tips.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('Best Kenya Coast Experiences', 'best-kenya-coast-experiences', 'Ideas for coast, culture, and relaxed beach extensions.', 'Use this starter article as a CMS placeholder for Kenya beach content.', '00000000-0000-4000-8000-000000000402', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e', 'Goldfinch Team', 'published', 'Best Kenya Coast Experiences', 'Kenya coast travel ideas.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
-  ('Kilimanjaro Packing Basics', 'kilimanjaro-packing-basics', 'Starter packing guidance for a climb.', 'Use this starter article as a CMS placeholder for Kilimanjaro trekking content.', '00000000-0000-4000-8000-000000000403', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Goldfinch Team', 'published', 'Kilimanjaro Packing Basics', 'Kilimanjaro packing basics.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
+  ('How to Plan a Serengeti Safari', 'how-to-plan-a-serengeti-safari', 'A short guide for choosing dates, routes, and lodges.', 'Use this starter article as a CMS placeholder for safari planning content.', '00000000-0000-4000-8000-000000000401', 'https://images.unsplash.com/photo-1516426122078-c23e76319801', 'Key2africa Team', 'published', 'How to Plan a Serengeti Safari', 'Serengeti safari planning tips.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('Best Kenya Coast Experiences', 'best-kenya-coast-experiences', 'Ideas for coast, culture, and relaxed beach extensions.', 'Use this starter article as a CMS placeholder for Kenya beach content.', '00000000-0000-4000-8000-000000000402', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e', 'Key2africa Team', 'published', 'Best Kenya Coast Experiences', 'Kenya coast travel ideas.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('Kilimanjaro Packing Basics', 'kilimanjaro-packing-basics', 'Starter packing guidance for a climb.', 'Use this starter article as a CMS placeholder for Kilimanjaro trekking content.', '00000000-0000-4000-8000-000000000403', 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5', 'Key2africa Team', 'published', 'Kilimanjaro Packing Basics', 'Kilimanjaro packing basics.', now(), '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001')
 on conflict (slug) do update set title = excluded.title, status = excluded.status;
 
 insert into homepage_sections (section_key, title, subtitle, content, image_url, button_text, button_url, extra_data, status, is_active, sort_order)
 values
   ('hero', 'Plan East Africa With Confidence', 'Honest safari, Kilimanjaro, gorilla trekking and beach advice from local experts.', null, '/images/surf-hero.jpg', 'Plan My Trip', '/plan-my-trip', '{"secondary_cta_text":"Talk to a Travel Advisor","secondary_cta_url":"/contact"}', 'published', true, 1),
-  ('featured_tours', 'Goldfinch Tours', 'A curated list of trusted East Africa travel ideas.', null, null, 'View All Tours', '/tours', '{}', 'published', true, 2),
+  ('featured_tours', 'Key2africa Tours', 'A curated list of trusted East Africa travel ideas.', null, null, 'View All Tours', '/tours', '{}', 'published', true, 2),
   ('featured_destinations', 'Destinations', 'Explore the regions our local experts know best.', null, null, 'Browse Destinations', '/destinations', '{}', 'published', true, 3),
-  ('why_choose_us', 'Why Travel With Goldfinch', 'Local experts, honest advice, and confidence at every step.', 'We help travelers plan East Africa with clarity and trust — no guesswork, just honest guidance from people who live and travel here every day.', null, null, null, '{}', 'published', true, 4),
+  ('why_choose_us', 'Why Travel With Key2africa', 'Local experts, honest advice, and confidence at every step.', 'We help travelers plan East Africa with clarity and trust — no guesswork, just honest guidance from people who live and travel here every day.', null, null, null, '{}', 'published', true, 4),
   ('testimonials', 'What Our Travelers Say', 'Real stories from guests who travelled with confidence.', null, null, null, null, '{}', 'published', true, 5),
-  ('ai_advisor_cta', 'Meet Your Goldfinch AI Travel Advisor', 'Get instant, honest answers and a tailored plan in minutes.', null, null, 'Talk to a Travel Advisor', '/plan-my-trip', '{}', 'published', true, 6),
+  ('ai_advisor_cta', 'Meet Your Key2africa Travel Advisor', 'Get instant, honest answers and a tailored plan in minutes.', null, null, 'Talk to a Travel Advisor', '/plan-my-trip', '{}', 'published', true, 6),
   ('final_cta', 'Ready to Plan Your East Africa Adventure?', 'Talk to a local expert and travel with confidence.', null, null, 'Plan My Trip', '/plan-my-trip', '{}', 'published', true, 7),
   -- Partner / company logo strip. Logos are managed in Admin → Homepage →
   -- "Trusted by leading travel partners"; add transparent PNG/SVG assets there.
@@ -429,8 +429,8 @@ on conflict (section_key) do update set
 
 insert into website_settings (setting_key, setting_value, setting_group, setting_type, is_public, description) values
   -- Brand
-  ('site_name', '"Goldfinch Adventures"', 'brand', 'text', true, 'Public website name.'),
-  ('company_name', '"Goldfinch Adventures Limited"', 'brand', 'text', true, 'Registered company name.'),
+  ('site_name', '"Key2africa Safaris"', 'brand', 'text', true, 'Public website name.'),
+  ('company_name', '"Key2africa Tours and Safaris ltd"', 'brand', 'text', true, 'Registered company name.'),
   ('tagline', '"Africa''s Most Trusted Travel Planning Brand"', 'brand', 'text', true, 'Brand tagline.'),
   ('brand_statement', '"Travelers do not need more options. They need more confidence."', 'brand', 'textarea', true, 'Brand positioning statement.'),
   ('logo_url', '""', 'brand', 'image', true, 'Public logo image URL.'),
@@ -439,7 +439,7 @@ insert into website_settings (setting_key, setting_value, setting_group, setting
   ('secondary_color', '"#0F2F24"', 'brand', 'color', true, 'Secondary brand color.'),
   ('accent_color', '"#D9A441"', 'brand', 'color', true, 'Accent brand color.'),
   -- Contact
-  ('contact_email', '"hello@goldfinch.local"', 'contact', 'email', true, 'Public contact email.'),
+  ('contact_email', '"hello@key2africa.local"', 'contact', 'email', true, 'Public contact email.'),
   ('contact_phone', '"+255 700 000 000"', 'contact', 'phone', true, 'Public contact phone.'),
   ('whatsapp_number', '"+255 700 000 000"', 'contact', 'phone', true, 'WhatsApp number.'),
   ('office_address', '""', 'contact', 'text', true, 'Office street address.'),
@@ -455,14 +455,14 @@ insert into website_settings (setting_key, setting_value, setting_group, setting
   ('linkedin_url', '""', 'social', 'url', true, 'LinkedIn page URL.'),
   ('tripadvisor_url', '""', 'social', 'url', true, 'TripAdvisor URL.'),
   -- SEO
-  ('default_meta_title', '"Goldfinch Adventures | East Africa Travel Planning"', 'seo', 'text', true, 'Default SEO meta title.'),
+  ('default_meta_title', '"Key2africa Safaris | East Africa Travel Planning"', 'seo', 'text', true, 'Default SEO meta title.'),
   ('default_meta_description', '"Plan safaris, Kilimanjaro climbs, gorilla trekking and beach holidays across East Africa with trusted local experts."', 'seo', 'textarea', true, 'Default SEO meta description.'),
   ('default_og_image_url', '""', 'seo', 'image', true, 'Default Open Graph share image.'),
   ('canonical_base_url', '""', 'seo', 'url', true, 'Canonical base URL of the site.'),
   ('robots_indexing_enabled', 'true', 'seo', 'boolean', true, 'Allow search engines to index the site.'),
   -- Booking
   ('booking_enabled', 'true', 'booking', 'boolean', true, 'Enable booking request submissions.'),
-  ('booking_success_message', '"Thank you. Your trip request has been received. A Goldfinch travel specialist will contact you shortly."', 'booking', 'textarea', true, 'Message shown after a booking request.'),
+  ('booking_success_message', '"Thank you. Your trip request has been received. A Key2africa travel specialist will contact you shortly."', 'booking', 'textarea', true, 'Message shown after a booking request.'),
   ('default_response_time_message', '"We typically respond within 24 hours."', 'booking', 'text', true, 'Expected response time message.'),
   ('require_phone_number', 'false', 'booking', 'boolean', true, 'Require phone number on booking forms.'),
   ('allow_general_plan_my_trip', 'true', 'booking', 'boolean', true, 'Allow general Plan My Trip requests without a tour.'),
@@ -481,14 +481,14 @@ insert into website_settings (setting_key, setting_value, setting_group, setting
   -- WhatsApp
   ('whatsapp_enabled', 'true', 'whatsapp', 'boolean', true, 'Enable the WhatsApp CTA.'),
   ('whatsapp_button_text', '"Chat on WhatsApp"', 'whatsapp', 'text', true, 'WhatsApp button label.'),
-  ('whatsapp_default_message', '"Hello Goldfinch, I would like help planning a trip."', 'whatsapp', 'textarea', true, 'Pre-filled WhatsApp message.'),
+  ('whatsapp_default_message', '"Hello Key2africa, I would like help planning a trip."', 'whatsapp', 'textarea', true, 'Pre-filled WhatsApp message.'),
   ('whatsapp_display_pages', '["home","tours","contact"]', 'whatsapp', 'json', true, 'Pages where the WhatsApp CTA appears.'),
   -- AI Advisor
   ('ai_enabled', 'true', 'ai', 'boolean', true, 'Enable the AI travel advisor.'),
   ('ai_widget_enabled', 'true', 'ai', 'boolean', true, 'Show the AI chat widget on the public site.'),
-  ('ai_display_name', '"Goldfinch AI Travel Advisor"', 'ai', 'text', true, 'AI assistant display name.'),
-  ('ai_intro_message', '"Hi, I am the Goldfinch AI Travel Advisor. I can help you plan the right East Africa trip based on who is travelling, your timing, budget and comfort level."', 'ai', 'textarea', true, 'AI intro message.'),
-  ('ai_handoff_message', '"Let me connect you with a Goldfinch travel specialist."', 'ai', 'textarea', true, 'AI human-handoff message.'),
+  ('ai_display_name', '"Key2africa Travel Advisor"', 'ai', 'text', true, 'AI assistant display name.'),
+  ('ai_intro_message', '"Hi, I am the Key2africa Travel Advisor. I can help you plan the right East Africa trip based on who is travelling, your timing, budget and comfort level."', 'ai', 'textarea', true, 'AI intro message.'),
+  ('ai_handoff_message', '"Let me connect you with a Key2africa travel specialist."', 'ai', 'textarea', true, 'AI human-handoff message.'),
   ('ai_status_label', '"Online"', 'ai', 'text', true, 'AI status label.'),
   -- HubSpot (admin-only status indicators — token stays in .env)
   ('hubspot_enabled', 'false', 'hubspot', 'boolean', false, 'HubSpot integration enabled flag.'),
@@ -504,7 +504,7 @@ insert into website_settings (setting_key, setting_value, setting_group, setting
   ('cancellation_policy_url', '""', 'legal', 'url', true, 'Cancellation policy URL.'),
   ('data_retention_notice', '""', 'legal', 'textarea', true, 'Data retention notice text.'),
   -- General (infrastructure)
-  ('storage_bucket', '"goldfinch-media"', 'general', 'text', false, 'Supabase Storage bucket for CMS uploads.')
+  ('storage_bucket', '"key2africa-media"', 'general', 'text', false, 'Supabase Storage bucket for CMS uploads.')
 on conflict (setting_key) do update set
   setting_group = excluded.setting_group,
   setting_type = excluded.setting_type,
@@ -526,7 +526,7 @@ on conflict (email) do update set
   updated_at = now();
 
 -- Default admin login:
--- Email: admin@goldfinch.local
+-- Email: admin@key2africa.local
 -- Password: Admin12345!
 -- Promoted super admin:
 -- Email: pastory56@gmail.com
@@ -570,7 +570,7 @@ where id = '00000000-0000-4000-8000-000000000103';
 -- Travel styles (persona-led landing pages).
 insert into travel_styles (id, name, slug, emotional_promise, description, desires, concerns, persona, status, is_featured, sort_order, meta_description, created_by, updated_by)
 values
-  ('00000000-0000-4000-8000-000000000901', 'Honeymoon', 'honeymoon', 'The most romantic start to forever', 'Private moments, sundowners and barefoot beach time — a safari by day and romance by night, planned so you never think about logistics.', array['Private, intimate camps','Safari + Zanzibar combinations','Special-occasion touches','Effortless, handled planning'], array['Will it feel romantic, not rushed?','Best beach to pair with safari','Privacy at lodges'], 'couple', 'published', true, 1, 'Plan a romantic honeymoon safari and Zanzibar escape with Goldfinch Adventures.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000901', 'Honeymoon', 'honeymoon', 'The most romantic start to forever', 'Private moments, sundowners and barefoot beach time — a safari by day and romance by night, planned so you never think about logistics.', array['Private, intimate camps','Safari + Zanzibar combinations','Special-occasion touches','Effortless, handled planning'], array['Will it feel romantic, not rushed?','Best beach to pair with safari','Privacy at lodges'], 'couple', 'published', true, 1, 'Plan a romantic honeymoon safari and Zanzibar escape with Key2africa Safaris.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000902', 'Family Travel', 'family-travel', 'The trip your kids will never forget', 'Safaris paced for children — shorter drives, safe family lodges, and guides who turn young travellers into wide-eyed explorers.', array['Kid-friendly pace & rooms','Big Five without long drives','Flexible meals & downtime','Educational, hands-on moments'], array['Is it safe for children?','Malaria and health','Will younger kids cope?'], 'family', 'published', true, 2, 'Plan a family safari in East Africa, paced and priced for children.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000903', 'Luxury Travel', 'luxury-travel', 'Africa at its most effortless and exclusive', 'The finest camps, private guiding and seamless transfers — every detail anticipated so all you do is experience it.', array['Ultra-luxury lodges & camps','Private vehicles & guides','Light-aircraft transfers','Total discretion'], array['Is the lodge genuinely top-tier?','Privacy & exclusivity','Seamless connections'], null, 'published', false, 3, 'Plan a luxury East Africa safari with the finest camps and private guiding.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),
   ('00000000-0000-4000-8000-000000000904', 'Photography', 'photography', 'Be in the right place at the right light', 'Itineraries built around golden hours, wildlife density and vehicle access — with guides who understand a photographer''s patience.', array['Prime light & positioning','Time at sightings, not rushing','Bean bags & vehicle space','Migration & predator timing'], array['Will the guide wait for the shot?','Best season for my subjects','Gear handling on safari'], null, 'published', false, 4, 'Plan a photography safari built around light, wildlife density and access.', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'),

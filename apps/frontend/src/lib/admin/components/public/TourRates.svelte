@@ -224,5 +224,5 @@
   .compact-season dt { font-weight:600; color:rgb(var(--c-heading)); }
   .compact-season dd { display:flex; flex-wrap:wrap; gap:4px; color:rgb(var(--c-ink)/.65); }
   .compact-season dd strong { color:rgb(var(--c-forest)); font-size:14px; }
-  .compact-season summary:focus-visible { outline:2px solid rgb(var(--c-goldfinch-gold)); outline-offset:-3px; }
+  .compact-season summary:focus-visible { outline:2px solid rgb(var(--c-brand-gold)); outline-offset:-3px; }
 </style>

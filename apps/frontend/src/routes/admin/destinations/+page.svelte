@@ -538,7 +538,7 @@
           </div>
           <div class="flex shrink-0 flex-col items-end gap-1.5">
             <StatusBadge status={destination.status} />
-            {#if destination.is_featured}<span class="rounded-full bg-goldfinch-gold/15 px-2 py-0.5 text-[10px] font-semibold text-heading ring-1 ring-goldfinch-gold/30">Featured</span>{/if}
+            {#if destination.is_featured}<span class="rounded-full bg-brand-gold/15 px-2 py-0.5 text-[10px] font-semibold text-heading ring-1 ring-brand-gold/30">Featured</span>{/if}
           </div>
         </div>
         <p class="mt-2 line-clamp-2 text-xs leading-5 text-ink/60">{destination.short_description || destination.location || ''}</p>
@@ -579,7 +579,7 @@
               <CmsTable.Cell class="px-4 py-4"><StatusBadge status={destination.status} /></CmsTable.Cell>
               <CmsTable.Cell class="px-4 py-4">
                 {#if destination.is_featured}
-                  <span class="inline-flex rounded-full bg-goldfinch-gold/15 px-2.5 py-1 text-xs font-semibold text-heading ring-1 ring-goldfinch-gold/30">Featured</span>
+                  <span class="inline-flex rounded-full bg-brand-gold/15 px-2.5 py-1 text-xs font-semibold text-heading ring-1 ring-brand-gold/30">Featured</span>
                 {:else}
                   <span class="text-xs text-ink/45">No</span>
                 {/if}
@@ -587,7 +587,7 @@
               <CmsTable.Cell class="px-4 py-4 text-ink/65">{formatDate(destination.updated_at ?? destination.created_at)}</CmsTable.Cell>
               <CmsTable.Cell class="px-4 py-4">
                 <div class="flex justify-end gap-2">
-                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEditModal(destination)}>
+                  <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEditModal(destination)}>
                     <Edit size={14} />
                     Edit
                   </CmsButton>

@@ -278,7 +278,7 @@
   };
 
   const fieldBase =
-    'h-11 w-full min-w-0 rounded-[10px] border bg-white px-3.5 text-[15px] text-heading outline-none transition placeholder:text-ink/45 focus:border-goldfinch-gold focus:ring-2 focus:ring-goldfinch-gold/25';
+    'h-11 w-full min-w-0 rounded-[10px] border bg-white px-3.5 text-[15px] text-heading outline-none transition placeholder:text-ink/45 focus:border-brand-gold focus:ring-2 focus:ring-brand-gold/25';
   // Light terracotta on the dark panel — the site's red reads as mud on olive.
   const fieldClass = (field: Field, extra = '') =>
     `${fieldBase} ${errors[field] ? 'border-[#F2B8A6] ring-2 ring-[#F2B8A6]/40' : 'border-white/20'} ${extra}`;
@@ -294,7 +294,7 @@
     <div class="planner-panel relative overflow-hidden rounded-[12px] bg-deep-green p-6 text-white md:p-8">
       <div class="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-10">
     <div class="min-w-0 lg:col-span-4">
-      <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-goldfinch-gold">{eyebrow || $t('ui.plan_this_experience')}</p>
+      <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-gold">{eyebrow || $t('ui.plan_this_experience')}</p>
       <h2 class="mt-2 font-serif text-2xl font-semibold leading-[1.15] md:text-[30px]">{title}</h2>
       {#if description}
         <p class="mt-2 text-[14px] leading-relaxed text-white/70">{description}</p>
@@ -308,7 +308,7 @@
             {#each Array(TOTAL) as _, index}
               <span
                 class="h-1.5 rounded-full transition-all duration-300 {index + 1 === step
-                  ? 'w-8 bg-goldfinch-gold'
+                  ? 'w-8 bg-brand-gold'
                   : index + 1 < step
                     ? 'w-4 bg-clay'
                     : 'w-4 bg-white/25'}"
@@ -324,13 +324,13 @@
       {#if submitted}
         <div
           bind:this={confirmation}
-          class="rounded-2xl border border-goldfinch-gold/30 bg-white/[0.06] p-6 outline-none"
+          class="rounded-2xl border border-brand-gold/30 bg-white/[0.06] p-6 outline-none"
           role="status"
           tabindex="-1"
         >
           <p class="font-serif text-2xl font-semibold">{$t('form.thank_you')}</p>
           {#if bookingCode}
-            <p class="mt-2 text-sm text-white/75">{$t('form.your_reference_is')}<span class="font-bold text-goldfinch-gold">{bookingCode}</span>.</p>
+            <p class="mt-2 text-sm text-white/75">{$t('form.your_reference_is')}<span class="font-bold text-brand-gold">{bookingCode}</span>.</p>
           {/if}
           <p class="mt-2 text-sm leading-6 text-white/70">{$t('ui.a_local_specialist_will_shape')}</p>
         </div>
@@ -587,7 +587,7 @@
               ><ChevronLeft size={16} />{$t('form.back')}</button>
             {/if}
             <button
-              class="inline-flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-goldfinch-gold px-6 text-[13px] font-bold uppercase tracking-[0.08em] text-heading transition hover:bg-gold-hover disabled:opacity-60"
+              class="inline-flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-brand-gold px-6 text-[13px] font-bold uppercase tracking-[0.08em] text-heading transition hover:bg-gold-hover disabled:opacity-60"
               type="submit"
               disabled={submitting}
               aria-busy={submitting}

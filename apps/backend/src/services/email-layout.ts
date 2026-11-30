@@ -126,9 +126,15 @@ export const loadEmailBrand = async (): Promise<EmailBrand> => {
       .select('setting_key,setting_value')
       .eq('is_public', true)
       .is('deleted_at', null)
-      .in('setting_key', SETTING_KEYS);
+      .in('setting_key', [...SETTING_KEYS, 'branding']);
     for (const row of data ?? []) {
-      if (typeof row.setting_value === 'string') settings[String(row.setting_key)] = row.setting_value.trim();
+      const value: unknown = row.setting_value;
+      if (typeof value === 'string') settings[String(row.setting_key)] = value.trim();
+      // Branding is one record (an object); its square mark is the email logo.
+      else if (row.setting_key === 'branding' && value && typeof value === 'object') {
+        const mark = (value as Record<string, unknown>).favicon_url;
+        if (typeof mark === 'string') settings.brand_mark_url = mark.trim();
+      }
     }
   } catch {
     // An email must still go out if Settings is unreachable — just without the extras.
@@ -136,12 +142,14 @@ export const loadEmailBrand = async (): Promise<EmailBrand> => {
 
   const siteUrl = siteOriginFrom(settings.canonical_base_url ?? '');
   const brand: EmailBrand = {
-    siteName: settings.site_name || 'Goldfinch Adventures',
-    companyName: settings.company_name || settings.site_name || 'Goldfinch Adventures',
+    siteName: settings.site_name || 'Key2africa Safaris',
+    companyName: settings.company_name || settings.site_name || 'Key2africa Tours and Safaris ltd',
     tagline: settings.tagline ?? '',
     siteUrl,
-    logoUrl: siteUrl ? `${siteUrl}/favicon1.png` : '',
-    email: settings.contact_email ?? '',
+    // The CMS mark (a PNG on the media host); no logo rather than a broken one.
+    logoUrl: isPublicHttps(settings.brand_mark_url ?? '') ? settings.brand_mark_url : '',
+    // Until Settings has a contact email, travellers see the inbox enquiries go to.
+    email: settings.contact_email || env.SPECIALIST_EMAIL || '',
     phone: settings.contact_phone ?? '',
     whatsapp: settings.whatsapp_number ?? '',
     address: [settings.office_address, settings.city, settings.country].filter(Boolean).join(', '),

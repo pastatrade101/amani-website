@@ -542,7 +542,7 @@
       <div class="overflow-hidden rounded-xl border border-ink/10 bg-surface p-4 shadow-sm">
         <div class="flex items-center justify-between gap-3">
           <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/45">Publishing</p>
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-goldfinch-gold/20 text-heading"><BadgeCheck size={17} /></span>
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-gold/20 text-heading"><BadgeCheck size={17} /></span>
         </div>
         <p class="mt-4 text-3xl font-extrabold tracking-tight text-heading">{publishedCount}</p>
         <p class="mt-1 text-sm text-ink/55">{draftCount} draft · {archivedCount} archived</p>
@@ -594,7 +594,7 @@
         {#if statusFilter !== 'all'}<span class="rounded-xl bg-sand px-2.5 py-1 text-xs font-semibold capitalize text-ink/70">{statusFilter}</span>{/if}
         {#if mediaTypeFilter !== 'all'}<span class="rounded-xl bg-sky-50 px-2.5 py-1 text-xs font-semibold capitalize text-sky-700">{mediaTypeFilter}</span>{/if}
         {#if destinationFilter !== 'all'}<span class="rounded-xl bg-forest/10 px-2.5 py-1 text-xs font-semibold text-forest">{destinationFilterOptions.find((option) => option.value === destinationFilter)?.label}</span>{/if}
-        {#if tourFilter !== 'all'}<span class="rounded-xl bg-goldfinch-gold/20 px-2.5 py-1 text-xs font-semibold text-heading">{tourFilterOptions.find((option) => option.value === tourFilter)?.label}</span>{/if}
+        {#if tourFilter !== 'all'}<span class="rounded-xl bg-brand-gold/20 px-2.5 py-1 text-xs font-semibold text-heading">{tourFilterOptions.find((option) => option.value === tourFilter)?.label}</span>{/if}
       </div>
     {/if}
   </AdminToolbar>
@@ -661,7 +661,7 @@
                 <span class="inline-flex items-center gap-1 rounded-xl bg-forest/10 px-2 py-1 text-[11px] font-semibold text-forest"><MapPin size={11} />{relationLabel(item.destinations, 'name')}</span>
               {/if}
               {#if relationLabel(item.tours, 'title')}
-                <span class="inline-flex items-center gap-1 rounded-xl bg-goldfinch-gold/20 px-2 py-1 text-[11px] font-semibold text-heading"><MapIcon size={11} />{relationLabel(item.tours, 'title')}</span>
+                <span class="inline-flex items-center gap-1 rounded-xl bg-brand-gold/20 px-2 py-1 text-[11px] font-semibold text-heading"><MapIcon size={11} />{relationLabel(item.tours, 'title')}</span>
               {/if}
             </div>
             {#if missing.length}
@@ -674,7 +674,7 @@
               <span class="inline-flex w-fit items-center gap-1 rounded-xl bg-forest/10 px-2 py-1 text-[11px] font-semibold text-forest"><CheckCircle2 size={11} /> Ready for public pages</span>
             {/if}
             <div class="flex gap-2 border-t border-ink/10 pt-3">
-              <CmsButton variant="ghost" class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/45 hover:bg-sand/60" type="button" onclick={() => openEdit(item)}>
+              <CmsButton variant="ghost" class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/45 hover:bg-sand/60" type="button" onclick={() => openEdit(item)}>
                 <Edit size={13} />Edit
               </CmsButton>
               <a class="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink/70 shadow-sm transition hover:border-forest/35 hover:bg-sand/60" href={cdnUrl(item.image_url)} target="_blank" rel="noreferrer" aria-label="Open image">
@@ -723,7 +723,7 @@
                 <CmsTable.Cell class="px-4 py-3 text-ink/65">{item.sort_order}</CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-3">
                   <div class="flex justify-end gap-2">
-                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-md border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(item)}>
+                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-md border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(item)}>
                       <Edit size={14} />Edit
                     </CmsButton>
                     <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-md border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(item)}>
@@ -797,7 +797,7 @@
                     <span class="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white ring-1 ring-white/25 backdrop-blur">
                       <ImageIcon size={11} /> {form.media_type}
                     </span>
-                    <span class="rounded-xl bg-goldfinch-gold px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-heading">{form.status}</span>
+                    <span class="rounded-xl bg-brand-gold px-2 py-1 text-[10px] font-extrabold uppercase tracking-wide text-heading">{form.status}</span>
                   </div>
                   <div class="absolute bottom-0 left-0 right-0 p-4 text-white">
                     <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/70"><Link2 size={11} /> {previewRelation}</p>
@@ -1146,7 +1146,7 @@
               {@const picked = librarySelected.has(m.id)}
               <CmsButton variant="ghost"
                 type="button"
-                class={`group relative overflow-hidden rounded-xl border text-left transition ${staged ? 'cursor-not-allowed opacity-40' : 'hover:-translate-y-0.5'} ${picked ? 'border-goldfinch-gold ring-2 ring-goldfinch-gold/40' : 'border-ink/10 hover:border-forest/40'}`}
+                class={`group relative overflow-hidden rounded-xl border text-left transition ${staged ? 'cursor-not-allowed opacity-40' : 'hover:-translate-y-0.5'} ${picked ? 'border-brand-gold ring-2 ring-brand-gold/40' : 'border-ink/10 hover:border-forest/40'}`}
                 disabled={staged}
                 onclick={() => toggleLibrary(m.id)}
               >
@@ -1154,7 +1154,7 @@
                   <img class="absolute inset-0 h-full w-full object-cover" src={imgUrl(m.thumbnail_url || m.file_url, 300)} alt={m.alt_text || m.file_name} loading="lazy" decoding="async" />
                 </span>
                 {#if picked}
-                  <span class="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-goldfinch-gold text-white shadow-sm"><CheckCircle2 size={14} /></span>
+                  <span class="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-brand-gold text-white shadow-sm"><CheckCircle2 size={14} /></span>
                 {:else if staged}
                   <span class="absolute right-2 top-2 rounded-[6px] bg-ink/70 px-1.5 py-0.5 text-[10px] font-bold text-white">In batch</span>
                 {/if}

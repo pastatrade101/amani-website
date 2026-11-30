@@ -426,7 +426,7 @@
           >
             <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${activeGroup === g.key ? 'bg-surface/15' : 'bg-sand/70'}`}><Icon size={15} /></span>
             <span class="whitespace-nowrap">{g.label}</span>
-            {#if groupDirty}<span class="ml-auto hidden h-2 w-2 shrink-0 rounded-full bg-goldfinch-gold lg:block"></span>{/if}
+            {#if groupDirty}<span class="ml-auto hidden h-2 w-2 shrink-0 rounded-full bg-brand-gold lg:block"></span>{/if}
           </CmsButton>
         {/each}
       </nav>
@@ -611,7 +611,7 @@
   <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4">
     <div class="pointer-events-auto flex w-full max-w-[1500px] items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-surface/95 px-5 py-3 shadow-[0_-6px_30px_rgba(57,61,50,0.12)] backdrop-blur">
       <p class="text-sm font-medium text-ink/60">
-        {#if hasChanges}<span class="font-bold text-goldfinch-gold">{dirtyKeys.length}</span> unsaved change{dirtyKeys.length === 1 ? '' : 's'}{:else}All changes saved{/if}
+        {#if hasChanges}<span class="font-bold text-brand-gold">{dirtyKeys.length}</span> unsaved change{dirtyKeys.length === 1 ? '' : 's'}{:else}All changes saved{/if}
       </p>
       <div class="flex gap-2">
         <AdminButton variant="secondary" type="button" disabled={!hasChanges || saving} on:click={discard}><RotateCcw size={15} />Discard</AdminButton>

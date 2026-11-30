@@ -247,7 +247,7 @@
             {#each rows as t (t.id)}
               <CmsTable.Row class="transition hover:bg-sand/25">
                 <CmsTable.Cell class="px-4 py-4">
-                  <div class="font-semibold text-ink">{t.title}{#if t.is_featured}<span class="ml-2 rounded-full bg-goldfinch-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-goldfinch-gold">Featured</span>{/if}</div>
+                  <div class="font-semibold text-ink">{t.title}{#if t.is_featured}<span class="ml-2 rounded-full bg-brand-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-gold">Featured</span>{/if}</div>
                   <p class="mt-0.5 font-mono text-xs text-ink/50">{t.slug}</p>
                 </CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-4 text-ink/60">{catLabel(t.category)}</CmsTable.Cell>
@@ -256,7 +256,7 @@
                 <CmsTable.Cell class="px-4 py-4 text-ink/60">{fmt(t.updated_at ?? t.created_at)}</CmsTable.Cell>
                 <CmsTable.Cell class="px-4 py-4">
                   <div class="flex justify-end gap-2">
-                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(t)}>
+                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(t)}>
                       <Edit size={14} />Edit
                     </CmsButton>
                     <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(t)}>

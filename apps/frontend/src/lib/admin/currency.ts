@@ -4,9 +4,9 @@ import { get, writable } from 'svelte/store';
 import { api } from '$lib/admin/api/client';
 import type { CurrencyApiState, CurrencyConfig } from '$lib/admin/types';
 
-const STORAGE_KEY = 'goldfinch_selected_currency';
+const STORAGE_KEY = 'k2a_selected_currency';
 const COOKIE_KEY = 'gf_currency';
-const CACHE_KEY = 'goldfinch_currency_state';
+const CACHE_KEY = 'k2a_currency_state';
 
 const USD: CurrencyConfig = {
   code: 'USD',

@@ -116,7 +116,7 @@
         </div>
         {#if stay.slug}
           <a
-            class="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-ink/10 px-3 py-2 text-[12px] font-bold text-forest transition hover:border-goldfinch-gold hover:text-heading"
+            class="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-ink/10 px-3 py-2 text-[12px] font-bold text-forest transition hover:border-brand-gold hover:text-heading"
             href={`/accommodation/${stay.slug}`}
             data-sveltekit-preload-data="hover"
           >{$t('ui.view_accommodation')}<ArrowRight size={13} />

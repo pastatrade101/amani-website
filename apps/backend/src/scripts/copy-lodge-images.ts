@@ -1,6 +1,6 @@
 /**
  * Copy accommodation photography from another site built on this platform
- * (Goldfinch Adventures by default) into this site's own storage, and attach it
+ * (named with --from) into this site's own storage, and attach it
  * to the lodges here that have the same slug or name.
  *
  * The source is read through its public API only, so no credentials for the
@@ -26,12 +26,12 @@
  * --attach also links them to matching lodges as described above.
  *
  * Dry run (default — reads only, writes nothing):
- *   npm run media:copy-lodges -- --from https://goldfinch-adventures.com
+ *   npm run media:copy-lodges -- --from https://source-site.example
  *   npm run media:copy-lodges -- --map mawe-mawe=mawe-mawe-lodge,sametu=serengeti-sametu-camp
  * Apply (upload only):
- *   npm run media:copy-lodges -- --from https://goldfinch-adventures.com --apply
+ *   npm run media:copy-lodges -- --from https://source-site.example --apply
  * Apply and attach to matching lodges:
- *   npm run media:copy-lodges -- --from https://goldfinch-adventures.com --attach --apply
+ *   npm run media:copy-lodges -- --from https://source-site.example --attach --apply
  */
 import { supabase } from '../config/supabase';
 import { RESPONSIVE_WIDTHS, generateResponsiveVariants, uploadImageToStorage } from '../services/upload.service';
@@ -45,7 +45,11 @@ const args = process.argv.slice(2);
 const apply = args.includes('--apply');
 const attach = args.includes('--attach');
 const fromArg = args[args.indexOf('--from') + 1];
-const FROM = (fromArg && !fromArg.startsWith('--') ? fromArg : 'https://goldfinch-adventures.com').replace(/\/+$/, '');
+const FROM = (fromArg && !fromArg.startsWith('--') ? fromArg : '').replace(/\/+$/, '');
+if (!FROM) {
+  console.error('Pass the site to copy from: --from https://source-site.example');
+  process.exit(1);
+}
 const FOLDER = 'media';
 const concurrencyArg = Number(args[args.indexOf('--concurrency') + 1]);
 /** Photos processed at once. Copying is mostly network-bound, so this is safe to raise. */

@@ -35,7 +35,7 @@
 
   const ACTION_META: Record<string, { label: string; cls: string }> = {
     create: { label: 'Create', cls: 'bg-emerald-500/12 text-emerald-600' },
-    update: { label: 'Update', cls: 'bg-goldfinch-gold/15 text-heading' },
+    update: { label: 'Update', cls: 'bg-brand-gold/15 text-heading' },
     delete: { label: 'Delete', cls: 'bg-red-500/12 text-red-600' },
     status_change: { label: 'Status', cls: 'bg-sky-500/12 text-sky-600' },
     assign: { label: 'Assign', cls: 'bg-violet-500/12 text-violet-600' },
@@ -164,7 +164,7 @@
       <CmsInput type="date" class="h-10 rounded-lg border border-ink/12 bg-surface px-3 text-sm" bind:value={createdFrom} onchange={applyFilters} aria-label="From date" />
       <CmsInput type="date" class="h-10 rounded-lg border border-ink/12 bg-surface px-3 text-sm" bind:value={createdTo} onchange={applyFilters} aria-label="To date" />
       {#if activeFilters}
-        <CmsButton variant="ghost" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-ink/12 px-3 text-sm font-semibold text-ink/65 transition hover:border-goldfinch-gold/40" type="button" onclick={clearFilters}>
+        <CmsButton variant="ghost" class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-ink/12 px-3 text-sm font-semibold text-ink/65 transition hover:border-brand-gold/40" type="button" onclick={clearFilters}>
           <Filter size={14} /> Clear ({activeFilters})
         </CmsButton>
       {/if}
@@ -197,7 +197,7 @@
             <CmsTable.Row class="cursor-pointer border-b border-ink/5 transition hover:bg-sand/40" onclick={() => (viewing = r)}>
               <CmsTable.Cell class="px-4 py-3">
                 <div class="flex items-center gap-2.5">
-                  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest/10 text-[11px] font-bold text-forest dark:text-goldfinch-gold">{initials(actorName(r))}</span>
+                  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest/10 text-[11px] font-bold text-forest dark:text-brand-gold">{initials(actorName(r))}</span>
                   <span class="min-w-0">
                     <span class="block truncate font-semibold text-ink">{actorName(r)}</span>
                     {#if r.admin_users?.role}<span class="block text-[11px] capitalize text-ink/45">{str(r.admin_users.role).replace(/_/g, ' ')}</span>{/if}
@@ -226,8 +226,8 @@
     <div class="flex items-center justify-between text-sm text-ink/55">
       <span>Page {page} of {totalPages} · {total} entries</span>
       <div class="flex gap-2">
-        <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-lg border border-ink/12 bg-surface transition hover:border-goldfinch-gold/40 disabled:opacity-40" type="button" disabled={page <= 1} onclick={() => go(page - 1)}><ChevronLeft size={16} /></CmsButton>
-        <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-lg border border-ink/12 bg-surface transition hover:border-goldfinch-gold/40 disabled:opacity-40" type="button" disabled={page >= totalPages} onclick={() => go(page + 1)}><ChevronRight size={16} /></CmsButton>
+        <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-lg border border-ink/12 bg-surface transition hover:border-brand-gold/40 disabled:opacity-40" type="button" disabled={page <= 1} onclick={() => go(page - 1)}><ChevronLeft size={16} /></CmsButton>
+        <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-lg border border-ink/12 bg-surface transition hover:border-brand-gold/40 disabled:opacity-40" type="button" disabled={page >= totalPages} onclick={() => go(page + 1)}><ChevronRight size={16} /></CmsButton>
       </div>
     </div>
   {/if}

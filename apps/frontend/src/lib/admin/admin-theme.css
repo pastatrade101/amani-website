@@ -8,7 +8,7 @@
   --color-heading: rgb(var(--c-heading));
   --color-deep-green: rgb(var(--c-deep-green));
   --color-forest: rgb(var(--c-forest));
-  --color-goldfinch-gold: rgb(var(--c-goldfinch-gold));
+  --color-brand-gold: rgb(var(--c-brand-gold));
   --color-gold-hover: rgb(var(--c-gold-hover));
   --color-ink: rgb(var(--c-ink));
   --color-clay: rgb(var(--c-clay));
@@ -26,7 +26,7 @@
   --c-heading: 37 34 29;
   --c-deep-green: 37 34 29;
   --c-forest: 57 51 43;
-  --c-goldfinch-gold: 246 210 27;
+  --c-brand-gold: 246 210 27;
   --c-gold-hover: 220 183 20;
   --c-ink: 51 47 41;
   --c-clay: 161 83 35;

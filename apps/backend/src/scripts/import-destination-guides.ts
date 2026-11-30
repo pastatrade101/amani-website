@@ -16,7 +16,7 @@
  * their own section, so repeating them here would duplicate the page.
  *
  * Dry run by default:
- *   npm run content:destination-guides -- "/path/to/goldfinch-destination-content.csv"
+ *   npm run content:destination-guides -- "/path/to/key2africa-destination-content.csv"
  * Add --apply to write:
  *   npm run content:destination-guides -- "/path/to/file.csv" --apply
  */

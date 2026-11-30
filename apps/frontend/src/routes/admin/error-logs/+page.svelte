@@ -240,7 +240,7 @@
                 {#if r.is_resolved}
                   <span class="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-semibold text-forest">Resolved</span>
                 {:else}
-                  <span class="rounded-full bg-goldfinch-gold/15 px-2 py-0.5 text-[11px] font-semibold text-heading">Open</span>
+                  <span class="rounded-full bg-brand-gold/15 px-2 py-0.5 text-[11px] font-semibold text-heading">Open</span>
                 {/if}
               </CmsTable.Cell>
               <CmsTable.Cell class="px-4 py-3">
@@ -253,7 +253,7 @@
                       <RotateCcw size={13} />Reopen
                     </CmsButton>
                   {:else}
-                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => setResolved(r, true)}>
+                    <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => setResolved(r, true)}>
                       <CheckCircle2 size={13} />Resolve
                     </CmsButton>
                   {/if}

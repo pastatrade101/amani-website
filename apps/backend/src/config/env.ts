@@ -30,7 +30,7 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().default('http://localhost:5173'),
   SUPABASE_URL: z.string().url().optional().or(z.literal('')),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional().or(z.literal('')),
-  SUPABASE_STORAGE_BUCKET: z.string().default('goldfinch-media'),
+  SUPABASE_STORAGE_BUCKET: z.string().default('key2africa-media'),
   // Cloudflare R2 is S3-compatible. It is enabled only when the toggle and all
   // credentials are present, so removing R2_ENABLED immediately restores the
   // existing Supabase Storage write path.
@@ -63,7 +63,7 @@ const envSchema = z.object({
   // ── Email (transactional) — pluggable provider ────────────────────────────
   // Set EITHER Resend (recommended: just an API key) OR SMTP (your domain
   // mailbox). If neither is set, email sends are skipped (nothing breaks).
-  EMAIL_FROM: z.string().default('Goldfinch Adventures <onboarding@resend.dev>'),
+  EMAIL_FROM: z.string().default('Key2africa Safaris <onboarding@resend.dev>'),
   // Set to false to stop sending email without removing the credentials, so
   // turning it back on is a restart rather than a secrets change.
   EMAIL_ENABLED: z.string().optional().or(z.literal('')),
@@ -95,7 +95,7 @@ const envSchema = z.object({
   // Analytics event retention: delete analytics_events older than N days (nightly).
   ANALYTICS_RETENTION_DAYS: z.coerce.number().int().default(180),
 
-  // ── Goldfinch AI Travel Advisor (v2) ──────────────────────────────────────
+  // ── Key2africa Travel Advisor (v2) ──────────────────────────────────────
   AI_ENABLED: boolish(true),
   AI_DAILY_BUDGET_USD: z.coerce.number().default(5),
   AI_MONTHLY_BUDGET_USD: z.coerce.number().default(100),
@@ -152,7 +152,7 @@ if (parsed.data.NODE_ENV === 'production') {
 
 export const env = parsed.data;
 // Comma-separated list of allowed front-end origins for CORS. Trailing slashes are
-// stripped so e.g. "https://goldfinch.makutano.co.tz/" matches the browser's origin.
+// stripped so e.g. "https://amani.makutano.co.tz/" matches the browser's origin.
 export const allowedOrigins = env.FRONTEND_URL.split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);

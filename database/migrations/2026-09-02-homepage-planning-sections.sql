@@ -25,7 +25,7 @@ values
     'Plan Your Trip',
     '#lead-form',
     jsonb_build_object(
-      'eyebrow', 'Why Goldfinch',
+      'eyebrow', 'Why Key2africa',
       'title_highlight', 'Tanzania',
       'features', jsonb_build_array(
         jsonb_build_object('icon_url', '/images/icons-home/icon-planned.png', 'title', 'Planned Around Your Trip', 'text', 'We do not force every traveller into the same route. Safari, Zanzibar, Kilimanjaro, culture and beach can be shaped around what you actually want.'),
@@ -50,8 +50,8 @@ values
     null,
     jsonb_build_object(
       'eyebrow', 'Advisor''s Note',
-      'author_name', 'Deo Robert',
-      'author_role', 'Founder & Advisor, Goldfinch Adventures',
+      'author_name', '',
+      'author_role', '',
       'footnote', 'That is why we start with your dates, travel style and priorities — not with a fixed package.',
       'columns', jsonb_build_array(
         jsonb_build_object(

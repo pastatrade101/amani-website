@@ -1,6 +1,6 @@
 # Architecture
 
-> **Current Amani repository:** One npm workspaces monorepo, with the existing API in `apps/backend` and a new SvelteKit 2 / Svelte 5 / Tailwind 4 / shadcn-svelte starter in `apps/frontend`. The frontend has a Tanzania start page, server-side content loading, tour search and an enquiry action; the CMS, trip portal, PWA, and other frontend features described below belong to the inherited Goldfinch architecture and are not implemented in this new frontend. See the [root README](../README.md).
+> **Current Amani repository:** One npm workspaces monorepo, with the existing API in `apps/backend` and a new SvelteKit 2 / Svelte 5 / Tailwind 4 / shadcn-svelte starter in `apps/frontend`. The frontend has a Tanzania start page, server-side content loading, tour search and an enquiry action; the CMS, trip portal, PWA, and other frontend features described below belong to the inherited Key2africa architecture and are not implemented in this new frontend. See the [root README](../README.md).
 
 ## Components
 
@@ -28,7 +28,7 @@
   the service-role key. It exposes a REST API split into public, trip-session,
   and admin (authenticated) endpoints.
 - **Supabase** provides PostgreSQL (all data) and Storage (uploaded media +
-  generated thumbnails, bucket `goldfinch-media`).
+  generated thumbnails, bucket `key2africa-media`).
 
 ## Tech stack
 
@@ -43,7 +43,7 @@
 | Analytics | First-party event store (Postgres) + GA4 Data API |
 | CRM | HubSpot (best-effort lead sync) |
 
-## Historical Goldfinch repository layout
+## Historical Key2africa repository layout
 
 Two independent git repos (the project root itself is **not** a git repo):
 

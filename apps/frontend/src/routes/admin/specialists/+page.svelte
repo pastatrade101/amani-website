@@ -290,7 +290,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <StatusBadge status={specialist.status} />
                 {#if specialist.is_featured}
-                  <span class="inline-flex items-center gap-1 rounded-full bg-goldfinch-gold px-2 py-0.5 text-[11px] font-bold text-heading">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-brand-gold px-2 py-0.5 text-[11px] font-bold text-heading">
                     <Star size={10} fill="currentColor" />Featured
                   </span>
                 {/if}
@@ -322,11 +322,11 @@
             </div>
 
             <div class="mt-auto flex flex-wrap gap-2 border-t border-ink/10 pt-4">
-              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-goldfinch-gold/15 px-3 text-xs font-semibold text-heading transition hover:bg-goldfinch-gold/30" type="button" onclick={() => toggleFeatured(specialist)}>
+              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-gold/15 px-3 text-xs font-semibold text-heading transition hover:bg-brand-gold/30" type="button" onclick={() => toggleFeatured(specialist)}>
                 <Star size={13} fill={specialist.is_featured ? 'currentColor' : 'none'} />
                 {specialist.is_featured ? 'Unfeature' : 'Feature'}
               </CmsButton>
-              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-goldfinch-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(specialist)}>
+              <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" onclick={() => openEdit(specialist)}>
                 <Edit size={13} />Edit
               </CmsButton>
               <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(specialist)}>

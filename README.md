@@ -60,7 +60,7 @@ Run these from the repository root:
 | `npm run start:backend` | Run the compiled API |
 | `npm run start:frontend` | Run the frontend's Node adapter build (port 3000) |
 
-Backend operational scripts remain available at the root, for example `npm run db:pipeline -- --skip-seed --dry-run` and `npm run email:test -- you@example.com`. They execute in `apps/backend`, so relative file arguments are resolved there. The database schema and migrations are included in `database/`; `DATABASE_DIR` can override that location. For a fresh database, run `npm run db:pipeline -- --skip-seed` to apply schema and migrations without importing the inherited Goldfinch sample content and default admin account. See [database setup](docs/database.md).
+Backend operational scripts remain available at the root, for example `npm run db:pipeline -- --skip-seed --dry-run` and `npm run email:test -- you@example.com`. They execute in `apps/backend`, so relative file arguments are resolved there. The database schema and migrations are included in `database/`; `DATABASE_DIR` can override that location. For a fresh database, run `npm run db:pipeline -- --skip-seed` to apply schema and migrations without importing the inherited Key2africa sample content and default admin account. See [database setup](docs/database.md).
 
 ## UI components
 
@@ -79,4 +79,4 @@ Setup references: [Svelte CLI](https://svelte.dev/docs/cli/sv-create) and [shadc
 
 `npm run build` outputs `apps/backend/dist` and `apps/frontend/build`. Run the two Node services separately. The frontend's Node adapter reads environment variables from the process in production, so supply `API_BASE_URL`, `HOST`, `PORT`, and `ORIGIN` through your hosting environment. For a local production smoke test, Node can load the frontend file explicitly: `node --env-file=apps/frontend/.env apps/frontend/build`.
 
-The root Dockerfile builds **the API** with `docker build -t amani-api .`. Configure Supabase credentials and a strong `JWT_SECRET` before starting it with `NODE_ENV=production`. Existing deployment examples under `docs/` describe the inherited Goldfinch system; the new frontend implements the Tanzania start page and enquiry flow; CMS, booking, tour-detail and trip-portal screens remain future work.
+The root Dockerfile builds **the API** with `docker build -t amani-api .`. Configure Supabase credentials and a strong `JWT_SECRET` before starting it with `NODE_ENV=production`. Existing deployment examples under `docs/` describe the inherited Key2africa system; the new frontend implements the Tanzania start page and enquiry flow; CMS, booking, tour-detail and trip-portal screens remain future work.

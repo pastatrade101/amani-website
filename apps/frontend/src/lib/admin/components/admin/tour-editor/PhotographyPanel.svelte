@@ -80,7 +80,7 @@
     {#if form.images.length}
       <ol class="grid gap-3">
         {#each form.images as image, index (image.key)}
-          <li class={`grid gap-3 rounded-xl border p-3 sm:grid-cols-[180px_minmax(0,1fr)] ${image.is_featured ? 'border-goldfinch-gold/60 bg-goldfinch-gold/5' : 'border-ink/10 bg-surface'}`}>
+          <li class={`grid gap-3 rounded-xl border p-3 sm:grid-cols-[180px_minmax(0,1fr)] ${image.is_featured ? 'border-brand-gold/60 bg-brand-gold/5' : 'border-ink/10 bg-surface'}`}>
             <MediaPicker label={`Photo ${index + 1}`} media={mediaItems} uploadFolder="tours" aspect="aspect-[4/3]" bind:value={form.images[index].image_url} />
             <div class="grid content-start gap-2.5">
               <CountedInput class={field} label={`Photo ${index + 1} alt text`} placeholder="Alt text — what the photo shows" maxlength={LIMITS.altText} bind:value={form.images[index].alt_text} />
@@ -89,7 +89,7 @@
                 <button
                   type="button"
                   aria-pressed={image.is_featured}
-                  class={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition ${image.is_featured ? 'bg-goldfinch-gold text-heading' : 'bg-goldfinch-gold/15 text-heading hover:bg-goldfinch-gold/30'}`}
+                  class={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition ${image.is_featured ? 'bg-brand-gold text-heading' : 'bg-brand-gold/15 text-heading hover:bg-brand-gold/30'}`}
                   on:click={() => feature(image.key)}
                 ><Star size={12} class={image.is_featured ? 'fill-current' : ''} />{image.is_featured ? 'Featured' : 'Feature'}</button>
                 <button type="button" class="flex size-8 items-center justify-center rounded-md border border-ink/10 text-ink/60 hover:bg-sand/60 disabled:opacity-30" aria-label={`Move photo ${index + 1} up`} disabled={index === 0} on:click={() => (form.images = moveItem(form.images, index, -1))}><ArrowUp size={14} /></button>

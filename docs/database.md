@@ -33,7 +33,7 @@ npm run db:pipeline -- --skip-seed
 ```
 
 This applies the schema and dated migrations only. The inherited `seed.sql`
-contains Goldfinch sample content and a default super-admin account; it is not
+contains Key2africa sample content and a default super-admin account; it is not
 needed to create the database structure. `--skip-seed` also suppresses demo data
 even when `DB_PIPELINE_INCLUDE_DEMO=true`.
 
