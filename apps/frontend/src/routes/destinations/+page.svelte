@@ -2,8 +2,9 @@
 	import { PHOTO } from '$lib/media-photos';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
+	import { untrack } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
@@ -12,7 +13,7 @@
 	import DestinationImage from '$lib/components/destinations/destination-image.svelte';
 	import DestinationExplorer from '$lib/components/destinations/destination-explorer.svelte';
 	import { destinationHref } from '$lib/destination-content';
-	import { queryString, type ExplorerQuery, type RegionKey } from '$lib/destination-explorer';
+	import { queryString, readQuery, type ExplorerQuery, type RegionKey } from '$lib/destination-explorer';
 	import { safeUrl, textContent, tourDuration } from '$lib/home-content';
 	import { formatPrice } from '$lib/safari-pricing';
 	import { siteInfo } from '$lib/site-info';
@@ -32,14 +33,22 @@
 	let countries = $derived(data.countries.map((country) => country.name));
 
 	// The explorer's filters live in the address, so a region or a search can be shared.
-	let query = $derived(data.query);
+	// Back returns to the address the page loaded with, so the filters also ride
+	// in page.state and win when present (read once per load, not on each rewrite).
+	let query = $derived.by(() => {
+		const saved = untrack(() => page.state.destinationSearch);
+		return typeof saved === 'string' ? readQuery(new URLSearchParams(saved)) : data.query;
+	});
 	let urlTimer: ReturnType<typeof setTimeout> | undefined;
 	function setQuery(next: ExplorerQuery) {
 		query = next;
 		clearTimeout(urlTimer);
 		urlTimer = setTimeout(() => {
-			const href = `/destinations${queryString(next)}`;
-			if (`${location.pathname}${location.search}` !== href) replaceState(href, page.state);
+			// Not once the visitor has left, or while a link away is loading.
+			if (location.pathname !== '/destinations') return;
+			if (navigating.to && navigating.to.url.pathname !== '/destinations') return;
+			const search = queryString(next);
+			if (`${location.pathname}${location.search}` !== `/destinations${search}`) replaceState(`/destinations${search}`, { ...page.state, destinationSearch: search });
 		}, 250);
 	}
 	const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -2,8 +2,9 @@
 	import { PHOTO } from '$lib/media-photos';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
+	import { untrack } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
@@ -13,7 +14,7 @@
 	import { siteInfo } from '$lib/site-info';
 	import { planHref } from '$lib/planner/plan-href';
 	import { STAY_STYLES } from '$lib/stay-content';
-	import { stayQueryString, toStayItem, type StayQuery } from '$lib/stay-explorer';
+	import { readStayQuery, stayQueryString, toStayItem, type StayQuery } from '$lib/stay-explorer';
 	import { SAFARI_STYLE_THEME, type SafariStyle } from '$lib/safari-pricing';
 	import type { PageProps } from './$types';
 
@@ -25,14 +26,22 @@
 	let comfort = $derived(STAY_STYLES.map((style) => ({ ...style, count: data.stays.filter((stay) => toStayItem(stay).style === style.id).length })));
 
 	// The explorer's filters live in the address, so a comfort or a place can be shared.
-	let query = $derived(data.query);
+	// Back returns to the address the page loaded with, so the filters also ride
+	// in page.state and win when present (read once per load, not on each rewrite).
+	let query = $derived.by(() => {
+		const saved = untrack(() => page.state.staySearch);
+		return typeof saved === 'string' ? readStayQuery(new URLSearchParams(saved)) : data.query;
+	});
 	let urlTimer: ReturnType<typeof setTimeout> | undefined;
 	function setQuery(next: StayQuery) {
 		query = next;
 		clearTimeout(urlTimer);
 		urlTimer = setTimeout(() => {
-			const href = `/stays${stayQueryString(next)}`;
-			if (`${location.pathname}${location.search}` !== href) replaceState(href, page.state);
+			// Not once the visitor has left, or while a link away is loading.
+			if (location.pathname !== '/stays') return;
+			if (navigating.to && navigating.to.url.pathname !== '/stays') return;
+			const search = stayQueryString(next);
+			if (`${location.pathname}${location.search}` !== `/stays${search}`) replaceState(`/stays${search}`, { ...page.state, staySearch: search });
 		}, 250);
 	}
 	const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

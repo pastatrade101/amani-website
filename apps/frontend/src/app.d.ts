@@ -8,6 +8,9 @@ declare global {
 		interface PageState {
 			/** The tours list's filters as a query string, kept so Back restores them. */
 			tourSearch?: string;
+			/** The same for the stays explorer and the destination explorers. */
+			staySearch?: string;
+			destinationSearch?: string;
 		}
 		// interface Platform {}
 	}
