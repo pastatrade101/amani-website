@@ -1,0 +1,182 @@
+{
+  "source": "https://www.key2africasafaris.com",
+  "categories": [
+    {
+      "slug": "safari-planning",
+      "name": "Safari planning",
+      "description": "When to go, what to budget, and how to shape a Tanzania or Kenya safari around the experience you want."
+    },
+    {
+      "slug": "places-and-wildlife",
+      "name": "Places and wildlife",
+      "description": "Parks, the Great Migration and the animals you can expect, from the Serengeti to Tarangire and the Materuni waterfalls."
+    },
+    {
+      "slug": "safaris-from-zanzibar",
+      "name": "Safaris from Zanzibar",
+      "description": "Short safaris from the island: flights, routes and what fits into two to four days."
+    },
+    {
+      "slug": "kilimanjaro",
+      "name": "Kilimanjaro",
+      "description": "Choosing a route and a climbing package for Mount Kilimanjaro."
+    },
+    {
+      "slug": "travel-tips",
+      "name": "Tanzania travel tips",
+      "description": "Money, language and the practical details that make travel in Tanzania easier."
+    }
+  ],
+  "posts": [
+    {
+      "wp_id": 26610,
+      "slug": "luxury-safari-lodges-in-tanzania-where-to-stay-during-the-great-migration",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26590,
+      "slug": "from-tarangire-to-serengeti-how-to-build-the-perfect-tanzania-safari-adventure",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26584,
+      "slug": "beyond-the-big-five-why-a-tanzania-private-safari-feels-truly-personal",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26579,
+      "slug": "the-art-of-african-luxury-what-to-expect-from-a-luxury-tanzania-safari",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26573,
+      "slug": "wildlife-adventures-for-every-generation-planning-an-unforgettable-tanzania-family-safari",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26549,
+      "slug": "beyond-the-big-five-unique-experiences-on-a-tanzania-private-safari",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26536,
+      "slug": "private-tanzania-safari-create-a-customized-safari-experience",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26517,
+      "slug": "the-complete-guide-to-planning-a-tanzania-family-safari-with-children",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 26506,
+      "slug": "how-to-choose-the-right-mount-kilimanjaro-tour-package",
+      "category": "kilimanjaro"
+    },
+    {
+      "wp_id": 26458,
+      "slug": "animals-in-tarangire-and-ngorongoro-crater",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 26417,
+      "slug": "zanzibar-to-arusha-flights-for-safari",
+      "category": "safaris-from-zanzibar"
+    },
+    {
+      "wp_id": 26376,
+      "slug": "is-a-short-safari-from-zanzibar-worth-it-a-complete-guide-for-first-time-visitors",
+      "category": "safaris-from-zanzibar"
+    },
+    {
+      "wp_id": 25709,
+      "slug": "great-migration-in-kenya-and-tanzania",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 25631,
+      "slug": "kenya-vs-tanzania-safari",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 25554,
+      "slug": "best-time-for-kenya-and-tanzania-safari",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 23350,
+      "slug": "best-safaris-in-tanzania",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 23336,
+      "slug": "the-heartbeat-of-africa-why-serengeti-is-so-special",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 23313,
+      "slug": "from-beach-to-bush-4-days-safari-from-zanzibar",
+      "category": "safaris-from-zanzibar"
+    },
+    {
+      "wp_id": 23295,
+      "slug": "from-beach-to-bush-2-day-safari-adventures-from-zanzibar",
+      "category": "safaris-from-zanzibar"
+    },
+    {
+      "wp_id": 23249,
+      "slug": "unforgettable-3-day-safari-from-zanzibar-serengeti-ngorongoro-more",
+      "category": "safaris-from-zanzibar"
+    },
+    {
+      "wp_id": 23205,
+      "slug": "a-complete-guide-to-the-best-tanzania-safari-tours",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 23187,
+      "slug": "mount-kilimanjaro-tour-packages-choosing-the-right-route",
+      "category": "kilimanjaro"
+    },
+    {
+      "wp_id": 23144,
+      "slug": "why-tanzania-is-the-best-safari-destination-for-families",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 23077,
+      "slug": "exploring-serengeti-national-park-the-ultimate-safari-destination",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 23007,
+      "slug": "materuni-waterfalls-tour",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 14292,
+      "slug": "materuni-waterfalls",
+      "category": "places-and-wildlife"
+    },
+    {
+      "wp_id": 14938,
+      "slug": "when-is-best-time-to-visit-tanzania",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 14208,
+      "slug": "best-time-to-visit-serengeti-national-park",
+      "category": "safari-planning"
+    },
+    {
+      "wp_id": 14120,
+      "slug": "money-tanzania",
+      "category": "travel-tips"
+    },
+    {
+      "wp_id": 14030,
+      "slug": "hello-in-swahili",
+      "category": "travel-tips"
+    }
+  ]
+}

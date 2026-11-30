@@ -25,7 +25,6 @@
     Eraser,
     Italic,
     Link2,
-    Link2Off,
     List,
     ListOrdered,
     Quote,
@@ -35,6 +34,7 @@
   } from '@lucide/svelte';
   import { hasRichContent, looksLikeHtml, plainToHtml, sanitizeRichText } from '$lib/admin/richText';
   import { richTextLength } from '$lib/tour-limits';
+  import AdminRichLinkDialog from './AdminRichLinkDialog.svelte';
 
   export let label: string;
   export let name: string;
@@ -175,27 +175,33 @@
     syncState();
   }
 
-  const toggleLink = () => {
+  // Links are added in a dialog that searches the website's own pages, so an
+  // internal link points at a page that exists.
+  let linkOpen = false;
+  let linkCurrent = '';
+
+  const openLink = () => {
     if (!editor) return;
+    linkCurrent = editor.isActive('link') ? String(editor.getAttributes('link').href ?? '') : '';
+    linkOpen = true;
+  };
 
-    if (editor.isActive('link')) {
-      editor.chain().focus().unsetLink().run();
+  const applyLink = ({ href, title }: { href: string; title: string }) => {
+    if (!editor) return;
+    // With nothing selected, the page's name becomes the link text.
+    if (editor.state.selection.empty && !editor.isActive('link')) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'text', text: title || href, marks: [{ type: 'link', attrs: { href } }] })
+        .run();
       return;
     }
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+  };
 
-    const previous = String(editor.getAttributes('link').href ?? '');
-    const input = window.prompt('Link address (https://…, mailto:…, or /a-page)', previous);
-    if (input === null) return;
-
-    const href = input.trim();
-    if (!href) {
-      editor.chain().focus().unsetLink().run();
-      return;
-    }
-
-    // A bare domain is almost always meant as a link, not a relative path.
-    const normalised = /^(?:https?:|mailto:|tel:|[/#])/i.test(href) ? href : `https://${href}`;
-    editor.chain().focus().extendMarkRange('link').setLink({ href: normalised }).run();
+  const removeLink = () => {
+    editor?.chain().focus().extendMarkRange('link').unsetLink().run();
   };
 
   const clearFormatting = () => {
@@ -256,10 +262,10 @@
         })),
         [
           {
-            label: state.link ? 'Remove link' : 'Add link',
-            icon: state.link ? Link2Off : Link2,
+            label: state.link ? 'Change link' : 'Add link',
+            icon: Link2,
             active: state.link,
-            action: toggleLink
+            action: openLink
           },
           { label: 'Clear formatting', icon: Eraser, action: clearFormatting }
         ],
@@ -329,6 +335,8 @@
   {:else if hint}
     <span class="text-[12px] text-ink/45">{hint}</span>
   {/if}
+
+  <AdminRichLinkDialog bind:open={linkOpen} current={linkCurrent} onpick={applyLink} onremove={removeLink} />
 
   <!-- Keeps the value inside a normal form submit, matching AdminTextArea. -->
   <input type="hidden" {name} {value} />

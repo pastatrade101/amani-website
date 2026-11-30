@@ -1,0 +1,78 @@
+import type { Handle } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
+import { findLegacyRedirect, GONE_PAGE, isSafeInternalPath } from '$lib/legacy-redirects';
+
+const READS = new Set(['GET', 'HEAD']);
+// Bot probes and framework files: no redirect lookup and no log line.
+const IGNORED = /^\/(?:_app|api|admin|wp-admin|wp-includes|wp-login|xmlrpc|\.well-known)(?:[/.]|$)|\.(?:php|env|asp|aspx|cgi|ini|sql|bak)$/i;
+
+type CmsRedirect = { location: string; status: number };
+// A 404 asks the CMS once; the answer (including "none") is remembered briefly.
+const cmsAnswers = new Map<string, { value: CmsRedirect | null; until: number }>();
+const CMS_ANSWER_TTL = 10 * 60 * 1000;
+
+async function cmsRedirect(path: string, host: string): Promise<CmsRedirect | null> {
+	const cached = cmsAnswers.get(path);
+	if (cached && cached.until > Date.now()) return cached.value;
+	let value: CmsRedirect | null = null;
+	try {
+		const base = (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
+		// Editors may have typed the old path with or without its trailing slash.
+		const variants = [...new Set([path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`])].filter(Boolean);
+		for (const variant of variants) {
+			const response = await fetch(`${base}/redirects/resolve?path=${encodeURIComponent(variant)}`, {
+				headers: { accept: 'application/json' },
+				signal: AbortSignal.timeout(1500)
+			});
+			if (!response.ok) break;
+			const payload = (await response.json()) as { data?: { match?: boolean; to_path?: string; status_code?: number } };
+			const target = payload.data?.match ? payload.data.to_path?.trim() ?? '' : '';
+			if (!target) continue;
+			const status = [301, 302, 307, 308].includes(Number(payload.data?.status_code)) ? Number(payload.data?.status_code) : 301;
+			let safe = isSafeInternalPath(target) ? target : '';
+			if (!safe) {
+				try {
+					const url = new URL(target);
+					if (url.protocol === 'https:' || url.protocol === 'http:') safe = url.host === host ? `${url.pathname}${url.search}` : url.href;
+				} catch {
+					// Not a URL: ignore the row.
+				}
+			}
+			if (safe && safe !== path) value = { location: safe, status };
+			break;
+		}
+	} catch {
+		// The CMS being slow or down must never turn a 404 into an error.
+	}
+	if (cmsAnswers.size > 500) cmsAnswers.clear();
+	cmsAnswers.set(path, { value, until: Date.now() + CMS_ANSWER_TTL });
+	return value;
+}
+
+export const handle: Handle = async ({ event, resolve }) => {
+	const { url, request } = event;
+	const read = READS.has(request.method);
+
+	if (read && !IGNORED.test(url.pathname)) {
+		const legacy = findLegacyRedirect(url.pathname, url.search);
+		if (legacy?.kind === 'redirect') {
+			return new Response(null, { status: 301, headers: { location: legacy.location, 'cache-control': 'public, max-age=86400' } });
+		}
+		if (legacy?.kind === 'gone') {
+			return new Response(request.method === 'HEAD' ? null : GONE_PAGE, {
+				status: 410,
+				headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'public, max-age=86400' }
+			});
+		}
+	}
+
+	const response = await resolve(event);
+	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
+
+	const cms = await cmsRedirect(url.pathname, url.host);
+	if (cms) return new Response(null, { status: cms.status, headers: { location: cms.location } });
+
+	// Missed addresses show up in the container log, so the map can grow.
+	console.warn('[404]', `${url.pathname}${url.search}`, `ref=${request.headers.get('referer') ?? '-'}`);
+	return response;
+};

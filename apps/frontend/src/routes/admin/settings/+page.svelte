@@ -18,6 +18,7 @@
     Info,
     Languages,
     MapPin,
+    Newspaper,
     Palette,
     Plus,
     Save,
@@ -31,6 +32,7 @@
     MessageCircle
   } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
+  import { JOURNAL_COPY_DEFAULTS } from '$lib/journal-copy';
   import { legalSettingKey, type LegalDefaults, type LegalDocKey, type LegalPart } from '$lib/admin/legal';
   import AdminTranslationTabs from '$lib/admin/components/admin/AdminTranslationTabs.svelte';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
@@ -102,6 +104,13 @@
       { key: 'default_og_image_url', label: 'Default OG image', type: 'image', public: true, aspect: 'aspect-[1.91/1]' },
       { key: 'canonical_base_url', label: 'Canonical base URL', type: 'url', public: true },
       { key: 'robots_indexing_enabled', label: 'Allow search engine indexing', type: 'boolean', public: true, default: true }
+    ] },
+    { key: 'journal', label: 'Travel journal', icon: Newspaper, note: 'The wording around the travel journal at /blog. Articles and their topics are edited under Blog.', fields: [
+      { key: 'journal_title', label: 'Journal name', type: 'text', public: true, default: JOURNAL_COPY_DEFAULTS.journal_title, helper: 'The heading on /blog, and the journal’s name in breadcrumbs and search results.' },
+      { key: 'journal_intro', label: 'Introduction', type: 'textarea', public: true, default: JOURNAL_COPY_DEFAULTS.journal_intro, helper: 'Shown under the heading on /blog. Leave empty to show none.' },
+      { key: 'journal_meta_description', label: 'Search description', type: 'textarea', public: true, default: JOURNAL_COPY_DEFAULTS.journal_meta_description, helper: 'The summary search engines show for /blog (about 155 characters).' },
+      { key: 'journal_cta_title', label: 'Closing heading on articles', type: 'text', public: true, default: JOURNAL_COPY_DEFAULTS.journal_cta_title, helper: 'The invitation to plan a trip at the end of every article.' },
+      { key: 'journal_cta_text', label: 'Closing text on articles', type: 'textarea', public: true, default: JOURNAL_COPY_DEFAULTS.journal_cta_text }
     ] },
     { key: 'booking', label: 'Booking', icon: ClipboardList, fields: [
       { key: 'booking_enabled', label: 'Booking enabled', type: 'boolean', public: true, default: true },

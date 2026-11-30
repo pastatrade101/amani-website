@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { PHOTO } from '$lib/media-photos';
 	import { onDestroy } from 'svelte';
-	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen } from '@lucide/svelte';
+	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper } from '@lucide/svelte';
 	import { destinationHref } from '$lib/destination-content';
 	import { siteInfo } from '$lib/site-info';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -74,6 +74,7 @@
 		if (id === 'tours') return path === '/tours' || path.startsWith('/tours/') || path === '/compare';
 		if (id === 'stays' || id === 'destinations') return path === `/${id}` || path.startsWith(`/${id}/`);
 		if (id === 'guide') return path === GUIDE_PATH;
+		if (id === 'journal') return path === '/blog' || path.startsWith('/blog/');
 		return false;
 	}
 	// Labels are real links; the adjacent chevron retains the accessible disclosure.
@@ -248,6 +249,7 @@
 					</NavigationMenu.Item>
 				{/each}
 				{#if hasGuide}<NavigationMenu.Item value="guide" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href={GUIDE_PATH} onclick={closeMenu} active={isCurrent('guide')} class="main-menu-link plain-menu-link">Safari guide</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
+				{#if visible.includes('journal')}<NavigationMenu.Item value="journal" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/blog" onclick={closeMenu} active={isCurrent('journal')} class="main-menu-link plain-menu-link">Journal</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
 		<div class="header-actions"><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="h-11 px-5 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
@@ -288,6 +290,7 @@
                         {/each}
                     </Accordion.Root>
                     {#if hasGuide}<a class="mobile-guide-link" href={GUIDE_PATH} onclick={closeMenu}><span class="mobile-section-label"><BookOpen class="size-[18px]" strokeWidth={1.6} />Safari guide</span><ArrowRight class="size-4" /></a>{/if}
+                    {#if visible.includes('journal')}<a class="mobile-guide-link" href="/blog" onclick={closeMenu}><span class="mobile-section-label"><Newspaper class="size-[18px]" strokeWidth={1.6} />Travel journal</span><ArrowRight class="size-4" /></a>{/if}
                     <div class="mobile-company-links"><a href="/about" onclick={closeMenu}>About us</a><a href="/contact" onclick={closeMenu}>Contact us</a></div>
                 </div>
                 <div class="mobile-menu-currency"><CurrencyPicker variant="sheet" /></div>

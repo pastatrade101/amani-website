@@ -10,22 +10,25 @@ import type { Activity, Category, Destination, HomepageSection, Paginated, Stay,
  * the Tours and Stays menus. Each part fails soft, so a slow API never blanks a page.
  */
 export async function loadSiteChrome(fetch: typeof globalThis.fetch) {
-	const [homepage, destinations, activities, categories, tours, stays, homeFaqs] = await Promise.allSettled([
+	const [homepage, destinations, activities, categories, tours, stays, homeFaqs, journal] = await Promise.allSettled([
 		apiGet<HomepageSection[]>('homepage', fetch),
 		apiGet<Paginated<Destination>>('destinations?status=published&limit=100', fetch),
 		apiGet<Paginated<Activity>>('activities?status=published&limit=12', fetch),
 		apiGet<Paginated<Category>>('categories?status=published&limit=100', fetch),
 		apiGet<Paginated<Tour>>('tours?status=published&limit=6', fetch),
 		apiGet<Paginated<Stay>>('lodges?status=published&limit=4', fetch),
-		apiGet<Paginated<{ id: string }>>('faqs?placement=home&limit=1', fetch)
+		apiGet<Paginated<{ id: string }>>('faqs?placement=home&limit=1', fetch),
+		apiGet<Paginated<{ id: string }>>('blog?view=card&limit=1', fetch)
 	]);
 	const sections = mergeSections(homepage.status === 'fulfilled' && Array.isArray(homepage.value) ? homepage.value : []);
 	// The home FAQ section only renders with questions placed on it, so the
 	// footer's link to it follows the same rule.
 	const noHomeFaqs = homeFaqs.status === 'fulfilled' && homeFaqs.value.pagination.total === 0;
+	// The travel journal is linked once it has a published article.
+	const hasJournal = journal.status === 'fulfilled' && journal.value.pagination.total > 0;
 	return {
 		sections,
-		visible: linkedSections(sections, noHomeFaqs),
+		visible: [...linkedSections(sections, noHomeFaqs), ...(hasJournal ? ['journal'] : [])],
 		destinations: destinations.status === 'fulfilled' ? destinations.value.items : referenceDestinations,
 		destinationsAreReference: destinations.status === 'rejected',
 		activities: activities.status === 'fulfilled' ? activities.value.items : referenceActivities,

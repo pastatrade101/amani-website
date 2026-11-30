@@ -45,6 +45,7 @@
 		];
 		const plan: FooterLink[] = [
 			...(GUIDE_PAGE_KEYS.some((key) => visible.includes(key)) ? [{ label: 'Safari guide', href: GUIDE_PATH }] : []),
+			...(visible.includes('journal') ? [{ label: 'Travel journal', href: '/blog' }] : []),
 			...(visible.includes('cost_ranges') ? [{ label: 'Safari costs', href: guide('cost-ranges') }] : []),
 			...(visible.includes('safari_duration') ? [{ label: 'How long to stay', href: guide('safari-duration') }] : []),
 			...(visible.includes('safari_day') ? [{ label: 'A day on safari', href: guide('safari-day') }] : []),
