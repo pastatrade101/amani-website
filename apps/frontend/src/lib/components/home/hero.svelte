@@ -7,7 +7,8 @@
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import PlanCard from '$lib/components/forms/plan-card.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { PHOTO } from '$lib/media-photos';
+	import { cdnUrl } from '$lib/admin/img';
+	import { PHOTO, photoSources } from '$lib/media-photos';
 	import { safeUrl, textContent } from '$lib/home-content';
 	import type { PlannerCountry } from '$lib/planner/prefill';
 	import type { HomepageSection } from '$lib/types/api';
@@ -25,10 +26,19 @@
 	let highlight = $derived(String(current.title_highlight || extra.title_highlight || ''));
 	let subtitle = $derived(textContent(String(current.subtitle || section.content || '')));
 	let fit = $derived(String(current.image_fit || extra.hero_image_fit));
+	let photo = $derived(safeUrl(String(current.image_url), PHOTO.balloonPlains));
+	let sources = $derived(photoSources(photo, '100vw', cdnUrl));
 </script>
 
 <section class={['home-hero', !canEnquire && 'without-form']} aria-label="Plan your safari">
-	<img class="hero-photo" src={safeUrl(String(current.image_url), PHOTO.balloonPlains)} alt="Safari landscape" fetchpriority="high" width="1920" height="1088" style={`object-fit:${['contain', 'scale-down'].includes(fit) ? fit : 'cover'}`} />
+	<!-- display: contents, so the photo is still the grid item the phone layout places. -->
+	<picture class="hero-picture">
+		{#if sources}
+			<source type="image/avif" srcset={sources.avif} sizes={sources.sizes} />
+			<source type="image/webp" srcset={sources.webp} sizes={sources.sizes} />
+		{/if}
+		<img class="hero-photo" src={sources ? cdnUrl(photo) : photo} alt="Safari landscape" fetchpriority="high" width="1920" height="1088" style={`object-fit:${['contain', 'scale-down'].includes(fit) ? fit : 'cover'}`} />
+	</picture>
 	<div class="hero-shade" aria-hidden="true"></div>
 	<div class="home-container hero-grid">
 		<div class="hero-copy">
@@ -49,6 +59,7 @@
 
 <style>
 	.home-hero { position: relative; isolation: isolate; background: var(--navy); color: white; overflow: hidden; }
+	.hero-picture { display: contents; }
 	.hero-photo, .hero-shade { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-position: 60% center; }
 	/* Deep behind the words on the left, thinning towards the card. */
 	.hero-shade { z-index: -1; background: linear-gradient(90deg, rgb(20 18 15 / .78) 0%, rgb(20 18 15 / .6) 30%, rgb(20 18 15 / .38) 55%, rgb(20 18 15 / .26) 100%), linear-gradient(0deg, rgb(20 18 15 / .4) 0%, rgb(20 18 15 / 0) 35%); }

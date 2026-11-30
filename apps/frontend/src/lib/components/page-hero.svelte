@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ChevronRight } from '@lucide/svelte';
+	import { cdnUrl } from '$lib/admin/img';
+	import { photoSources } from '$lib/media-photos';
 
 	/**
 	 * The photo hero every public page opens with: one full-bleed photograph,
@@ -40,11 +42,19 @@
 		/** A wider card (a tool rather than a note) that only shows from 1024px up. */
 		asideWide?: boolean;
 	} = $props();
+	let sources = $derived(photoSources(image, '100vw', cdnUrl));
 </script>
 
 <section {id} class="page-hero" class:aside-wide={asideWide} aria-labelledby={titleId}>
 	{#if media}
 		<div class="page-hero-media">{@render media()}</div>
+	{:else if sources}
+		<!-- A phone loads a 640px copy, a desktop up to 1920px, not the 2400px original. -->
+		<picture class="page-hero-media">
+			<source type="image/avif" srcset={sources.avif} sizes={sources.sizes} />
+			<source type="image/webp" srcset={sources.webp} sizes={sources.sizes} />
+			<img src={cdnUrl(image)} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
+		</picture>
 	{:else if image}
 		<img class="page-hero-media" src={image} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
 	{/if}

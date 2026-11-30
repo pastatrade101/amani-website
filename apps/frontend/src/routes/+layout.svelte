@@ -18,11 +18,16 @@
 	import { installLinkTracking } from '$lib/tracking/link-tracking';
 	import { initTags } from '$lib/tracking/tags';
 	import favicon from '$lib/assets/favicon.svg';
+	import { cdnUrl } from '$lib/admin/img';
+	import { MEDIA_HOST } from '$lib/media-photos';
 
 	let { children, data } = $props();
 	// CMS favicon when one is set; the built-in mark otherwise.
 	let icon = $derived(safeUrl(data.branding?.favicon_url, ''));
 	let isPublic = $derived(!isAdminPath(page.url.pathname));
+	// Every hero and card photo comes from the media host: open that connection
+	// while the page is still arriving instead of when the first <img> asks.
+	let mediaOrigin = $derived.by(() => { try { return new URL(cdnUrl(MEDIA_HOST)).origin; } catch { return ''; } });
 
 	onMount(() => {
 		const motion = setupSiteMotion();
@@ -96,6 +101,7 @@
 </script>
 
 <svelte:head>
+	{#if mediaOrigin}<link rel="preconnect" href={mediaOrigin} />{/if}
 	{#if icon}
 		<link rel="icon" href={icon} />
 		<link rel="apple-touch-icon" href={icon} />

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import express from 'express';
+import { env } from '../config/env';
 import { clearPublicCache, publicCache } from './public-cache.middleware';
 
 /**
@@ -149,5 +150,44 @@ describe('public cache', () => {
     const result = await next;
     assert.equal(result.cache, 'MISS');
     assert.equal(result.body.read, 2);
+  });
+
+  describe('past its TTL', () => {
+    const ttl = env.PUBLIC_CACHE_TTL_SECONDS * 1000;
+    const stale = env.PUBLIC_CACHE_STALE_SECONDS * 1000;
+    beforeEach(() => mock.timers.enable({ apis: ['Date'], now: 1_000_000 }));
+    afterEach(() => mock.timers.reset());
+
+    it('answers at once from the old copy and refreshes it for the next visitor', async () => {
+      await get('/api/categories');
+      mock.timers.tick(ttl + 1000);
+
+      const late = await get('/api/categories');
+      assert.equal(late.cache, 'STALE');
+      assert.equal(late.body.read, 1);
+
+      for (let i = 0; reads < 2 && i < 200; i++) await new Promise((resolve) => setTimeout(resolve, 5));
+      assert.equal(reads, 2);
+      const next = await get('/api/categories');
+      assert.equal(next.cache, 'HIT');
+      assert.equal(next.body.read, 2);
+    });
+
+    it('refreshes each address once however many visitors arrive', async () => {
+      await get('/api/categories');
+      mock.timers.tick(ttl + 1000);
+      await Promise.all([get('/api/categories'), get('/api/categories'), get('/api/categories')]);
+      for (let i = 0; reads < 2 && i < 200; i++) await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      assert.equal(reads, 2);
+    });
+
+    it('reads live once the old copy is too old to show', async () => {
+      await get('/api/categories');
+      mock.timers.tick(ttl + stale + 1000);
+      const fresh = await get('/api/categories');
+      assert.equal(fresh.cache, 'MISS');
+      assert.equal(fresh.body.read, 2);
+    });
   });
 });

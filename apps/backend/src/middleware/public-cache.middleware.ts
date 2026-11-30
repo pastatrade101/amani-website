@@ -19,6 +19,12 @@ import { env } from '../config/env';
  *    very next request. Visitor writes that never change content (enquiries,
  *    analytics, chat) are the only exceptions, or they would flush it on every
  *    page view.
+ *
+ * Stale while revalidating: the database is a long way from the server (about
+ * 150ms a query), so a miss costs a page one to two seconds. An answer past its
+ * TTL is therefore still served, for up to PUBLIC_CACHE_STALE_SECONDS, while one
+ * background request reads the fresh copy for the next visitor. Content edits
+ * are unaffected (a save empties the cache); this only covers the TTL running out.
  */
 
 const PUBLIC_PREFIXES = [
@@ -98,6 +104,23 @@ export const clearPublicCache = () => {
   generation += 1;
 };
 
+// The background read: a request from this server to itself that skips the
+// stored answer. Only honoured from loopback, so a visitor cannot force live reads.
+const REFRESH_HEADER = 'x-public-cache-refresh';
+const refreshing = new Set<string>();
+const isLoopback = (address: string | undefined) =>
+  address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+
+const refreshInBackground = (req: Request, key: string) => {
+  const port = req.socket.localPort;
+  if (!port || refreshing.has(key)) return;
+  refreshing.add(key);
+  fetch(`http://127.0.0.1:${port}${key}`, { headers: { [REFRESH_HEADER]: '1' }, signal: AbortSignal.timeout(20_000) })
+    .then((res) => res.arrayBuffer())
+    .catch(() => undefined)
+    .finally(() => refreshing.delete(key));
+};
+
 const remember = (key: string, body: string) => {
   const bytes = Buffer.byteLength(body);
   if (bytes > MAX_ENTRY_BYTES) return;
@@ -141,12 +164,23 @@ export const publicCache = (req: Request, res: Response, next: NextFunction) => 
   }
 
   const key = req.originalUrl;
-  const hit = store.get(key);
-  if (hit && hit.expires > Date.now()) {
-    res.set('X-Cache', 'HIT');
-    return res.status(200).type('application/json').send(hit.body);
+  const refresh = req.headers[REFRESH_HEADER] === '1' && isLoopback(req.socket.remoteAddress);
+  const hit = refresh ? undefined : store.get(key);
+  if (hit) {
+    const now = Date.now();
+    if (hit.expires > now) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).type('application/json').send(hit.body);
+    }
+    // Kept until a fresh copy replaces it, so a failed refresh (or the database
+    // being down) still leaves visitors a page.
+    if (now - hit.expires <= env.PUBLIC_CACHE_STALE_SECONDS * 1000) {
+      refreshInBackground(req, key);
+      res.set('X-Cache', 'STALE');
+      return res.status(200).type('application/json').send(hit.body);
+    }
+    drop(key);
   }
-  if (hit) drop(key);
 
   const startedAt = generation;
   const json = res.json.bind(res);

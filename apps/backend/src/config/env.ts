@@ -23,6 +23,9 @@ const envSchema = z.object({
   // asked again (middleware/public-cache). Any CMS save empties the cache at
   // once, so this only bounds changes made outside the app. 0 turns it off.
   PUBLIC_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).default(600),
+  // How long past its TTL a public answer may still be served while one
+  // background request refreshes it (0 turns that off).
+  PUBLIC_CACHE_STALE_SECONDS: z.coerce.number().int().min(0).default(86400),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   FRONTEND_URL: z.string().default('http://localhost:5173'),
   SUPABASE_URL: z.string().url().optional().or(z.literal('')),
