@@ -408,7 +408,7 @@
     :global(.mobile-menu-header) { flex-shrink: 0; padding: 25px 22px; border-bottom: 1px solid var(--border); text-align: left; }
     .mobile-brand { display: flex; align-items: center; gap: 12px; }
     .site-logo { display: block; width: auto; height: 64px; }
-    @media (max-width: 1099px) { .site-logo { height: 54px; } }
+    @media (max-width: 1279px) { .site-logo { height: 54px; } }
     .mobile-brand > span { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid var(--sun); border-radius: 50%; }
     .mobile-menu-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 16px; }
     .mobile-menu-eyebrow { margin: 0 9px 16px; font-size: var(--text-xs); font-weight: 500; letter-spacing: .14em; color: var(--muted-foreground); }
@@ -440,7 +440,11 @@
 	.mobile-search, :global(.mobile-navigation) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); color: var(--navy); transition: background-color 0.16s ease; }
 	.mobile-search:hover, .mobile-search:active, :global(.mobile-navigation:hover), :global(.mobile-navigation:active) { background: var(--secondary); }
 	.mobile-search:focus-visible, :global(.mobile-navigation:focus-visible) { outline: 2px solid var(--navy); outline-offset: 0; }
-	@media (max-width: 1099px) { :global(.desktop-navigation), .header-actions { display: none; } .mobile-actions { display: flex; } }
+	/* The full row (six menu items, language, currency, search, Plan my safari)
+	   needs about 1190px: below 1280 the compact bar and its menu take over, and
+	   up to 1440 the row uses the page width rather than 84% of the screen. */
+	@media (max-width: 1279px) { :global(.desktop-navigation), .header-actions { display: none; } .mobile-actions { display: flex; } }
+	@media (min-width: 1280px) and (max-width: 1439px) { .header-shell { width: min(100% - 48px, var(--page-max)); } }
 	/* Phones: a compact app bar, logo left, search and menu right. */
 	@media (max-width: 767px) { .header-shell { padding-inline: 5vw; } .site-logo { height: 44px; } }
 	@media (prefers-reduced-motion: reduce) { :global(.mega-panel) { animation: none; } :global(.mega-feature > img), :global(.mega-link > svg), .mega-feature-copy > span :global(svg) { transition: none; } }

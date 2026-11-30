@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { LANGUAGES, languageAlternates, languageOf, languagePath, stripLanguage } from './languages';
 
@@ -9,6 +10,13 @@ test('the old site\'s sixteen languages, English first', () => {
 		LANGUAGES.map((language) => language.code).slice(1),
 		['zh-CN', 'zh-TW', 'hr', 'cs', 'da', 'nl', 'fr', 'de', 'it', 'ja', 'lb', 'no', 'pt', 'es', 'sv']
 	);
+});
+
+test('every language has its flag on disk', () => {
+	for (const language of LANGUAGES) {
+		assert.ok(existsSync(new URL(`../../static/flags/${language.flag}.svg`, import.meta.url)), language.code);
+	}
+	assert.equal(LANGUAGES[0].flag, 'gb');
 });
 
 test('the language of an address is its first segment, or English', () => {

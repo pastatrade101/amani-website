@@ -7,27 +7,36 @@
  * old WordPress site's list, so the translated addresses Google already knows
  * keep working.
  */
-export type SiteLanguage = { code: string; name: string; english: string };
+export type SiteLanguage = {
+	code: string;
+	name: string;
+	english: string;
+	/**
+	 * The flag the old site's GTranslate menu showed for it: static/flags/{flag}.svg
+	 * (flag-icons, MIT; tw, hr, cz, jp and lu drawn for this site at 4:3).
+	 */
+	flag: string;
+};
 
 export const DEFAULT_LANGUAGE = 'en';
 
 export const LANGUAGES: readonly SiteLanguage[] = [
-	{ code: 'en', name: 'English', english: 'English' },
-	{ code: 'zh-CN', name: '简体中文', english: 'Chinese (Simplified)' },
-	{ code: 'zh-TW', name: '繁體中文', english: 'Chinese (Traditional)' },
-	{ code: 'hr', name: 'Hrvatski', english: 'Croatian' },
-	{ code: 'cs', name: 'Čeština', english: 'Czech' },
-	{ code: 'da', name: 'Dansk', english: 'Danish' },
-	{ code: 'nl', name: 'Nederlands', english: 'Dutch' },
-	{ code: 'fr', name: 'Français', english: 'French' },
-	{ code: 'de', name: 'Deutsch', english: 'German' },
-	{ code: 'it', name: 'Italiano', english: 'Italian' },
-	{ code: 'ja', name: '日本語', english: 'Japanese' },
-	{ code: 'lb', name: 'Lëtzebuergesch', english: 'Luxembourgish' },
-	{ code: 'no', name: 'Norsk', english: 'Norwegian' },
-	{ code: 'pt', name: 'Português', english: 'Portuguese' },
-	{ code: 'es', name: 'Español', english: 'Spanish' },
-	{ code: 'sv', name: 'Svenska', english: 'Swedish' }
+	{ code: 'en', name: 'English', english: 'English', flag: 'gb' },
+	{ code: 'zh-CN', name: '简体中文', english: 'Chinese (Simplified)', flag: 'cn' },
+	{ code: 'zh-TW', name: '繁體中文', english: 'Chinese (Traditional)', flag: 'tw' },
+	{ code: 'hr', name: 'Hrvatski', english: 'Croatian', flag: 'hr' },
+	{ code: 'cs', name: 'Čeština', english: 'Czech', flag: 'cz' },
+	{ code: 'da', name: 'Dansk', english: 'Danish', flag: 'dk' },
+	{ code: 'nl', name: 'Nederlands', english: 'Dutch', flag: 'nl' },
+	{ code: 'fr', name: 'Français', english: 'French', flag: 'fr' },
+	{ code: 'de', name: 'Deutsch', english: 'German', flag: 'de' },
+	{ code: 'it', name: 'Italiano', english: 'Italian', flag: 'it' },
+	{ code: 'ja', name: '日本語', english: 'Japanese', flag: 'jp' },
+	{ code: 'lb', name: 'Lëtzebuergesch', english: 'Luxembourgish', flag: 'lu' },
+	{ code: 'no', name: 'Norsk', english: 'Norwegian', flag: 'no' },
+	{ code: 'pt', name: 'Português', english: 'Portuguese', flag: 'pt' },
+	{ code: 'es', name: 'Español', english: 'Spanish', flag: 'es' },
+	{ code: 'sv', name: 'Svenska', english: 'Swedish', flag: 'se' }
 ];
 
 const TRANSLATED = new Set(LANGUAGES.map((language) => language.code).filter((code) => code !== DEFAULT_LANGUAGE));

@@ -2,6 +2,7 @@
 	import { Check, ChevronDown } from '@lucide/svelte';
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { currencyChoices, rateLine, ratesUpdated, selectedCurrency, setCurrency } from '$lib/currency';
+	import { closeOnPageScroll } from './close-on-scroll';
 
 	/**
 	 * The display-currency switch: a flag and code in the header on desktop, a
@@ -24,6 +25,11 @@
 	};
 
 	let open = $state(false);
+	let panel = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!open) return;
+		return closeOnPageScroll(() => panel, () => (open = false));
+	});
 	let choices = $derived(currencyChoices());
 	let code = $derived(selectedCurrency());
 	let rate = $derived(rateLine());
@@ -67,7 +73,7 @@
 			<Popover.Trigger class="currency-trigger" aria-label={`Prices in ${currentName}. Change currency`}>
 				{@render flag(code)}<span class="trigger-code">{code}</span><ChevronDown class="trigger-chevron" aria-hidden="true" />
 			</Popover.Trigger>
-			<Popover.Content align="end" sideOffset={10} class="currency-panel">
+			<Popover.Content bind:ref={panel} align="end" sideOffset={10} class="currency-panel">
 				<p class="currency-title">Show prices in</p>
 				<ul class="currency-list">
 					{#each choices as item (item.code)}
