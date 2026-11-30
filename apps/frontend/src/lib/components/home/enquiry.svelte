@@ -185,26 +185,30 @@
 					{#if interest}<p class="about">Enquiring about <strong>{interest}</strong></p>{/if}
 					{#if form?.message && !form.success}<p role="alert" class="alert">{form.message}</p>{/if}
 
-					<div class="field">
-						<label class="label" for="enquiry-name">Full name</label>
-						<input id="enquiry-name" class="control" name="full_name" bind:value={name} maxlength={150} autocomplete="name" placeholder="Your full name" aria-invalid={errors.full_name ? 'true' : undefined} aria-describedby={errors.full_name ? 'enquiry-name-error' : undefined} oninput={() => clear('full_name')} />
-						{#if errors.full_name}<p id="enquiry-name-error" class="error">{errors.full_name}</p>{/if}
+					<!-- Side by side once the card is wide enough; one column on phones. -->
+					<div class="pair">
+						<div class="field">
+							<label class="label" for="enquiry-name">Full name</label>
+							<input id="enquiry-name" class="control" name="full_name" bind:value={name} maxlength={150} autocomplete="name" placeholder="Your name" aria-invalid={errors.full_name ? 'true' : undefined} aria-describedby={errors.full_name ? 'enquiry-name-error' : undefined} oninput={() => clear('full_name')} />
+							{#if errors.full_name}<p id="enquiry-name-error" class="error">{errors.full_name}</p>{/if}
+						</div>
+						<div class="field">
+							<label class="label" for="enquiry-email">Email</label>
+							<input id="enquiry-email" class="control" name="email" type="email" bind:value={email} maxlength={254} autocomplete="email" placeholder="you@email.com" aria-invalid={errors.email ? 'true' : undefined} aria-describedby={errors.email ? 'enquiry-email-error' : undefined} oninput={() => clear('email')} />
+							{#if errors.email}<p id="enquiry-email-error" class="error">{errors.email}</p>{/if}
+						</div>
 					</div>
-					<div class="field">
-						<label class="label" for="enquiry-email">Email</label>
-						<input id="enquiry-email" class="control" name="email" type="email" bind:value={email} maxlength={254} autocomplete="email" placeholder="you@email.com" aria-invalid={errors.email ? 'true' : undefined} aria-describedby={errors.email ? 'enquiry-email-error' : undefined} oninput={() => clear('email')} />
-						{#if errors.email}<p id="enquiry-email-error" class="error">{errors.email}</p>{/if}
-					</div>
-					<div class="field">
-						<label class="label" for="enquiry-phone">Phone / WhatsApp <span class="hint">(optional)</span></label>
-						<PhoneField id="enquiry-phone" bind:dialCode bind:phone invalid={Boolean(errors.phone)} describedby={errors.phone ? 'enquiry-phone-error' : undefined} />
-						{#if errors.phone}<p id="enquiry-phone-error" class="error">{errors.phone}</p>{/if}
-					</div>
-
-					<div class="field">
-						<span class="label" id="enquiry-when-label">Travel date</span>
-						<TravelWhen id="enquiry-when" bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.travel)} labelledby="enquiry-when-label" describedby={errors.travel ? 'enquiry-when-error' : undefined} dateName="travel_date" monthName="travel_month" onchange={() => (clear('travel'), touch())} />
-						{#if errors.travel}<p id="enquiry-when-error" class="error">{errors.travel}</p>{/if}
+					<div class="pair pair-wide">
+						<div class="field">
+							<label class="label" for="enquiry-phone">Phone / WhatsApp <span class="hint">(optional)</span></label>
+							<PhoneField id="enquiry-phone" placeholder="Number" bind:dialCode bind:phone invalid={Boolean(errors.phone)} describedby={errors.phone ? 'enquiry-phone-error' : undefined} />
+							{#if errors.phone}<p id="enquiry-phone-error" class="error">{errors.phone}</p>{/if}
+						</div>
+						<div class="field">
+							<span class="label" id="enquiry-when-label">Travel date</span>
+							<TravelWhen id="enquiry-when" placeholder="Date or month" bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.travel)} labelledby="enquiry-when-label" describedby={errors.travel ? 'enquiry-when-error' : undefined} dateName="travel_date" monthName="travel_month" onchange={() => (clear('travel'), touch())} />
+							{#if errors.travel}<p id="enquiry-when-error" class="error">{errors.travel}</p>{/if}
+						</div>
 					</div>
 
 					{#if optionalActivities.length}
@@ -229,7 +233,7 @@
 
 					<div class="field">
 						<label class="label" for="enquiry-message">Your message</label>
-						<textarea id="enquiry-message" class="control area" name="message" rows={4} maxlength={MESSAGE_MAX} bind:value={message} placeholder="Your interests, trip length, budget, or anything we should know." aria-invalid={errors.message ? 'true' : undefined} aria-describedby={errors.message ? 'enquiry-message-error' : undefined} oninput={() => clear('message')}></textarea>
+						<textarea id="enquiry-message" class="control area" name="message" rows={2} maxlength={MESSAGE_MAX} bind:value={message} placeholder="Trip length, who’s travelling, budget, anything we should know." aria-invalid={errors.message ? 'true' : undefined} aria-describedby={errors.message ? 'enquiry-message-error' : undefined} oninput={() => clear('message')}></textarea>
 						{#if errors.message}<p id="enquiry-message-error" class="error">{errors.message}</p>{/if}
 					</div>
 
@@ -249,24 +253,31 @@
 	.enquiry { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(56px, 7vw, 88px); background: var(--navy); scroll-margin-top: 72px; }
 	.enquiry-photo, .enquiry-shade { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
 	.enquiry-shade { z-index: -1; background: linear-gradient(90deg, rgb(20 18 15 / .76) 0%, rgb(20 18 15 / .55) 40%, rgb(20 18 15 / .3) 100%); }
-	.enquiry-grid { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; gap: clamp(40px, 6vw, 88px); }
+	.enquiry-grid { display: grid; grid-template-columns: minmax(0, 1fr) 540px; align-items: center; gap: clamp(40px, 6vw, 88px); }
 	.enquiry-copy { max-width: 520px; color: white; }
 	.enquiry-copy h2 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
 	.enquiry-copy p { max-width: 44ch; margin-top: 16px; font-size: var(--text-lead); line-height: 1.65; color: rgb(255 255 255 / .88); }
 
-	.enquiry-card { padding: 24px; border-radius: var(--radius-surface); background: white; color: var(--navy); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .55); }
+	/* The card sizes its own fields: two per row once it is wide enough (container query below). */
+	.enquiry-card { --when-height: 44px; container-type: inline-size; padding: 24px; border-radius: var(--radius-surface); background: white; color: var(--navy); box-shadow: 0 30px 70px -30px rgb(0 0 0 / .55); }
 	form { display: grid; gap: 12px; }
-	.about { padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: var(--text-sm); line-height: 1.5; color: var(--muted-foreground); }
+	.pair { display: grid; gap: 12px; }
+	/* Name and email pair first; the phone (code + number) needs a little more room to pair with the date. */
+	@container (min-width: 430px) { .pair:not(.pair-wide) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+	@container (min-width: 480px) { .pair-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+	.about { font-size: var(--text-sm); line-height: 1.45; color: var(--muted-foreground); text-wrap: pretty; }
 	.about strong { color: var(--navy); font-weight: 600; }
 	.alert { padding: 10px 12px; border: 1px solid color-mix(in oklch, var(--destructive) 40%, transparent); border-radius: var(--radius-control); background: color-mix(in oklch, var(--destructive) 6%, white); font-size: var(--text-sm); color: var(--destructive); }
-	.field { display: grid; gap: 6px; min-width: 0; }
-	.label { font-size: var(--text-sm); font-weight: 600; color: var(--navy); }
+	.field { display: grid; gap: 5px; min-width: 0; }
+	.label { overflow: hidden; font-size: var(--text-sm); font-weight: 600; line-height: 1.35; color: var(--navy); text-overflow: ellipsis; white-space: nowrap; }
 	.hint { font-weight: 400; color: var(--muted-foreground); }
-	.error { font-size: var(--text-xs); font-weight: 500; color: var(--destructive); }
+	.error { font-size: var(--text-xs); font-weight: 500; line-height: 1.4; color: var(--destructive); }
 
-	.control, :global(.enquiry-card .control) { display: flex; align-items: center; width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--input); border-radius: var(--radius-control); background: white; color: var(--navy); font: 500 var(--text-sm)/1.3 var(--font-sans); transition: border-color 160ms ease, box-shadow 160ms ease; }
+	.control, :global(.enquiry-card .control) { display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--input); border-radius: var(--radius-control); background: white; color: var(--navy); font: 500 var(--text-sm)/1.3 var(--font-sans); transition: border-color 160ms ease, box-shadow 160ms ease; }
+	.enquiry-card :global(.phone-field input), .enquiry-card :global(.phone-field .dial) { height: 44px; min-height: 44px; }
 	.control::placeholder { color: var(--muted-foreground); font-weight: 400; }
-	.control.area { height: auto; min-height: 104px; padding: 10px 12px; line-height: 1.55; resize: vertical; }
+	/* Two lines to start, growing with what is typed. */
+	.control.area { height: auto; min-height: 72px; max-height: 240px; padding: 10px 12px; line-height: 1.5; resize: vertical; field-sizing: content; }
 	.control:focus, :global(.enquiry-card .control:focus-visible) { outline: none; border-color: var(--sun); box-shadow: 0 0 0 3px color-mix(in oklch, var(--sun) 35%, transparent); }
 	.control[aria-invalid='true'], :global(.enquiry-card .control.invalid) { border-color: var(--destructive); }
 
@@ -290,13 +301,13 @@
 	.extra:has(input:checked) .box { border-color: var(--navy); background: var(--navy); color: white; }
 	.extra:has(input:focus-visible), .extras summary:focus-visible { outline: 2px solid var(--sun); outline-offset: -2px; }
 
-	.submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin-top: 4px; padding: 0 20px; border: 0; border-radius: var(--radius-control); background: var(--sun); color: var(--navy); font: 700 var(--text-base)/1 var(--font-sans); cursor: pointer; transition: background-color 160ms ease, scale 120ms ease; }
+	.submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 2px; padding: 0 20px; border: 0; border-radius: var(--radius-control); background: var(--sun); color: var(--navy); font: 700 var(--text-base)/1 var(--font-sans); cursor: pointer; transition: background-color 160ms ease, scale 120ms ease; }
 	.submit :global(svg) { width: 18px; height: 18px; transition: translate 180ms ease; }
 	.submit:active:not(:disabled) { scale: .985; }
 	.submit:disabled { opacity: .7; cursor: progress; }
 	.submit:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 	@media (hover: hover) and (pointer: fine) { .submit:hover { background: color-mix(in oklab, var(--sun) 90%, black); } .submit:hover :global(svg) { translate: 3px 0; } }
-	.note { margin-top: -2px; text-align: center; font-size: var(--text-xs); color: var(--muted-foreground); }
+	.note { margin-top: -4px; text-align: center; font-size: var(--text-xs); color: var(--muted-foreground); }
 
 	.done { display: grid; justify-items: center; gap: 10px; padding: 28px 16px; border-radius: var(--radius-control); background: color-mix(in oklch, var(--sun) 12%, white); text-align: center; font-size: var(--text-sm); line-height: 1.6; }
 	.done-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sun); color: var(--navy); }
@@ -304,7 +315,7 @@
 	.done button { min-height: 44px; padding: 0 16px; border: 1px solid var(--input); border-radius: var(--radius-control); background: white; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; }
 
 	@media (prefers-reduced-motion: reduce) { .submit :global(svg), :global(.enquiry-card .extras-chev) { transition: none; } }
-	@media (max-width: 1023px) { .enquiry-grid { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; } }
+	@media (max-width: 1023px) { .enquiry-grid { grid-template-columns: minmax(0, 1fr) 480px; gap: 40px; } }
 	/* Tablets and phones: the heading above, the card below; on phones no photo, the cream ground. */
 	@media (max-width: 860px) {
 		.enquiry-grid { grid-template-columns: 1fr; gap: 24px; }
@@ -317,10 +328,9 @@
 		.enquiry-copy { color: var(--navy); }
 		.enquiry-copy p { margin-top: 10px; font-size: var(--text-base); color: var(--muted-foreground); }
 		.enquiry-card { padding: 20px 16px; border: 1px solid var(--border); box-shadow: 0 18px 40px -30px rgb(45 41 36 / .3); }
-		form { gap: 10px; }
+		form, .pair { gap: 10px; }
 		.field { gap: 4px; }
-		.enquiry-card { --when-height: 44px; }
 		.control, :global(.enquiry-card .control), .enquiry-card :global(.phone-field input), .enquiry-card :global(.phone-field .dial) { height: 44px; min-height: 44px; font-size: 16px; }
-		.control.area { height: auto; min-height: 104px; }
+		.control.area { height: auto; min-height: 76px; }
 	}
 </style>
