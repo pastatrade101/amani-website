@@ -74,6 +74,14 @@ export function createFormTracker(context: FormTrackerContext, submitEvent: Anal
 		failed(errorType: 'server_validation' | 'rate_limited' | 'submit_failed' = 'submit_failed') {
 			trackEvent('form_submit_error', { ...base(), error_type: errorType });
 		},
+		/** The form is filled in again after a lead ("Send another enquiry"): a new start, a new lead. It stays opened. */
+		again() {
+			started = false;
+			sent = false;
+			abandoned = false;
+			last = null;
+			passed.clear();
+		},
 		/** Report an unfinished form when the visitor leaves. Returns the cleanup for onMount. */
 		watchLeave(): () => void {
 			if (typeof window === 'undefined') return () => {};

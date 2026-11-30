@@ -1,5 +1,5 @@
 import { getConsent } from '$lib/admin/consent';
-import { debugOn, isProdHost } from './host';
+import { debugOn, isGoogleTagHost } from './host';
 import { tagMode, whenTagsReady } from './tags';
 
 /**
@@ -61,7 +61,7 @@ export function sendToGoogle(event: string, params: Params = {}) {
 		const data = clean(params);
 		const mode = tagMode();
 		if (debugOn()) console.info('[analytics] google', mode ?? 'no tag', event, data);
-		if (!mode || !isProdHost()) return;
+		if (!mode || !isGoogleTagHost()) return;
 		whenTagsReady(() => {
 			const w = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
 			if (mode === 'gtm') {

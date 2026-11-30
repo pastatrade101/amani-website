@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/public';
-import { consent, type Consent } from '$lib/admin/consent';
-import { debugOn, isProdHost } from './host';
+import { consent, getConsent, type Consent } from '$lib/admin/consent';
+import { debugOn, isGoogleTagHost } from './host';
 
 /**
  * Google Tag Manager and/or a direct Google tag (gtag.js), with Consent Mode v2.
@@ -8,9 +8,12 @@ import { debugOn, isProdHost } from './host';
  * Read at runtime from the web container's environment, so no rebuild:
  *   PUBLIC_GTM_ID        GTM-XXXXXXX
  *   PUBLIC_GA4_ID        G-… or GT-…, only when GA4 is NOT set up inside GTM
- *   PUBLIC_CONSENT_MODE  'basic' (default: tags load after Accept) or
- *                        'advanced' (tags load at once, cookieless until Accept)
- * With both ids empty nothing loads. Never on /admin or a non-production host.
+ *   PUBLIC_CONSENT_MODE  'basic' (default: tags load after Accept),
+ *                        'advanced' (tags load at once, cookieless until Accept) or
+ *                        'regional' (as advanced in the EEA, UK and Switzerland;
+ *                        elsewhere measured until the visitor declines)
+ * With both ids empty nothing loads. Never on /admin, nor off the live domain
+ * unless GTM Preview opened the page (see gtmPreviewOn).
  * There is no <noscript> GTM iframe: it would load without consent.
  */
 
@@ -19,8 +22,24 @@ type TagWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag };
 
 const GRANTED = { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' };
 const DENIED = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' };
+/** Always on: the site's own settings and security, which need no consent. */
+const ESSENTIAL = { functionality_storage: 'granted', security_storage: 'granted' };
 
-export type TagConfig = { gtm: string; ga4: string; mode: 'basic' | 'advanced' };
+/**
+ * Where the law asks before measuring (GDPR, UK GDPR, the Swiss FADP): the EEA,
+ * the UK and Switzerland. In 'regional' mode these keep everything denied until
+ * Accept; Google reads the visitor's country itself, and a region's default
+ * wins over the general one whatever the order.
+ */
+const ASK_FIRST = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'CH'];
+
+export type ConsentMode = 'basic' | 'advanced' | 'regional';
+export type TagConfig = { gtm: string; ga4: string; mode: ConsentMode };
+
+const consentMode = (raw: string | undefined): ConsentMode => {
+	const value = (raw ?? '').trim().toLowerCase();
+	return value === 'advanced' || value === 'regional' ? value : 'basic';
+};
 
 export function tagConfig(): TagConfig {
 	const gtm = (env.PUBLIC_GTM_ID ?? '').trim().toUpperCase();
@@ -28,7 +47,7 @@ export function tagConfig(): TagConfig {
 	return {
 		gtm: /^GTM-[A-Z0-9]{4,12}$/.test(gtm) ? gtm : '',
 		ga4: /^(G|GT)-[A-Z0-9]{4,16}$/.test(ga4) ? ga4 : '',
-		mode: (env.PUBLIC_CONSENT_MODE ?? '').trim().toLowerCase() === 'advanced' ? 'advanced' : 'basic'
+		mode: consentMode(env.PUBLIC_CONSENT_MODE)
 	};
 }
 
@@ -86,11 +105,11 @@ function loadScripts(config: TagConfig) {
 
 /**
  * Called once from the root layout on public pages. Sets the Consent Mode
- * defaults (all denied) before any tag can read them, then loads the tags
- * when consent allows and follows every later change of consent.
+ * defaults (denied, or by region in 'regional' mode) before any tag can read
+ * them, then loads the tags when consent allows and follows every later change.
  */
 export function initTags() {
-	if (started || typeof window === 'undefined' || !isProdHost()) return;
+	if (started || typeof window === 'undefined' || !isGoogleTagHost()) return;
 	const config = tagConfig();
 	if (!config.gtm && !config.ga4) return;
 	started = true;
@@ -101,13 +120,26 @@ export function initTags() {
 	w.gtag = w.gtag || function gtag() {
 		w.dataLayer!.push(arguments);
 	};
-	gtag('consent', 'default', { ...DENIED, functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500 });
+	if (config.mode === 'regional') {
+		gtag('consent', 'default', { ...DENIED, ...ESSENTIAL, wait_for_update: 500, region: ASK_FIRST });
+		gtag('consent', 'default', { ...GRANTED, ...ESSENTIAL, wait_for_update: 500 });
+	} else {
+		gtag('consent', 'default', { ...DENIED, ...ESSENTIAL, wait_for_update: 500 });
+	}
+	// While ad cookies are refused: no ad click ids in Google's requests, and the
+	// click id rides along in the page address instead, so a paid visit still counts.
+	gtag('set', 'ads_data_redaction', true);
+	gtag('set', 'url_passthrough', true);
+	// A choice made on an earlier visit applies before any tag can run: a visitor
+	// who declined never loads them, one who accepted is not measured as unknown first.
+	const stored = getConsent();
+	if (stored) gtag('consent', 'update', stored === 'granted' ? GRANTED : DENIED);
 	if (config.ga4) {
 		// Queued now so it is read before any event; page views are sent by the layout.
 		gtag('js', new Date());
 		gtag('config', config.ga4, { send_page_view: false });
 	}
-	if (config.mode === 'advanced') {
+	if (config.mode !== 'basic' && stored !== 'denied') {
 		loadScripts(config);
 		becomeReady();
 	}

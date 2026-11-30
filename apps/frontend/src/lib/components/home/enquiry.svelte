@@ -5,6 +5,7 @@
 	 * message. Posts to the page's shared "enquire" action (lib/server/enquiry.ts).
 	 * On phones the photo drops away and the card sits on the cream ground.
 	 */
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { ArrowRight, Check, ChevronDown } from '@lucide/svelte';
 	import PhoneField from '$lib/components/forms/phone-field.svelte';
@@ -13,7 +14,7 @@
 	import { textContent } from '$lib/home-content';
 	import { activityCost } from '$lib/optional-activities';
 	import { MESSAGE_MAX, validateEnquiry, type EnquiryErrors, type EnquiryField, type EnquiryValues } from '$lib/enquiry-form';
-	import { trackEvent } from '$lib/admin/analytics';
+	import { createFormTracker } from '$lib/tracking/form-tracker';
 	import { campaignTags, lastCta } from '$lib/tracking/attribution';
 	import { newTransactionId } from '$lib/tracking/data-layer';
 	import type { HomepageSection, TourActivityItem } from '$lib/types/api';
@@ -58,18 +59,54 @@
 	const selectActivity = (id: string, checked: boolean) => (selectedIds = checked ? [...new Set([...selectedIds, id])] : selectedIds.filter((value) => value !== id));
 
 	const FIELD_IDS: Partial<Record<EnquiryField, string>> = { full_name: 'enquiry-name', email: 'enquiry-email', phone: 'enquiry-phone', travel: 'enquiry-when', message: 'enquiry-message' };
+	// The form's path, like the planner's: seen, first answer, what stopped it,
+	// a failed send, where it was left, and the lead. Field keys only, never values.
+	const tracker = createFormTracker({ form_name: 'enquiry_form', form_type: 'enquiry', lead_type: 'enquiry_form' });
+	const STEP = 'details';
+	let card = $state<HTMLElement>();
+	const touch = () => tracker.started();
+
+	onMount(() => {
+		tracker.at(0, STEP);
+		const stopLeave = tracker.watchLeave();
+		// The block closes most pages, so "opened" means the card came into view, not the page loading.
+		if (!card || !('IntersectionObserver' in window)) {
+			tracker.opened();
+			return stopLeave;
+		}
+		const seen = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				tracker.opened();
+				seen.disconnect();
+			},
+			{ threshold: 0.35 }
+		);
+		seen.observe(card);
+		return () => {
+			seen.disconnect();
+			stopLeave();
+		};
+	});
+
 	function validate() {
 		errors = validateEnquiry(values());
 		const first = (Object.keys(FIELD_IDS) as EnquiryField[]).find((key) => errors[key]);
-		if (first) queueMicrotask(() => document.getElementById(FIELD_IDS[first]!)?.focus());
+		if (first) {
+			tracker.invalid(STEP, first);
+			queueMicrotask(() => document.getElementById(FIELD_IDS[first]!)?.focus());
+		}
 		return !Object.values(errors).some(Boolean);
 	}
 
 	// The lead, once the server has it: generate_lead in Google with lead_source
 	// enquiry_form. Only the form's name and campaign tags, never what was typed.
-	const enquirySent = () => trackEvent('form_submitted', { form_name: 'enquiry_form', form_type: 'enquiry', lead_type: 'enquiry_form', lead_source: 'enquiry_form', transaction_id: newTransactionId() }, { cta_clicked: lastCta(), ...campaignTags() });
+	const enquirySent = () => tracker.submitted({ lead_source: 'enquiry_form', transaction_id: newTransactionId() }, { cta_clicked: lastCta(), ...campaignTags() });
+	// A refused or failed send, by kind (the action answers 400/422 for details, 429 when busy).
+	const sendFailed = (status: number | undefined) => tracker.failed(status === 429 ? 'rate_limited' : status === 400 || status === 422 ? 'server_validation' : 'submit_failed');
 
 	function reset() {
+		tracker.again();
 		sentAgain = true;
 		name = '';
 		email = '';
@@ -113,7 +150,7 @@
 			{#if lede}<p>{lede}</p>{/if}
 		</div>
 
-		<div class="enquiry-card" data-motion="reveal" data-motion-delay="0.12">
+		<div class="enquiry-card" data-motion="reveal" data-motion-delay="0.12" bind:this={card}>
 			{#if form?.success && !sentAgain}
 				<div role="status" class="done">
 					<span class="done-mark"><Check strokeWidth={2.6} /></span>
@@ -125,6 +162,8 @@
 					method="POST"
 					action="?/enquire#request-quote"
 					novalidate
+					oninput={touch}
+					onchange={touch}
 					use:enhance={({ cancel }) => {
 						if (!validate()) return cancel();
 						sending = true;
@@ -136,7 +175,7 @@
 									idempotencyKey = newTransactionId();
 									sentAgain = false;
 									selectedIds = [];
-								}
+								} else sendFailed(result.type === 'failure' ? result.status : undefined);
 							} finally {
 								sending = false;
 							}
@@ -164,7 +203,7 @@
 
 					<div class="field">
 						<span class="label" id="enquiry-when-label">Travel date</span>
-						<TravelWhen id="enquiry-when" bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.travel)} labelledby="enquiry-when-label" describedby={errors.travel ? 'enquiry-when-error' : undefined} dateName="travel_date" monthName="travel_month" onchange={() => clear('travel')} />
+						<TravelWhen id="enquiry-when" bind:date={travelDate} bind:month={travelMonth} invalid={Boolean(errors.travel)} labelledby="enquiry-when-label" describedby={errors.travel ? 'enquiry-when-error' : undefined} dateName="travel_date" monthName="travel_month" onchange={() => (clear('travel'), touch())} />
 						{#if errors.travel}<p id="enquiry-when-error" class="error">{errors.travel}</p>{/if}
 					</div>
 
