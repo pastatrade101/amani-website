@@ -20,6 +20,7 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import { cdnUrl } from '$lib/admin/img';
 	import { MEDIA_HOST } from '$lib/media-photos';
+	import { languageAlternates, stripLanguage } from '$lib/languages';
 
 	let { children, data } = $props();
 	// CMS favicon when one is set; the built-in mark otherwise.
@@ -28,6 +29,13 @@
 	// Every hero and card photo comes from the media host: open that connection
 	// while the page is still arriving instead of when the first <img> asks.
 	let mediaOrigin = $derived.by(() => { try { return new URL(cdnUrl(MEDIA_HOST)).origin; } catch { return ''; } });
+	// Every public page in each GTranslate language (/fr/…, /de/…), for search
+	// engines. Not on error pages or the noindex compare page.
+	let alternates = $derived(
+		isPublic && page.status === 200 && stripLanguage(page.url.pathname) !== '/compare'
+			? languageAlternates(page.url.origin, page.url.pathname)
+			: []
+	);
 
 	onMount(() => {
 		const motion = setupSiteMotion();
@@ -102,6 +110,7 @@
 
 <svelte:head>
 	{#if mediaOrigin}<link rel="preconnect" href={mediaOrigin} />{/if}
+	{#each alternates as link (link.hreflang)}<link rel="alternate" hreflang={link.hreflang} href={link.href} />{/each}
 	{#if icon}
 		<link rel="icon" href={icon} />
 		<link rel="apple-touch-icon" href={icon} />

@@ -152,7 +152,7 @@ if (parsed.data.NODE_ENV === 'production') {
 
 export const env = parsed.data;
 // Comma-separated list of allowed front-end origins for CORS. Trailing slashes are
-// stripped so e.g. "https://amani.makutano.co.tz/" matches the browser's origin.
+// stripped so e.g. "https://www.key2africasafaris.com/" matches the browser's origin.
 export const allowedOrigins = env.FRONTEND_URL.split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);

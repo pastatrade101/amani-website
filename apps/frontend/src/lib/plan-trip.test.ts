@@ -88,8 +88,8 @@ test('the message staff read, in a fixed order, with campaign data after the mar
 });
 
 test('tags and first-party events only on the live site', () => {
-	assert.equal(isProdHostname('key2africa.makutano.co.tz'), true);
-	for (const [host, port] of [['localhost', ''], ['127.0.0.1', ''], ['site.test', ''], ['key2africa.makutano.co.tz', '5175'], ['[::1]', '']]) assert.equal(isProdHostname(host, port), false, host);
+	assert.equal(isProdHostname('www.key2africasafaris.com'), true);
+	for (const [host, port] of [['localhost', ''], ['127.0.0.1', ''], ['site.test', ''], ['www.key2africasafaris.com', '5175'], ['[::1]', '']]) assert.equal(isProdHostname(host, port), false, host);
 });
 
 test('a landing keeps campaign tags, the path and only the referrer host', () => {

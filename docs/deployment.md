@@ -105,7 +105,7 @@ Pick **one** provider by setting env in the backend `.env`:
 
 1. Create an account at **resend.com** (free tier: ~3,000 emails/month).
 2. **Domains → Add domain** for the domain in your `EMAIL_FROM` (e.g.
-   `amani.makutano.co.tz`). Add the **SPF + DKIM** DNS records it shows and
+   `tours.key2africasafaris.com`). Add the **SPF + DKIM** DNS records it shows and
    wait until the domain is **Verified** (required, or sends are rejected).
 3. **API Keys → Create API key.**
 4. In `.env`:

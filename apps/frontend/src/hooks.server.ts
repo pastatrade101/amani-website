@@ -1,6 +1,41 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { findLegacyRedirect, GONE_PAGE, isSafeInternalPath } from '$lib/legacy-redirects';
+
+const apiBase = () => (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
+
+/** The visitor's address, or '' where there is none (some development requests). */
+function visitorAddress(event: { getClientAddress: () => string }): string {
+	try {
+		return event.getClientAddress();
+	} catch {
+		return '';
+	}
+}
+
+/**
+ * Every API call made while a page renders names the visitor it is for. The API
+ * limits requests per address, and without this every render came from the web
+ * server's one address, so the whole site shared a single visitor's limit (on
+ * the first day of the live domain the journal answered 503 and pages fell back
+ * to built-in content). The browser's own calls go through /api, which already
+ * forwards the address.
+ */
+export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
+	if (new URL(request.url).origin === new URL(apiBase()).origin && !request.headers.has('x-forwarded-for')) {
+		const address = visitorAddress(event);
+		if (address) {
+			try {
+				request.headers.set('x-forwarded-for', address);
+			} catch {
+				const headers = new Headers(request.headers);
+				headers.set('x-forwarded-for', address);
+				request = new Request(request, { headers });
+			}
+		}
+	}
+	return fetch(request);
+};
 
 const READS = new Set(['GET', 'HEAD']);
 // Bot probes and framework files: no redirect lookup and no log line.
@@ -11,17 +46,19 @@ type CmsRedirect = { location: string; status: number };
 const cmsAnswers = new Map<string, { value: CmsRedirect | null; until: number }>();
 const CMS_ANSWER_TTL = 10 * 60 * 1000;
 
-async function cmsRedirect(path: string, host: string): Promise<CmsRedirect | null> {
+async function cmsRedirect(path: string, host: string, address: string): Promise<CmsRedirect | null> {
 	const cached = cmsAnswers.get(path);
 	if (cached && cached.until > Date.now()) return cached.value;
 	let value: CmsRedirect | null = null;
 	try {
-		const base = (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
+		const base = apiBase();
+		const headers: Record<string, string> = { accept: 'application/json' };
+		if (address) headers['x-forwarded-for'] = address;
 		// Editors may have typed the old path with or without its trailing slash.
 		const variants = [...new Set([path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`])].filter(Boolean);
 		for (const variant of variants) {
 			const response = await fetch(`${base}/redirects/resolve?path=${encodeURIComponent(variant)}`, {
-				headers: { accept: 'application/json' },
+				headers,
 				signal: AbortSignal.timeout(1500)
 			});
 			if (!response.ok) break;
@@ -69,7 +106,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
 
-	const cms = await cmsRedirect(url.pathname, url.host);
+	const cms = await cmsRedirect(url.pathname, url.host, visitorAddress(event));
 	if (cms) return new Response(null, { status: cms.status, headers: { location: cms.location } });
 
 	// Missed addresses show up in the container log, so the map can grow.

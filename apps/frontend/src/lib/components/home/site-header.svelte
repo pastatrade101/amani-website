@@ -9,6 +9,7 @@
 	import * as NavigationMenu from '$lib/components/ui/navigation-menu/index.js';
 	import * as Accordion from '$lib/components/ui/accordion/index.js';
 	import CurrencyPicker from './currency-picker.svelte';
+	import LanguagePicker from './language-picker.svelte';
 	import { STYLE_ICONS } from '$lib/components/stays/stay-icons';
 	import { GUIDE_PAGE_KEYS, GUIDE_PATH, safeUrl, circuitFor, destinationPhoto, tourDuration, tourFromPrice, tourPhotos } from '$lib/home-content';
 	import { countryGroups, homeFirst, isHomeCountry } from '$lib/countries';
@@ -252,7 +253,7 @@
 				{#if visible.includes('journal')}<NavigationMenu.Item value="journal" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/blog" onclick={closeMenu} active={isCurrent('journal')} class="main-menu-link plain-menu-link">Journal</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
-		<div class="header-actions"><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="h-11 px-5 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
+		<div class="header-actions"><LanguagePicker /><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="h-11 px-5 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
 		<div class="mobile-actions">
 		<a href={searchHref} onclick={openSearch} class="mobile-search" aria-label="Search safaris"><Search class="size-[22px]" strokeWidth={1.9} /></a>
 		<Sheet.Root bind:open>
@@ -293,7 +294,7 @@
                     {#if visible.includes('journal')}<a class="mobile-guide-link" href="/blog" onclick={closeMenu}><span class="mobile-section-label"><Newspaper class="size-[18px]" strokeWidth={1.6} />Travel journal</span><ArrowRight class="size-4" /></a>{/if}
                     <div class="mobile-company-links"><a href="/about" onclick={closeMenu}>About us</a><a href="/contact" onclick={closeMenu}>Contact us</a></div>
                 </div>
-                <div class="mobile-menu-currency"><CurrencyPicker variant="sheet" /></div>
+                <div class="mobile-menu-currency"><LanguagePicker variant="sheet" /><CurrencyPicker variant="sheet" /></div>
                 {#if !onPlanner}<div class="mobile-menu-footer"><p>A journey, designed around you.</p><Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" onclick={closeMenu} class="h-12 w-full">Plan my safari <ArrowRight class="size-4" /></Button></div>{/if}
             </Sheet.Content>
 		</Sheet.Root>
