@@ -103,7 +103,7 @@
 	.flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.flag::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(39 36 31 / 0.14); pointer-events: none; }
 
-	:global(.currency-trigger) { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 10px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; transition: background-color 0.16s ease; }
+	:global(.currency-trigger) { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; transition: background-color 0.16s ease; }
 	:global(.currency-trigger:hover), :global(.currency-trigger[data-state='open']) { background: var(--secondary); }
 	:global(.currency-trigger:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; }
 	.trigger-code { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }

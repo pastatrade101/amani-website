@@ -6,7 +6,7 @@
 	import { closeOnPageScroll } from './close-on-scroll';
 
 	/**
-	 * The language switch: its flag in the header on desktop, a plain
+	 * The language switch: flag and name in the header on desktop, a plain
 	 * select in the phone menu. English is the site itself; every other language
 	 * is the same page translated by GTranslate under /{code}/ and served through
 	 * the server, so switching is a full page load (the app has no /fr/ routes).
@@ -53,9 +53,9 @@
 	</label>
 {:else}
 	<Popover.Root bind:open>
-		<!-- The flag alone: the header row has no room for the name, which the panel, the tooltip and the phone menu show. -->
-		<Popover.Trigger class="language-trigger notranslate" translate="no" title={current.name} aria-label={`Language: ${current.english}. Change language`}>
-			{@render flag(current)}<ChevronDown class="trigger-chevron" aria-hidden="true" />
+		<!-- Flag and name; the header hides the name when its row runs out of room (site-header data-fit). -->
+		<Popover.Trigger class="language-trigger notranslate" translate="no" title={current.name} aria-label={`Language: ${current.name}`}>
+			{@render flag(current)}<span class="trigger-name" lang={current.code}>{current.name}</span><ChevronDown class="trigger-chevron" aria-hidden="true" />
 		</Popover.Trigger>
 		<Popover.Content bind:ref={panel} align="end" sideOffset={10} class="language-panel notranslate" translate="no">
 			<p class="language-title">Language</p>
@@ -85,9 +85,10 @@
 	.flag img { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.flag::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(39 36 31 / 0.14); pointer-events: none; }
 
-	:global(.language-trigger) { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 10px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; transition: background-color 0.16s ease; }
+	:global(.language-trigger) { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 40px; padding: 0 6px 0 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--navy); font: 600 var(--text-sm)/1 var(--font-sans); cursor: pointer; transition: background-color 0.16s ease; }
 	:global(.language-trigger:hover), :global(.language-trigger[data-state='open']) { background: var(--secondary); }
 	:global(.language-trigger:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; }
+	.trigger-name { flex: none; white-space: nowrap; }
 	:global(.language-trigger .trigger-chevron) { width: 14px; height: 14px; margin-left: -2px; color: var(--muted-foreground); transition: rotate 0.2s ease; }
 	:global(.language-trigger[data-state='open'] .trigger-chevron) { rotate: 180deg; }
 

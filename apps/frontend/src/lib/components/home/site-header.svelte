@@ -21,6 +21,54 @@
 	import { TOUR_SEARCH_ID } from '$lib/tour-search';
 
 	let open = $state(false);
+	let headerElement = $state<HTMLElement>();
+	let shellElement = $state<HTMLElement>();
+
+	/*
+	 * The desktop row has to fit its rail. A long language name, or menu labels
+	 * translated by GTranslate (German runs about 140px longer), can push it past
+	 * the edge, so the header steps down until it fits: first the language name
+	 * goes (the flag stays), then the compact bar and its menu take over.
+	 */
+	const FITS = ['full', 'flag', 'compact'] as const;
+	function rowWidth(shell: HTMLElement): number {
+		const widths = [...shell.children].map((child) => child.getBoundingClientRect().width).filter((width) => width > 0);
+		const gap = Number.parseFloat(getComputedStyle(shell).columnGap) || 0;
+		return widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1);
+	}
+	function fitRow(header: HTMLElement, shell: HTMLElement) {
+		for (const fit of FITS) {
+			header.dataset.fit = fit;
+			if (rowWidth(shell) <= shell.clientWidth + 0.5) return;
+		}
+	}
+	$effect(() => {
+		const header = headerElement;
+		const shell = shellElement;
+		if (!header || !shell) return;
+		let frame = 0;
+		let stopped = false;
+		const refit = () => {
+			frame = 0;
+			fitRow(header, shell);
+		};
+		const later = () => {
+			if (!frame && !stopped) frame = requestAnimationFrame(refit);
+		};
+		refit();
+		const resize = new ResizeObserver(later);
+		resize.observe(shell);
+		// Currency rates, translations and the web font all arrive after the first paint.
+		const changes = new MutationObserver(later);
+		changes.observe(shell, { childList: true, subtree: true, characterData: true });
+		void document.fonts?.ready.then(later);
+		return () => {
+			stopped = true;
+			cancelAnimationFrame(frame);
+			resize.disconnect();
+			changes.disconnect();
+		};
+	});
 	// CMS branding from the root layout; empty keeps the built-in mark.
 	let logo = $derived(safeUrl(page.data.branding?.logo_url, ''));
 	let emblem = $derived(safeUrl(page.data.branding?.favicon_url, ''));
@@ -113,8 +161,8 @@
 	}
 </script>
 
-<header class="site-header">
-	<div class="header-shell">
+<header class="site-header" bind:this={headerElement}>
+	<div class="header-shell" bind:this={shellElement}>
 		<a href="/" class="flex shrink-0 items-center gap-3 text-primary" aria-label={`${siteInfo.brand} home`}>
 			{#if logo}
 				<img src={logo} alt={siteInfo.brand} class="site-logo" width="305" height="176" />
@@ -124,7 +172,7 @@
 			{/if}
 		</a>
 		<NavigationMenu.Root value={menu} onValueChange={(value) => menu = value} viewport={false} onpointerenter={keepMenuOpen} onpointerleave={leaveNavigation} class="desktop-navigation" aria-label="Main navigation">
-			<NavigationMenu.List class="gap-1">
+			<NavigationMenu.List class="gap-0">
 				{#each navigation as item}
 					<NavigationMenu.Item value={item.id} openOnHover={false} class="mega-menu-item" onpointerenter={(event) => hoverMenu(event, item.id)}>
                         <div class="main-menu-control" class:menu-open={menu === item.id}>
@@ -253,7 +301,7 @@
 				{#if visible.includes('journal')}<NavigationMenu.Item value="journal" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/blog" onclick={closeMenu} active={isCurrent('journal')} class="main-menu-link plain-menu-link">Journal</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
-		<div class="header-actions"><LanguagePicker /><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="h-11 px-5 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
+		<div class="header-actions"><LanguagePicker /><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="ml-1 h-11 px-4 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
 		<div class="mobile-actions">
 		<a href={searchHref} onclick={openSearch} class="mobile-search" aria-label="Search safaris"><Search class="size-[22px]" strokeWidth={1.9} /></a>
 		<Sheet.Root bind:open>
@@ -314,7 +362,7 @@
 	   (tour pages); keyboard focus inside the header still brings it back. */
 	:global(html[data-header-hidden]) .site-header:not(:focus-within) { transform: translateY(-100%); box-shadow: none; }
 	@media (prefers-reduced-motion: reduce) { .site-header { transition: none; } }
-	.header-shell { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(84%, var(--page-max)); height: var(--site-header-height); margin-inline: auto; }
+	.header-shell { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(84%, var(--page-max)); height: var(--site-header-height); margin-inline: auto; }
 	@media (max-width: 767px) { .header-shell { width: 100%; padding-inline: 24px; } }
 	:global(.desktop-navigation) { position: static; display: flex; flex: none; }
 	:global(.mega-menu-item) { position: static; }
@@ -401,7 +449,7 @@
 	:global(.mega-feature:hover) .mega-feature-copy > span :global(svg) { translate: 3px 0; }
 	.mega-empty { max-width: 420px; margin: 8px 0 0; font-size: var(--text-sm); line-height: 1.7; color: var(--muted-foreground); }
 	@media (max-width: 1279px) { .mega-grid { gap: 32px; grid-template-columns: minmax(170px, 200px) minmax(0, 1fr) 220px; } .mega-grid-places, .mega-grid-places:not(:has(> .mega-col + .mega-col)) { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)) 200px; gap: 28px; } :global(.mega-row) { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; } :global(.mega-row > img), .mega-row-mark { width: 64px; height: 48px; } }
-	.header-actions { display: flex; align-items: center; gap: 6px; }
+	.header-actions { display: flex; flex: none; align-items: center; gap: 2px; }
 	.mobile-menu-currency { flex-shrink: 0; padding: 0 22px; }
 	.mobile-menu-currency:has(:global(.sheet-picker)) { padding-top: 16px; border-top: 1px solid var(--border); }
     :global(.mobile-menu-panel) { display: flex; width: min(92vw,400px); flex-direction: column; gap: 0; padding: 0; overflow: hidden; background: white; }
@@ -441,9 +489,14 @@
 	.mobile-search:hover, .mobile-search:active, :global(.mobile-navigation:hover), :global(.mobile-navigation:active) { background: var(--secondary); }
 	.mobile-search:focus-visible, :global(.mobile-navigation:focus-visible) { outline: 2px solid var(--navy); outline-offset: 0; }
 	/* The full row (six menu items, language, currency, search, Plan my safari)
-	   needs about 1190px: below 1280 the compact bar and its menu take over, and
-	   up to 1440 the row uses the page width rather than 84% of the screen. */
+	   needs about 1250px in English: below 1280 the compact bar and its menu take
+	   over, and up to 1440 the row uses the page width rather than 84% of it. */
 	@media (max-width: 1279px) { :global(.desktop-navigation), .header-actions { display: none; } .mobile-actions { display: flex; } }
+	/* The row's own fit check (fitRow) steps down from here on wider screens.
+	   Global: data-fit is set from the script, so Svelte cannot see it in the markup. */
+	:global(.site-header[data-fit='flag'] .language-trigger .trigger-name) { display: none; }
+	:global(.site-header[data-fit='compact'] .desktop-navigation), :global(.site-header[data-fit='compact'] .header-actions) { display: none; }
+	:global(.site-header[data-fit='compact'] .mobile-actions) { display: flex; }
 	@media (min-width: 1280px) and (max-width: 1439px) { .header-shell { width: min(100% - 48px, var(--page-max)); } }
 	/* Phones: a compact app bar, logo left, search and menu right. */
 	@media (max-width: 767px) { .header-shell { padding-inline: 5vw; } .site-logo { height: 44px; } }
