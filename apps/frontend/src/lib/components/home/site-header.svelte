@@ -26,11 +26,12 @@
 
 	/*
 	 * The desktop row has to fit its rail. A long language name, or menu labels
-	 * translated by GTranslate (German runs about 140px longer), can push it past
-	 * the edge, so the header steps down until it fits: first the language name
-	 * goes (the flag stays), then the compact bar and its menu take over.
+	 * translated by GTranslate (French runs about 60px longer, German 140px), can
+	 * push it past the edge, so the header steps down until it fits: the row
+	 * widens towards the screen edges, then the language name goes (the flag
+	 * stays), then the compact bar and its menu take over.
 	 */
-	const FITS = ['full', 'flag', 'compact'] as const;
+	const FITS = ['full', 'wide', 'flag', 'compact'] as const;
 	function rowWidth(shell: HTMLElement): number {
 		const widths = [...shell.children].map((child) => child.getBoundingClientRect().width).filter((width) => width > 0);
 		const gap = Number.parseFloat(getComputedStyle(shell).columnGap) || 0;
@@ -494,6 +495,7 @@
 	@media (max-width: 1279px) { :global(.desktop-navigation), .header-actions { display: none; } .mobile-actions { display: flex; } }
 	/* The row's own fit check (fitRow) steps down from here on wider screens.
 	   Global: data-fit is set from the script, so Svelte cannot see it in the markup. */
+	:global(.site-header:is([data-fit='wide'], [data-fit='flag']) .header-shell) { width: min(100% - 48px, 1360px); }
 	:global(.site-header[data-fit='flag'] .language-trigger .trigger-name) { display: none; }
 	:global(.site-header[data-fit='compact'] .desktop-navigation), :global(.site-header[data-fit='compact'] .header-actions) { display: none; }
 	:global(.site-header[data-fit='compact'] .mobile-actions) { display: flex; }

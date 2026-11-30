@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Check, ChevronDown } from '@lucide/svelte';
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import { page } from '$app/state';
-	import { LANGUAGES, languageOf, languagePath, stripLanguage, type SiteLanguage } from '$lib/languages';
+	import { DEFAULT_LANGUAGE, LANGUAGES, languageOf, languagePath, stripLanguage, type SiteLanguage } from '$lib/languages';
 	import { closeOnPageScroll } from './close-on-scroll';
 
 	/**
@@ -16,7 +17,15 @@
 
 	let open = $state(false);
 	let panel = $state<HTMLElement | null>(null);
-	let code = $derived(languageOf(page.url.pathname));
+	// A translated page is the English page as the server rendered it (GTranslate
+	// fetches /tours for /fr/tours), and while hydrating Svelte keeps an image's
+	// src as the server wrote it: the flag stayed British under "Français". So the
+	// first render matches the server and the page's own language follows on mount.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	let code = $derived(mounted ? languageOf(page.url.pathname) : DEFAULT_LANGUAGE);
 	let current = $derived(LANGUAGES.find((language) => language.code === code) ?? LANGUAGES[0]);
 	// Two columns, read down then across, so the list stays alphabetical.
 	const rows = Math.ceil(LANGUAGES.length / 2);
