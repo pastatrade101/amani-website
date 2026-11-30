@@ -35,6 +35,9 @@ const PUBLIC_PREFIXES = [
   '/api/itineraries',
   '/api/pricing-options',
   '/api/categories',
+  '/api/countries',
+  // Rates change only when the scheduler stores a snapshot, which empties this cache.
+  '/api/currencies',
   '/api/translations',
   '/api/destinations',
   '/api/lodges',

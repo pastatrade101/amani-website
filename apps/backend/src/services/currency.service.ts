@@ -2,6 +2,7 @@ import os from 'node:os';
 import BigNumber from 'bignumber.js';
 import { supabase } from '../config/supabase';
 import { env } from '../config/env';
+import { clearPublicCache } from '../middleware/public-cache.middleware';
 import {
   BASE_CURRENCY,
   CURRENCY_SETTINGS_KEY,
@@ -337,6 +338,9 @@ export const currencyService = {
         created_by: userId ?? null
       });
       if (error) throw new ExchangeRateError('database_error', 'Unable to store exchange-rate snapshot.');
+      // The scheduler writes straight to the database, not through the API, so
+      // the public cache would otherwise keep showing the old rates.
+      clearPublicCache();
 
       return { refreshed: true, latest: await this.getLatestRates() };
     } catch (error) {
