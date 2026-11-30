@@ -128,6 +128,8 @@ export type Tour = {
 	tour_destinations?: TourDestinationLink[] | null;
 	tour_categories?: { name: string; slug: string } | null;
 	pricing_summary?: TourPricingSummary | null;
+	/** What the tour includes; the list sends the titles too (the tours filter reads them). */
+	tour_inclusions?: { option_id?: string; title: string; sort_order: number }[] | null;
 };
 
 /** A lodge as it appears inside an itinerary day. */

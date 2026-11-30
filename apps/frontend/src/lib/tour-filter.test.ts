@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeChips, ageChoices, EMPTY_QUERY, facetGroups, filterTours, parseTourQuery, placeLabel, reviewsFirst, routePlaces, tourFacts, tourPriceValue, tourQueryParams, toggleOption, type TourQuery } from './tour-filter';
+import { activeChips, ageChoices, EMPTY_QUERY, facetGroups, filterTours, flightsFacet, includesFlights, parseTourQuery, placeLabel, rangeFacets, reviewsFirst, routePlaces, safariTypes, tourFacts, tourPriceValue, tourQueryParams, toggleOption, withoutChip, withRange, type TourQuery } from './tour-filter';
 import { tourFromPrice } from './home-content';
 import type { Tour } from './types/api';
 
@@ -24,9 +24,17 @@ const facts = tours.map(tourFacts);
 const slugs = (query: Partial<TourQuery>) => filterTours(facts, { ...EMPTY_QUERY, ...query }).map((item) => item.tour.slug);
 
 test('the URL round-trips, keeps old single-value links and drops anything malformed', () => {
-	const query = parseTourQuery(new URLSearchParams(`destination_id=${SERENGETI}&destination_id=${ZANZIBAR}&destination_id=all&category_id=nope&days=4-6&days=99&budget=on-request&start=arusha&start=../x&comfort=luxury&age=5&sort=price-low&search=%20big%20%20five%20`));
-	assert.deepEqual(query, { search: 'big five', places: [SERENGETI, ZANZIBAR], styles: [], days: ['4-6'], budget: ['on-request'], start: ['arusha'], comfort: ['luxury'], age: 5, sort: 'price-low' });
+	const query = parseTourQuery(new URLSearchParams(`country=Kenya&country=tanzania,uganda&country=../x&destination_id=${SERENGETI}&destination_id=${ZANZIBAR}&destination_id=all&category_id=nope&days_min=3&days_max=9&price_min=900&price_max=abc&start=arusha&start=../x&comfort=luxury&age=5&sort=price-low&search=%20big%20%20five%20`));
+	assert.deepEqual(query, { search: 'big five', countries: ['kenya', 'tanzania', 'uganda'], places: [SERENGETI, ZANZIBAR], styles: [], start: ['arusha'], comfort: ['luxury'], safariType: [], flights: false, daysMin: 3, daysMax: 9, priceMin: 900, priceMax: null, age: 5, sort: 'price-low' });
 	assert.deepEqual(parseTourQuery(tourQueryParams(query)), query);
+	// Old length and price links read as ranges; "on request" and an open top leave that end open.
+	const old = parseTourQuery(new URLSearchParams('days=4-6&days=7-10&days=99&budget=1000-2000&budget=on-request'));
+	assert.deepEqual([old.daysMin, old.daysMax, old.priceMin, old.priceMax], [4, 10, 1000, 2000]);
+	const open = parseTourQuery(new URLSearchParams('days=11-plus&budget=under-1000&budget=5000-plus'));
+	assert.deepEqual([open.daysMin, open.daysMax, open.priceMin, open.priceMax], [11, null, null, null]);
+	// Ends the wrong way round swap; zero and nonsense drop out.
+	const swapped = parseTourQuery(new URLSearchParams('days_min=9&days_max=3&price_min=0&price_max=2000'));
+	assert.deepEqual([swapped.daysMin, swapped.daysMax, swapped.priceMin, swapped.priceMax], [3, 9, null, 2000]);
 	assert.equal(tourQueryParams(EMPTY_QUERY).toString(), '');
 	assert.equal(parseTourQuery(new URLSearchParams('age=18&sort=cheapest')).age, null);
 	assert.equal(parseTourQuery(new URLSearchParams('sort=cheapest')).sort, 'recommended');
@@ -36,8 +44,12 @@ test('places must all be on the route; other facets match any chosen option', ()
 	assert.deepEqual(slugs({ places: [SERENGETI] }), ['luxury', 'migration', 'beach']);
 	assert.deepEqual(slugs({ places: [SERENGETI, ZANZIBAR] }), ['beach']);
 	assert.deepEqual(slugs({ styles: [MIGRATION, BEACH] }), ['migration', 'beach', 'short']);
-	assert.deepEqual(slugs({ days: ['1-3', '11-plus'] }), ['luxury', 'short']);
-	assert.deepEqual(slugs({ budget: ['under-1000', 'on-request'] }), ['luxury', 'short']);
+	assert.deepEqual(slugs({ daysMin: 5, daysMax: 8 }), ['migration', 'beach']);
+	assert.deepEqual(slugs({ daysMin: 8 }), ['luxury', 'beach']);
+	assert.deepEqual(slugs({ daysMax: 5 }), ['migration', 'short']);
+	// A narrowed price leaves out the safari priced on request.
+	assert.deepEqual(slugs({ priceMax: 1850 }), ['migration', 'short']);
+	assert.deepEqual(slugs({ priceMin: 1000, priceMax: 3000 }), ['migration', 'beach']);
 	assert.deepEqual(slugs({ start: ['arusha'] }), ['luxury', 'migration']);
 	assert.deepEqual(slugs({ comfort: ['midrange'] }), ['migration', 'beach', 'short']);
 	assert.deepEqual(slugs({ age: 4 }), ['luxury', 'migration', 'beach']);
@@ -70,8 +82,9 @@ test('the filter price is the price the card shows', () => {
 		assert.equal(Boolean(value), Boolean(tourFromPrice(item)), item.slug);
 	}
 	assert.equal(facts[0].price, 1850);
-	assert.equal(facts[3].budgetKey, 'on-request');
-	assert.equal(tourFacts(tour({ price_from: 1500, currency: 'EUR' }), 0).budgetKey, null);
+	assert.equal(facts[3].usdPrice, null);
+	const euro = tourFacts(tour({ price_from: 1500, currency: 'EUR' }), 0);
+	assert.deepEqual([euro.price, euro.usdPrice], [1500, null]);
 });
 
 test('start points read as places', () => {
@@ -90,7 +103,6 @@ test('options count what each would show, and options no tour has are left out',
 	assert.deepEqual(options('places'), { Serengeti: '1*', 'Ngorongoro Crater': '1', Tarangire: '1', Zanzibar: '1' });
 	// A style with no published tours is not offered; counts ignore the style already picked.
 	assert.deepEqual(options('styles'), { 'Great Migration Safaris': '1', 'Safari & Zanzibar Beach Holidays': '1*' });
-	assert.deepEqual(options('days'), { '1–3 days': '0', '4–6 days': '0', '7–10 days': '1', '11 days or more': '0' });
 	assert.deepEqual(activeChips(query, groups).map((chip) => chip.label), ['Serengeti', 'Safari & Zanzibar Beach Holidays']);
 	assert.deepEqual(toggleOption(query, 'places', SERENGETI).places, []);
 });
@@ -117,4 +129,91 @@ test('the places under the list follow the safaris on show', () => {
 test('reviews of the safaris on show come first', () => {
 	const reviews = [{ id: 'a' }, { id: 'b', is_featured: true }, { id: 'c', tour_id: 'beach' }, { id: 'd', tour_id: 'other' }];
 	assert.deepEqual(reviewsFirst(reviews, new Set(['beach'])).map((review) => review.id), ['c', 'b', 'a', 'd']);
+});
+
+test('countries come from the route; a safari with any chosen country matches', () => {
+	const kenya = (id: string, name: string, order: number) => ({ ...place(id, name, order), destinations: { id, name, slug: name.toLowerCase(), country: 'Kenya' } });
+	const MARA = '55555555-5555-4555-8555-555555555555';
+	const mixed = [
+		...tours,
+		tour({ slug: 'mara', duration_days: 4, tour_destinations: [kenya(MARA, 'Maasai Mara', 0)] }),
+		tour({ slug: 'cross', duration_days: 9, tour_destinations: [kenya(MARA, 'Maasai Mara', 0), place(SERENGETI, 'Serengeti National Park', 1)] })
+	].map(tourFacts);
+	const pick = (countries: string[]) => filterTours(mixed, { ...EMPTY_QUERY, countries }).map((item) => item.tour.slug);
+	assert.deepEqual(mixed.at(-1)!.countries.map((country) => country.name), ['Tanzania', 'Kenya']);
+	assert.deepEqual(pick(['kenya']), ['mara', 'cross']);
+	assert.deepEqual(pick(['kenya', 'tanzania']).length, 6);
+	// A tour with no places is a Tanzania safari, and a country name finds its safaris in the search.
+	assert.deepEqual(tourFacts(tour({}), 0).countries.map((country) => country.slug), ['tanzania']);
+	assert.deepEqual(filterTours(mixed, { ...EMPTY_QUERY, search: 'kenya' }).map((item) => item.tour.slug), ['mara', 'cross']);
+	const groups = facetGroups(mixed, { ...EMPTY_QUERY, countries: ['kenya'] }, { categories: [] });
+	const countries = groups.find((item) => item.id === 'countries')!.options;
+	assert.deepEqual(countries.map((option) => `${option.label} ${option.count}${option.checked ? '*' : ''}`), ['Tanzania 5', 'Kenya 2*']);
+	assert.deepEqual(activeChips({ ...EMPTY_QUERY, countries: ['kenya'] }, groups).map((chip) => chip.label), ['Kenya']);
+});
+
+test('the length and price sliders span the catalogue and count with the other filters', () => {
+	const { days, price } = rangeFacets(facts, EMPTY_QUERY);
+	assert.deepEqual([days!.min, days!.max, days!.low, days!.high, days!.bins.length], [2, 12, 2, 12, 11]);
+	assert.deepEqual(days!.bins.filter((bin) => bin.count).map((bin) => `${bin.from}:${bin.count}`), ['2:1', '5:1', '8:1', '12:1']);
+	// Prices run from the lowest to the highest in whole hundreds; one safari has no price.
+	assert.deepEqual([price!.min, price!.max, price!.missing], [900, 3000, 1]);
+	assert.equal(price!.bins.reduce((sum, bin) => sum + bin.count, 0), 3);
+	// Another filter changes the counts, not the scale.
+	const narrowed = rangeFacets(facts, { ...EMPTY_QUERY, search: 'zanzibar', daysMin: 3 });
+	assert.deepEqual([narrowed.price!.min, narrowed.price!.max, narrowed.price!.bins.reduce((sum, bin) => sum + bin.count, 0)], [900, 3000, 1]);
+	assert.deepEqual([narrowed.days!.low, narrowed.days!.high], [3, 12]);
+	// A slider at its ends leaves the query open; a chip names the span and removes it.
+	assert.deepEqual(withRange(EMPTY_QUERY, 'days', days!, [2, 12]), EMPTY_QUERY);
+	const query = withRange(withRange(EMPTY_QUERY, 'days', days!, [4, 12]), 'price', price!, [900, 2000]);
+	assert.deepEqual([query.daysMin, query.daysMax, query.priceMin, query.priceMax], [4, null, null, 2000]);
+	const chips = activeChips(query, []);
+	assert.deepEqual(chips.map((chip) => chip.label), ['4+ days', 'Up to $2,000']);
+	assert.deepEqual(withoutChip(withoutChip(query, chips[0]), chips[1]), EMPTY_QUERY);
+	assert.deepEqual(activeChips({ ...EMPTY_QUERY, daysMin: 3, daysMax: 3, priceMin: 1000, priceMax: 2500 }, []).map((chip) => chip.label), ['3 days', '$1,000–$2,500']);
+	// One length, or one priced safari, is no slider.
+	assert.equal(rangeFacets(facts.slice(0, 1), EMPTY_QUERY).days, null);
+	assert.equal(rangeFacets([facts[0], facts[3]], EMPTY_QUERY).price, null);
+});
+
+test('private or shared, and flights, come from what each safari includes', () => {
+	// The CMS's own inclusion lines.
+	assert.deepEqual(safariTypes(['Park entry and conservation fees', 'Private 4x4 safari vehicle with pop-up roof']), ['private']);
+	assert.deepEqual(safariTypes(['Shared 4x4 Land Cruiser with other travellers']), ['shared']);
+	assert.deepEqual(safariTypes(['Small-group safari vehicle']), ['shared']);
+	// "Private" on something that isn't the vehicle, or a group in a private vehicle, says nothing about sharing.
+	assert.deepEqual(safariTypes(['Private beach dinner', 'Private vehicle for your group']), ['private']);
+	assert.deepEqual(safariTypes(['Game drives with a professional guide']), []);
+	assert.equal(includesFlights(['Domestic Flight']), true);
+	assert.equal(includesFlights(['Domestic flight from Zanzibar to Arusha and Back']), true);
+	assert.equal(includesFlights(['Airport transfers on arrival and departure', 'Airport and hotel transfers in Zanzibar']), false);
+
+	const inclusions = (...titles: string[]) => titles.map((title, sort_order) => ({ title, sort_order }));
+	const list = [
+		tour({ slug: 'private-fly', tour_inclusions: inclusions('Private 4x4 safari vehicle with pop-up roof', 'Domestic Flight') }),
+		tour({ slug: 'private-road', tour_inclusions: inclusions('Private 4x4 safari vehicle with pop-up roof', 'Pick-up and drop-off in Arusha') }),
+		tour({ slug: 'unsaid', tour_inclusions: inclusions('Meals as listed in the itinerary') }),
+		tour({ slug: 'old-api' })
+	].map(tourFacts);
+	const pick = (query: Partial<TourQuery>) => filterTours(list, { ...EMPTY_QUERY, ...query }).map((item) => item.tour.slug);
+	assert.deepEqual(pick({ safariType: ['private'] }), ['private-fly', 'private-road']);
+	assert.deepEqual(pick({ flights: true }), ['private-fly']);
+	assert.deepEqual(pick({ flights: true, safariType: ['private'] }), ['private-fly']);
+
+	// Only the types a safari has are offered; the flights box counts with the other filters kept.
+	const groups = facetGroups(list, EMPTY_QUERY, { categories: [] });
+	assert.deepEqual(groups.find((item) => item.id === 'safariType')!.options.map((option) => `${option.label} ${option.count}`), ['Private safari 2']);
+	assert.deepEqual(flightsFacet(list, EMPTY_QUERY), { checked: false, count: 1 });
+	assert.deepEqual(flightsFacet(list, { ...EMPTY_QUERY, search: 'nothing like this' }), { checked: false, count: 0 });
+	// No flights anywhere, or flights on every safari, is no box.
+	assert.equal(flightsFacet(list.slice(1), EMPTY_QUERY), null);
+	assert.equal(flightsFacet(list.slice(0, 1), EMPTY_QUERY), null);
+
+	// Both round-trip through the address and come off with their chips.
+	const query: TourQuery = { ...EMPTY_QUERY, safariType: ['private'], flights: true };
+	assert.equal(tourQueryParams(query).toString(), 'safari_type=private&flights=1');
+	assert.deepEqual(parseTourQuery(new URLSearchParams('safari_type=private&safari_type=nope&flights=1')), query);
+	const chips = activeChips(query, facetGroups(list, query, { categories: [] }));
+	assert.deepEqual(chips.map((chip) => chip.label), ['Private safari', 'Flights included']);
+	assert.deepEqual(chips.reduce((next, chip) => withoutChip(next, chip), query), EMPTY_QUERY);
 });

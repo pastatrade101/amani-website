@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The tours list's filters as a query string, kept so Back restores them. */
+			tourSearch?: string;
+		}
 		// interface Platform {}
 	}
 }

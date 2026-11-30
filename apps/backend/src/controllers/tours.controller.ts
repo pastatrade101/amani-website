@@ -39,7 +39,11 @@ const listSelect = `${legacyListSelect}, ${destinationEmbed}`;
 const listPricingEmbed =
   'tour_pricing_seasons(safari_style,season_type,start_date,end_date,currency,pricing_basis,status,sort_order,group_prices:tour_group_prices(price,price_status))';
 const dayCountEmbed = 'itinerary_days(count)';
+// What a tour includes, titles only: the tours page filters on it ("Private
+// safari" from the vehicle line, "Flights included" from a flight line).
+const listInclusionsEmbed = 'tour_inclusions(title,sort_order)';
 const listSelects = [
+  `${listSelect}, ${dayCountEmbed}, ${listPricingEmbed}, ${listInclusionsEmbed}`,
   `${listSelect}, ${dayCountEmbed}, ${listPricingEmbed}`,
   `${listSelect}, ${dayCountEmbed}`,
   `${fallbackListSelect}, ${dayCountEmbed}`,
@@ -259,6 +263,7 @@ const bySortOrder = (a: Row, b: Row) => Number(a?.sort_order ?? 0) - Number(b?.s
 const finishListItem = (item: Row, withPricing: boolean, staff: boolean) => {
   normaliseTourTripPoints(item, staff);
   if (Array.isArray(item.tour_destinations)) item.tour_destinations = [...(item.tour_destinations as Row[])].sort(bySortOrder);
+  if (Array.isArray(item.tour_inclusions)) item.tour_inclusions = [...(item.tour_inclusions as Row[])].sort(bySortOrder);
   if (Array.isArray(item.itinerary_days)) {
     item.itinerary_day_count = Number((item.itinerary_days as Row[])[0]?.count ?? 0);
     delete item.itinerary_days;

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { PHOTO } from '$lib/media-photos';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import { TOUR_SEARCH_ID } from '$lib/tour-search';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { ArrowRight, Search, SlidersHorizontal, X } from '@lucide/svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -13,7 +13,7 @@
 	import Enquiry from '$lib/components/home/enquiry.svelte';
 	import TourCard from '$lib/components/tours/tour-card.svelte';
 	import TourFilterPanel from '$lib/components/tours/tour-filter-panel.svelte';
-	import TourFinder from '$lib/components/tours/tour-finder.svelte';
+	import PlanCard from '$lib/components/forms/plan-card.svelte';
 	import FaqList from '$lib/components/faq/faq-list.svelte';
 	import SavedTours from '$lib/components/tours/saved-tours.svelte';
 	import TourCompare from '$lib/components/tours/tour-compare.svelte';
@@ -24,7 +24,9 @@
 	import { planHref } from '$lib/planner/plan-href';
 	import { tourPhotos } from '$lib/home-content';
 	import { destinationFallbackPhoto } from '$lib/destination-content';
-	import { activeChips, ageChoices, clearedQuery, facetGroups, filterTours, isFiltered, reviewsFirst, routePlaces, SORTS, tourFacts, tourQueryParams, toggleOption, type FilterChip, type SortKey, type TourQuery } from '$lib/tour-filter';
+	import { countryGroups } from '$lib/countries';
+	import { destinationFlag } from '$lib/forms/regions';
+	import { activeChips, ageChoices, clearedQuery, facetGroups, filterTours, flightsFacet, isFiltered, parseTourQuery, rangeFacets, reviewsFirst, routePlaces, SORTS, tourFacts, tourQueryParams, withoutChip, type FilterChip, type SortKey, type TourQuery } from '$lib/tour-filter';
 	import type { Destination, HomepageSection } from '$lib/types/api';
 	import type { PageProps } from './$types';
 
@@ -38,11 +40,20 @@
 	// one (a menu's safari style, a destination page); picking options only
 	// rewrites the URL, so nothing is fetched again.
 	const STEP = 12;
-	let query = $derived(data.query);
-	let searchText = $derived(data.query.search);
+	// Back from a safari returns to the address this page loaded with (shallow
+	// routing), so the filters ride along in page.state and win when present.
+	// Read once per load: tracking page.state would undo typing on every rewrite.
+	let initial = $derived.by(() => {
+		const saved = untrack(() => page.state.tourSearch);
+		return typeof saved === 'string' ? parseTourQuery(new URLSearchParams(saved)) : data.query;
+	});
+	let query = $derived(initial);
+	let searchText = $derived(initial.search);
 	let facts = $derived(data.tours.map(tourFacts));
 	let results = $derived(filterTours(facts, query));
 	let groups = $derived(facetGroups(facts, query, { categories: data.categories, destinations: data.destinations }));
+	let ranges = $derived(rangeFacets(facts, query));
+	let flights = $derived(flightsFacet(facts, query));
 	let ages = $derived(ageChoices(facts, query));
 	let chips = $derived(activeChips(query, groups));
 	let filtered = $derived(isFiltered(query));
@@ -54,24 +65,13 @@
 	let sheetOpen = $state(false);
 	let resultsTop = $state<HTMLElement>();
 	const plural = (count: number) => `${count} ${count === 1 ? 'safari' : 'safaris'}`;
+	const tours = (count: number) => `${count} ${count === 1 ? 'tour' : 'tours'}`;
 	let heading = $derived(data.toursUnavailable ? 'Safari tours' : filtered ? `${results.length} of ${plural(facts.length)}` : plural(facts.length));
 	let faqStyleName = $derived(data.categories.find((item) => item.id === data.faqStyleId)?.name ?? '');
 	let showFaqs = $derived(data.faqs.length > 0 && query.styles.length === 1 && query.styles[0] === data.faqStyleId);
 
 	// Under the list, everything follows the safaris on show.
 	// Places with a photo lead; one without drops out once three others have one.
-	// Thumbnails for the filter rows: a place's own photo, and a style's first safari.
-	let filterPhotos = $derived.by(() => {
-		const photos: Record<string, string> = {};
-		for (const place of data.destinations) {
-			const photo = place.main_image_url_thumbnail || place.image_url_thumbnail || place.main_image_url || place.image_url || place.banner_image_url || destinationFallbackPhoto(place);
-			if (photo) photos[place.id] = photo;
-		}
-		for (const tour of data.tours) if (tour.category_id && !photos[tour.category_id] && photoById.get(tour.id)) photos[tour.category_id] = photoById.get(tour.id)!;
-		// A place with no photo of its own borrows one from a safari that goes there.
-		for (const item of facts) for (const id of item.placeIds) if (!photos[id] && photoById.get(item.tour.id)) photos[id] = photoById.get(item.tour.id)!;
-		return photos;
-	});
 	const hasPhoto = (place: Destination) => Boolean(place.main_image_url_thumbnail || place.image_url_thumbnail || place.main_image_url || place.image_url || place.banner_image_url || destinationFallbackPhoto(place));
 	let placeCards = $derived.by(() => {
 		const all = routePlaces(results)
@@ -102,11 +102,8 @@
 		}
 	}
 
-	// The hero card hands over its choices, then the list comes into view.
-	async function applyFinder(next: TourQuery) {
-		await update(next);
-		document.getElementById('tour-results')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-	}
+	// The hero's planner card: the same where-and-when card as the home page.
+	let planCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
 
 	// The header's search button links here (/tours#tour-search): put the cursor in the box.
 	let searchInput = $state<HTMLInputElement>();
@@ -124,9 +121,12 @@
 		update({ ...query, search: cleanSearch(searchText) });
 	}
 	function removeChip(chip: FilterChip) {
-		if (chip.facet === 'search') { searchText = ''; update({ ...query, search: '' }); }
-		else if (chip.facet === 'age') update({ ...query, age: null });
-		else update(toggleOption(query, chip.facet, chip.value));
+		if (chip.facet === 'search') searchText = '';
+		update(withoutChip(query, chip));
+	}
+	// The rail's button: the list, from its first safari.
+	function showResults() {
+		resultsTop?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 	}
 	function clearAll() {
 		clearTimeout(searchTimer);
@@ -135,13 +135,23 @@
 	}
 
 	// The URL follows the query, so a filtered list can be shared or reloaded.
+	// It waits for a pause: a held arrow key on a slider would otherwise rewrite
+	// the address many times a second, past Safari's limit.
 	$effect(() => {
 		const search = tourQueryParams(query).toString();
 		const href = `/tours${search ? `?${search}` : ''}`;
-		// The address bar, not page.url: shallow replaceState doesn't move page.url,
-		// so clearing back to plain /tours would otherwise look like no change.
-		if (typeof location === 'undefined' || href === `${location.pathname}${location.search}`) return;
-		try { replaceState(`${href}${location.hash}`, page.state); } catch { /* router not ready on the first frame */ }
+		const timer = setTimeout(() => {
+			// Only while this page is the one in the address bar, and not while a
+			// link away is loading: rewriting the address then could leave visitors
+			// on the next page with /tours in the bar, or drop the navigation.
+			if (location.pathname !== '/tours') return;
+			if (navigating.to && navigating.to.url.pathname !== '/tours') return;
+			// The address bar, not page.url: shallow replaceState doesn't move page.url,
+			// so clearing back to plain /tours would otherwise look like no change.
+			if (href === `${location.pathname}${location.search}`) return;
+			try { replaceState(`${href}${location.hash}`, { ...page.state, tourSearch: search }); } catch { /* router not ready on the first frame */ }
+		}, 150);
+		return () => clearTimeout(timer);
 	});
 
 	const description = 'Browse our published Tanzania safari itineraries by place, length, price and safari style, then make one your own with our local team.';
@@ -185,21 +195,27 @@
 			{#if enquiry}<Button variant="safari" href={planHref({ from: 'tours_hero' })} data-cta="plan_my_trip" data-cta-location="tours_hero">Plan my safari <ArrowRight class="size-4" /></Button>{/if}
 		{/snippet}
 		{#snippet aside()}
-			{#if facts.length > 1}<TourFinder {facts} {query} categories={data.categories} destinations={data.destinations} photos={filterPhotos} onapply={applyFinder} />{/if}
+			{#if enquiry}<PlanCard countries={planCountries} from="tours_hero" idPrefix="tours-plan" />{/if}
 		{/snippet}
 	</PageHero>
 
 	<section id="tour-results" class="results" aria-labelledby="tour-results-title">
-		<div class="page-container layout">
+		<div class={['page-container layout', !facts.length && 'no-rail']}>
+			{#if facts.length}
 			<aside class="rail" aria-label="Filter safaris">
 				<div class="rail-head">
-					<p class="rail-title">Filter safaris</p>
+					<p class="rail-title">Filters</p>
 					{#if filtered}<button type="button" class="text-button" onclick={clearAll}>Clear all</button>{/if}
 				</div>
-				<TourFilterPanel idPrefix="rail" {groups} {ages} {query} photos={filterPhotos} onchange={update} />
+				<TourFilterPanel idPrefix="rail" {groups} {ranges} {flights} {ages} {query} onchange={update} />
+				<div class="rail-foot">
+					<Button variant="safari" onclick={showResults} class="h-11 w-full">Show {tours(results.length)}</Button>
+				</div>
 			</aside>
+			{/if}
 
 			<div class="list" bind:this={resultsTop}>
+				{#if facts.length}
 				<div class="toolbar">
 					<form class="search" role="search" method="GET" action="/tours" onsubmit={submitSearch}>
 						<Search class="search-icon" aria-hidden="true" />
@@ -211,12 +227,13 @@
 						<SlidersHorizontal class="size-4" aria-hidden="true" />Filters{#if panelCount}<span class="badge" aria-label={`${panelCount} chosen`}>{panelCount}</span>{/if}
 					</button>
 					<div class="sort">
-						<label for="tour-sort" class="sr-only">Sort safaris</label>
+						<label for="tour-sort" class="sort-label">Sort by</label>
 						<select id="tour-sort" value={query.sort} onchange={(event) => update({ ...query, sort: event.currentTarget.value as SortKey })}>
 							{#each SORTS as item (item.key)}<option value={item.key}>{item.label}</option>{/each}
 						</select>
 					</div>
 				</div>
+				{/if}
 
 				<div class="summary">
 					<h2 id="tour-results-title" class="count">{heading}</h2>
@@ -262,16 +279,17 @@
 	</section>
 
 	<Sheet.Root bind:open={sheetOpen}>
-		<Sheet.Content side="bottom" class="max-h-[88svh] gap-0 rounded-t-[14px] p-0">
-			<Sheet.Header class="border-b border-border px-5 pt-5 pb-4">
-				<Sheet.Title class="text-lg font-semibold text-navy">Filter safaris</Sheet.Title>
-			</Sheet.Header>
-			<div class="overflow-y-auto overscroll-contain px-5 pt-2 pb-4">
-				<TourFilterPanel idPrefix="sheet" {groups} {ages} {query} photos={filterPhotos} onchange={update} />
+		<Sheet.Content side="bottom" showCloseButton={false} class="z-[61] max-h-[90svh] gap-0 rounded-t-[14px] p-0">
+			<div class="sheet-head">
+				<Sheet.Title class="flex-1 text-xl font-semibold text-navy">Filters</Sheet.Title>
+				{#if filtered}<button type="button" class="text-button" onclick={clearAll}>Clear all</button>{/if}
+				<Sheet.Close class="sheet-close" aria-label="Close filters"><X class="size-5" aria-hidden="true" /></Sheet.Close>
 			</div>
-			<div class="flex gap-3 border-t border-border px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-				<Button variant="outline" onclick={clearAll} disabled={!filtered} class="h-12 flex-1">Clear all</Button>
-				<Button variant="safari" onclick={() => (sheetOpen = false)} class="h-12 flex-[2]">Show {plural(results.length)}</Button>
+			<div class="overflow-y-auto overscroll-contain px-5 pt-1 pb-4">
+				<TourFilterPanel idPrefix="sheet" {groups} {ranges} {flights} {ages} {query} onchange={update} />
+			</div>
+			<div class="border-t border-border px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+				<Button variant="safari" onclick={() => (sheetOpen = false)} class="h-12 w-full">Show {tours(results.length)}</Button>
 			</div>
 		</Sheet.Content>
 	</Sheet.Root>
@@ -306,9 +324,12 @@
 	.filters-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 	.filters-button:focus-visible, .sort select:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 	.badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--navy); color: #fff; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+	.sort { display: flex; align-items: center; gap: 10px; }
+	.sort-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	.sort select { width: 100%; padding: 0 36px 0 14px; appearance: none; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7268' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 16px no-repeat; }
 
 	.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 22px; }
+	.summary:first-child { margin-top: 0; }
 	.count { margin: 0; color: var(--navy); font-size: var(--text-2xl); line-height: 1.2; }
 	.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 	.chips button:not(.text-button) { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 0 10px 0 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: #fff; color: var(--navy); font-size: var(--text-sm); font-weight: 500; transition: border-color 150ms ease-out; }
@@ -332,6 +353,7 @@
 		.search { grid-column: auto; }
 		.filters-button { padding: 0 16px; }
 		.sort select { width: auto; }
+		.sort-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; color: var(--navy); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 		.empty { grid-template-columns: 1fr 1fr; }
 		.empty img { height: 100%; min-height: 280px; }
 		.empty-copy { padding: 36px; }
@@ -339,11 +361,18 @@
 	@media (min-width: 1024px) {
 		.results { padding-block: 40px 72px; }
 		.layout { grid-template-columns: 264px minmax(0, 1fr); gap: 36px; align-items: start; }
+		.layout.no-rail { grid-template-columns: minmax(0, 1fr); }
 		.rail { position: sticky; top: 104px; display: block; max-height: calc(100svh - 124px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 4px; border: 1px solid oklch(0.9 0.01 80); border-radius: var(--radius-surface); background: #fff; scrollbar-width: thin; scrollbar-color: oklch(0.86 0.02 80) transparent; }
 		.rail-head { position: sticky; top: -4px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: -4px -20px 12px; padding: 4px 20px 0; border-bottom: 1px solid oklch(0.91 0.01 80); background: #fff; }
-		.rail-title { margin: 0; color: var(--navy); font-size: var(--text-lg); font-weight: 600; }
+		.rail-title { margin: 0; color: var(--navy); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+		.rail-foot { position: sticky; bottom: -4px; z-index: 2; margin: 4px -20px -4px; padding: 12px 20px 16px; border-top: 1px solid oklch(0.91 0.01 80); background: #fff; }
 		.filters-button { display: none; }
 		.toolbar { grid-template-columns: minmax(0, 1fr) auto; }
 	}
+	/* The phone sheet's head: the title, "Clear all" and the close button. */
+	.sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 12px 12px 20px; border-bottom: 1px solid var(--border); }
+	.sheet-head :global(.sheet-close) { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control); color: var(--navy); }
+	.sheet-head :global(.sheet-close:hover) { background: var(--secondary); }
+	.sheet-head :global(.sheet-close:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; }
 	@media (prefers-reduced-motion: reduce) { .chips button { transition: none; } }
 </style>
