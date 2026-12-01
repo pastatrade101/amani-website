@@ -42,8 +42,9 @@
 	<div class="stay-copy">
 		<svelte:element this={`h${headingLevel}`} class="stay-name"><a {href} class="stay-link">{stay.name}</a></svelte:element>
 		{#if kind}<p class="stay-kind">{kind}</p>{/if}
-		<!-- Phones, compact: the style rides under the name instead of on the photo. -->
-		<p class="stay-meta" aria-hidden="true"><span class="dot"></span>{styleLabel}{#if toursLabel}<span class="sep">·</span>{toursLabel}{/if}</p>
+		<!-- Phones, compact: the style rides under the name instead of on the photo.
+		     The condition sits outside the <p>: GTranslate rebuilds a line that mixes tags and text and drops Svelte's markers inside it, and the translated page then redraws in English. -->
+		{#if toursLabel}<p class="stay-meta" aria-hidden="true"><span class="dot"></span>{styleLabel}<span class="sep">·</span>{toursLabel}</p>{:else}<p class="stay-meta" aria-hidden="true"><span class="dot"></span>{styleLabel}</p>{/if}
 		{#if excerpt}<p class="stay-excerpt">{excerpt}</p>{/if}
 		<div class="stay-foot">
 		{#if showPlace || nights || toursLabel}

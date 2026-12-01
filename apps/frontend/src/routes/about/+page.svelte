@@ -50,6 +50,7 @@
 		data.counts.stays ? { href: '/stays', label: `${data.counts.stays} places to stay` } : null,
 		data.counts.places ? { href: '/destinations', label: `${data.counts.places} parks and places` } : null
 	].filter((item) => item !== null));
+	let across = $derived(data.regions.length > 1 ? ` across ${and(data.regions.map((r) => r.name))}` : '');
 
 	const title = `About us | ${siteInfo.company}`;
 	const description = 'Key2africa Tours and Safaris ltd is a locally owned safari company in Arusha, Tanzania, planning private safaris, Zanzibar stays and Kilimanjaro treks around your dates and budget.';
@@ -118,8 +119,13 @@
 				<h2 id="who-title" class="home-heading">Owned and run from Arusha</h2>
 				{#if textContent(intro?.content)}<p class="lede">{brand(textContent(intro?.content))}</p>{/if}
 				{#if textContent(trust?.content)}<p class="body">{brand(textContent(trust?.content))}</p>{/if}
-				{#if catalogue.length}
-					<p class="body catalogue">You can browse {#each catalogue as item, i (item.href)}{i === 0 ? '' : i === catalogue.length - 1 ? ' and ' : ', '}<a href={item.href}>{item.label}</a>{/each}{data.regions.length > 1 ? ` across ${and(data.regions.map((r) => r.name))}` : ''}.</p>
+				<!-- Written out per count, with no {#each} inside the sentence: GTranslate rebuilds a paragraph that mixes links and text and drops Svelte's markers inside it, and the translated page then redraws in English. -->
+				{#if catalogue.length === 3}
+					<p class="body catalogue">You can browse <a href={catalogue[0].href}>{catalogue[0].label}</a>, <a href={catalogue[1].href}>{catalogue[1].label}</a> and <a href={catalogue[2].href}>{catalogue[2].label}</a>{across}.</p>
+				{:else if catalogue.length === 2}
+					<p class="body catalogue">You can browse <a href={catalogue[0].href}>{catalogue[0].label}</a> and <a href={catalogue[1].href}>{catalogue[1].label}</a>{across}.</p>
+				{:else if catalogue.length === 1}
+					<p class="body catalogue">You can browse <a href={catalogue[0].href}>{catalogue[0].label}</a>{across}.</p>
 				{/if}
 				{#if points.length}
 					<ul class="points">

@@ -99,7 +99,8 @@
 							{#if start || end}<p><strong>{start && end ? (start === end ? `Starts and ends in ${start}.` : `Starts in ${start}, ends in ${end}.`) : start ? `Starts in ${start}.` : `Ends in ${end}.`}</strong></p>{/if}
 							{#each transfers as text}<p>{text}</p>{/each}
 						{:else if article.id === 'guide-stays'}
-							{#each stays as row (row.id)}<p>{#if stays.length > 1 || styles.length > 1}<strong>{styleName(row.id)}:</strong> {/if}{row.lodges.join(', ')}.</p>{/each}
+							<!-- The condition sits outside the <p>: GTranslate rebuilds a paragraph that mixes bold and plain text and drops Svelte's markers inside it, and the translated page then redraws in English. -->
+							{#each stays as row (row.id)}{#if stays.length > 1 || styles.length > 1}<p><strong>{styleName(row.id)}:</strong> {row.lodges.join(', ')}.</p>{:else}<p>{row.lodges.join(', ')}.</p>{/if}{/each}
 							<p>Properties are subject to availability; a similar property may be offered and is confirmed in your quotation.</p>
 						{:else if article.id === 'guide-seasons'}
 							{#each seasons as season (season.name)}<p><strong>{season.name}</strong>{season.dates ? ` (${season.dates})` : ''}{season.from ? `: from ${season.from}.` : '.'}</p>{/each}
