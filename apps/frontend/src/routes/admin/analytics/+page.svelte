@@ -210,7 +210,13 @@
 
   // ── UX friction cards (Clarity) — real or honestly empty; source-labeled.
   // The business + GA4 KPIs now live in the deterministic Executive summary.
-  $: ga4Cfg = ga4?.configured === true;
+  // Connected means Google answered: a key that GA4 refuses is not "live".
+  $: ga4Cfg = ga4?.configured === true && !ga4?.error;
+  $: ga4Note = ga4Cfg
+    ? 'Traffic API · live'
+    : ga4?.configured
+      ? /permission/i.test(ga4?.error ?? '') ? 'Key set · waiting for Viewer access in GA4' : 'Key set · GA4 not answering'
+      : 'Add GA4 credentials';
   const gtmId = tagConfig().gtm;
   $: cCfg = clarity?.configured === true; // Data Export API token present (real numbers)
   $: cT = clarity?.totals ?? null;
@@ -236,7 +242,7 @@
     { key: 'makutano', label: 'Makutano AI', connected: true, note: 'First-party events · live' },
     // The container the public site loads (web container's PUBLIC_GTM_ID); it carries the GA4 and Ads tags.
     { key: 'gtm', label: 'Google Tag Manager', connected: Boolean(gtmId), note: gtmId ? `${gtmId} · tags live on the site` : 'Add PUBLIC_GTM_ID' },
-    { key: 'ga4', label: 'Google Analytics 4', connected: ga4Cfg, note: ga4Cfg ? 'Traffic API · live' : 'Add GA4 credentials' },
+    { key: 'ga4', label: 'Google Analytics 4', connected: ga4Cfg, note: ga4Note },
     { key: 'clarity', label: 'Microsoft Clarity', connected: clarityConnected, note: cCfg ? 'Recordings + data export · live' : clarityConnected ? 'Recordings live · export off' : 'Not connected' }
   ];
   $: connectedCount = hubSources.filter((s) => s.connected).length;
@@ -787,7 +793,7 @@
             <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Website traffic · GA4</p>
             <h3 class="mt-1 text-xl font-bold text-ink">Visitors, sources &amp; quality</h3>
           </div>
-          {#if ga4.configured}
+          {#if ga4.configured && !ga4.error}
             <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600">
               <span class="h-2 w-2 rounded-full bg-emerald-500"></span>{ga4.activeUsers} active now
             </span>
