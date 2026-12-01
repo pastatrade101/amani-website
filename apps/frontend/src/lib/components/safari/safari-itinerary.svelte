@@ -77,6 +77,24 @@
 	function openOnFocus(day: ItineraryDay) {
 		if (!opened[day.id]) flushSync(() => (opened[day.id] = true));
 	}
+	// Days are drawn as they near the screen (content-visibility in the styles),
+	// sized by an estimate until then. A jump to a part of the page (the section
+	// bar, any #link, an address with #) smooth-scrolls to where that part is
+	// before the days it passes are drawn, and would land off target; so the
+	// first such jump draws every day just before the browser scrolls.
+	let drawn = $state(false);
+	$effect(() => {
+		if (window.location.hash) {
+			drawn = true;
+			return;
+		}
+		const onClick = (event: MouseEvent) => {
+			if (drawn || !(event.target instanceof Element) || !event.target.closest('a[href^="#"]')) return;
+			flushSync(() => (drawn = true));
+		};
+		document.addEventListener('click', onClick, true);
+		return () => document.removeEventListener('click', onClick, true);
+	});
 </script>
 
 <section id="itinerary" class="sp-section sp-cream itinerary" aria-labelledby="itinerary-title">
@@ -84,7 +102,7 @@
 		<h2 id="itinerary-title" class="sp-h2">Your {numberWord(total)}-day itinerary</h2>
 		{#if route.length > 1}<p class="sp-sub">{route.join(' → ')}</p>{/if}
 	</div>
-	<div class="timeline">
+	<div class="timeline" class:drawn>
 		{#each days as day, i (day.id)}
 			{@const stays = staysOf(day)}
 			{@const mode = travelModeLabel(day)}
@@ -176,10 +194,17 @@
 <style>
 	.itinerary-heading { margin-bottom: 44px; }
 	.timeline { margin-left: 8px; padding-left: 36px; border-left: 1px solid #ddd6c6; }
-	article { position: relative; padding-bottom: 48px; }
+	/* Each day is drawn only when it nears the screen (content-visibility), so a
+	   long itinerary costs nothing until the visitor reaches it; the words stay
+	   in the page for search engines, find-in-page and screen readers. The box
+	   reaches out past the day number and a little beyond the text (negative
+	   margin, equal padding) because the containment clips at its edge; the
+	   size is a day's usual height until the browser has drawn it once. */
+	article { position: relative; margin: -8px -8px 0 -56px; padding: 8px 8px 48px 56px; content-visibility: auto; contain-intrinsic-size: auto 670px; }
 	article:last-child { padding-bottom: 0; }
+	.drawn article { content-visibility: visible; }
 	/* The day's number sits on the line, level with its title: no label over the heading. */
-	.day-no { position: absolute; top: 1px; left: -51px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sp-sun); box-shadow: 0 0 0 4px var(--sp-cream); font-size: var(--text-sm); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sp-ink); }
+	.day-no { position: absolute; top: 9px; left: 5px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sp-sun); box-shadow: 0 0 0 4px var(--sp-cream); font-size: var(--text-sm); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--sp-ink); }
 	h3 { max-width: 860px; margin: 0 0 14px; font-size: var(--text-h4); font-weight: 650; line-height: 1.3; letter-spacing: -0.015em; color: var(--sp-ink); text-wrap: balance; }
 	/* The day reads in one column of about 70 characters (this face's ch runs wide, so rem). */
 	.summary { max-width: 40rem; margin: 0 0 12px; font-size: var(--text-base); font-weight: 500; line-height: 1.7; color: var(--sp-ink); text-wrap: pretty; }
@@ -274,7 +299,7 @@
 	.stay-note { max-width: 40rem; margin: 32px 0 0; padding-left: 44px; font-size: var(--text-sm); line-height: 1.7; color: var(--sp-muted); }
 	@media (prefers-reduced-motion: reduce) { .mosaic img, .stay-btn, .read-day::after, .day-meta a { transition: none; } .stay-btn:active { scale: none; } }
 	@media (max-width: 767px) {
-		.timeline { margin-left: 13px; padding-left: 26px; } article { padding-bottom: 40px; } .day-no { top: 0; left: -40px; width: 26px; height: 26px; font-size: var(--text-xs); } .summary { font-size: var(--text-base); } .stay-note { padding-left: 0; }
+		.timeline { margin-left: 13px; padding-left: 26px; } article { margin-left: -44px; padding-left: 44px; padding-bottom: 40px; contain-intrinsic-size: auto 1120px; } .day-no { top: 8px; left: 4px; width: 26px; height: 26px; font-size: var(--text-xs); } .summary { font-size: var(--text-base); } .stay-note { padding-left: 0; }
 		/* A long day shows its first lines, fading out, until it is opened. */
 		.description.long:not(.open) { max-height: 9.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 		.description.long { margin-bottom: 4px; }
