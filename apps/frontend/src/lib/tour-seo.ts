@@ -1,10 +1,13 @@
 import { safeUrl, textContent } from './home-content.js';
-import { organizationRef } from './seo.js';
+import { richTextWords } from './visible-text.js';
+import { absoluteUrl, clampDescription, faqPageSchema, organizationRef, type FaqEntry } from './seo.js';
 import { siteInfo } from './site-info.js';
-import { lowestPrice, sortedDays } from './tour-itinerary.js';
-import type { TourDetail } from './types/api.js';
+import { sortedDays } from './tour-itinerary.js';
+import type { ItineraryDay, TourDetail } from './types/api.js';
 
 const DESCRIPTION_MAX = 160;
+/** The trip's JSON-LD description is overview text; a long full description is cut here. */
+const TRIP_DESCRIPTION_MAX = 300;
 
 // textContent turns tags into spaces; pull punctuation back onto its word ("crater ." → "crater.").
 const plain = (value?: string | null) => textContent(value).replace(/\s+([.,;:!?])/g, '$1');
@@ -20,43 +23,118 @@ export function clip(text: string, max = DESCRIPTION_MAX): string {
 /** An absolute URL for og:image and JSON-LD; bundled images resolve against the site. */
 const absolute = (value: string, origin: string) => (value.startsWith('/') ? new URL(value, origin).href : value);
 
+/** The "from" price the page shows in its hero and pricing section (amount and currency as stored). */
+export type ShownPrice = { amount: number; currency: string };
+
 /**
- * Title, description, canonical URL, share image and TouristTrip JSON-LD for a
- * tour page. `fallbackImage` is the bundled photo the hero uses when the tour
- * has none of its own. The JSON-LD string is safe inside a <script> tag.
+ * An Offer for the page's "From USD 1,750 · per person": the amount rounded as
+ * the page rounds it, in the currency the page names (the server renders the
+ * stored currency, never a converted one), pointing at the prices section.
+ * minPrice says it is a "from" price. Null when the page shows "On request".
  */
-export function tourSeo(tour: TourDetail, origin: string, fallbackImage: string) {
+export function fromPriceOffer(from: ShownPrice | null | undefined, pricesUrl: string) {
+	const amount = Math.round(Number(from?.amount));
+	const currency = (from?.currency ?? '').trim().toUpperCase();
+	if (!(amount > 0) || !/^[A-Z]{3}$/.test(currency)) return null;
+	return {
+		'@type': 'Offer',
+		price: amount,
+		priceCurrency: currency,
+		url: pricesUrl,
+		priceSpecification: { '@type': 'UnitPriceSpecification', price: amount, minPrice: amount, priceCurrency: currency, unitText: 'person' }
+	};
+}
+
+/**
+ * The overview text the page opens with (safari-overview.svelte): the short
+ * description, unless the full one already starts with it, else the full one.
+ */
+export function overviewText(tour: Pick<TourDetail, 'short_description' | 'full_description'>): string {
+	const lead = textContent(tour.short_description);
+	// The lead is printed as plain text; the full story through RichText.
+	const full = richTextWords(tour.full_description);
+	return lead && !textContent(tour.full_description).startsWith(lead.slice(0, 80)) ? lead : full;
+}
+
+/**
+ * The day-by-day list as the itinerary section prints it: "Day N: title", the
+ * one-line summary and the day's place. Places are not linked from the page,
+ * so they carry a name only.
+ */
+export function itinerarySchema(days: ItineraryDay[]) {
+	if (!days.length) return null;
+	return {
+		'@type': 'ItemList',
+		numberOfItems: days.length,
+		itemListElement: days.map((day, index) => {
+			const title = (day.title ?? '').trim();
+			const summary = textContent(day.summary);
+			const place = day.destination?.name?.trim() ?? '';
+			return {
+				'@type': 'ListItem',
+				position: index + 1,
+				name: title ? `Day ${day.day_number}: ${title}` : `Day ${day.day_number}`,
+				...(summary ? { description: summary } : {}),
+				...(place ? { item: { '@type': 'TouristDestination', name: place } } : {})
+			};
+		})
+	};
+}
+
+/** A CMS timestamp as ISO 8601, or '' when it is missing or unreadable. */
+export function isoTimestamp(value?: string | null): string {
+	const date = value ? new Date(value) : null;
+	return date && !Number.isNaN(date.getTime()) ? date.toISOString() : '';
+}
+
+/** What the page renders that the structured data repeats: its "from" price and its questions. */
+export type TourPageFacts = { from?: ShownPrice | null; faqs?: FaqEntry[] };
+
+/**
+ * Title, description, canonical URL and share image for a tour page, plus its
+ * JSON-LD: the TouristTrip (`{canonical}#trip`), the WebPage about it, and a
+ * FAQPage when the page shows answered questions. `fallbackImage` is the
+ * bundled photo the hero uses when the tour has none; it serves the share card
+ * only, never the trip. JSON-LD repeats only what the page shows; never a
+ * rating or review.
+ */
+export function tourSeo(tour: TourDetail & { updated_at?: string | null }, origin: string, fallbackImage: string, shown: TourPageFacts = {}) {
 	const name = (tour.meta_title || tour.seo_title || tour.title).trim();
 	const title = `${name} | Key2africa`;
 	const description = clip(plain(tour.meta_description) || plain(tour.short_description) || plain(tour.full_description) || siteInfo.description);
-	const canonical = new URL(`/tours/${encodeURIComponent(tour.slug)}`, origin).href;
+	// String join, not new URL(): on a translated page the base is www…/fr.
+	const canonical = absoluteUrl(origin, `/tours/${encodeURIComponent(tour.slug)}`);
 	const image = absolute(safeUrl(tour.og_image_url || tour.banner_image_url || tour.main_image_url, fallbackImage), origin);
-	const days = sortedDays(tour.itinerary_days);
-	const from = lowestPrice(tour);
-	const schema = {
+
+	const tripId = `${canonical}#trip`;
+	const about = clampDescription(overviewText(tour), TRIP_DESCRIPTION_MAX);
+	// The hero's own photo; the bundled stand-in is not a photo of this tour.
+	const photo = safeUrl(tour.banner_image_url || tour.main_image_url, '');
+	const offer = fromPriceOffer(shown.from, `${canonical}#prices`);
+	const itinerary = itinerarySchema(sortedDays(tour.itinerary_days));
+	const trip = {
 		'@context': 'https://schema.org',
 		'@type': 'TouristTrip',
-		name: tour.title,
-		description,
+		'@id': tripId,
+		name: tour.title.trim(),
+		...(about ? { description: about } : {}),
 		url: canonical,
-		image,
+		...(photo && !photo.startsWith('#') ? { image: absoluteUrl(origin, photo) } : {}),
 		provider: organizationRef(origin),
-		...(from ? { offers: { '@type': 'AggregateOffer', lowPrice: from.amount, priceCurrency: from.currency, url: `${canonical}#prices` } } : {}),
-		...(days.length
-			? {
-					itinerary: {
-						'@type': 'ItemList',
-						numberOfItems: days.length,
-						itemListElement: days.map((day, index) => ({
-							'@type': 'ListItem',
-							position: index + 1,
-							name: `Day ${day.day_number}: ${day.title}`,
-							...(plain(day.summary) ? { description: plain(day.summary) } : {}),
-							...(day.destination?.name ? { item: { '@type': 'TouristDestination', name: day.destination.name } } : {})
-						}))
-					}
-				}
-			: {})
+		...(offer ? { offers: offer } : {}),
+		...(itinerary ? { itinerary } : {})
 	};
-	return { title, description, canonical, image, jsonLd: JSON.stringify(schema).replace(/</g, '\\u003c') };
+	const modified = isoTimestamp(tour.updated_at);
+	const webPage = {
+		'@context': 'https://schema.org',
+		'@type': 'WebPage',
+		'@id': `${canonical}#page`,
+		url: canonical,
+		name: tour.title.trim(),
+		...(modified ? { dateModified: modified } : {}),
+		about: { '@id': tripId },
+		publisher: organizationRef(origin)
+	};
+	const faq = faqPageSchema(canonical, shown.faqs ?? []);
+	return { title, description, canonical, image, jsonLd: faq ? [trip, webPage, faq] : [trip, webPage] };
 }

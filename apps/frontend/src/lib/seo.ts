@@ -1,3 +1,5 @@
+import { textContent } from './home-content.js';
+import { richTextWords } from './visible-text.js';
 import { siteInfo } from './site-info.js';
 
 /**
@@ -145,7 +147,8 @@ export function organizationSchema(origin: string, input: OrganizationInput = {}
 		legalName: siteInfo.company,
 		alternateName: siteInfo.brand,
 		url,
-		description: input.description || siteInfo.description,
+		// Only text a page shows: the layout passes the footer's line.
+		...(input.description ? { description: input.description } : {}),
 		...(input.logo ? { logo: absoluteUrl(origin, input.logo), image: absoluteUrl(origin, input.logo) } : {}),
 		...(input.email ? { email: input.email } : {}),
 		...(input.phone ? { telephone: input.phone } : {}),
@@ -157,3 +160,20 @@ export function organizationSchema(origin: string, input: OrganizationInput = {}
 
 /** The id other nodes use to point to the company. */
 export const organizationRef = (origin: string) => ({ '@id': `${absoluteUrl(origin, '/')}#organization` });
+
+export type FaqEntry = { question?: string | null; answer?: string | null };
+
+/**
+ * FAQPage JSON-LD (`{pageUrl}#faq`) for the questions a page shows. Pass only
+ * the questions that are visible on the page, in the page's order. Answers may
+ * be CMS HTML; they are read as the page shows them (entities decoded). Questions without an answer are
+ * left out, and with none left the result is null (print nothing).
+ */
+export function faqPageSchema(pageUrl: string, faqs: FaqEntry[]) {
+	const mainEntity = faqs
+		.map((faq) => ({ question: textContent(faq.question), answer: richTextWords(faq.answer) }))
+		.filter((faq) => faq.question && faq.answer)
+		.map((faq) => ({ '@type': 'Question', name: faq.question, acceptedAnswer: { '@type': 'Answer', text: faq.answer } }));
+	if (!mainEntity.length) return null;
+	return { '@context': 'https://schema.org', '@type': 'FAQPage', '@id': `${pageUrl.replace(/#.*$/, '')}#faq`, url: pageUrl.replace(/#.*$/, ''), mainEntity };
+}

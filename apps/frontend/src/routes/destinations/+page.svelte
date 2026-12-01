@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Seo from '$lib/components/seo.svelte';
+	import { destinationListOrder, itemListNode } from '$lib/site-pages-seo';
 	import { PHOTO } from '$lib/media-photos';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
@@ -61,7 +62,10 @@
 
 	let canonical = $derived(`${data.siteOrigin}/destinations`);
 	let filtered = $derived(Boolean(data.query.search || data.query.region || data.query.country || data.query.sort !== 'recommended'));
-	let structured = $derived({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: canonical, mainEntity: { '@type': 'ItemList', itemListElement: data.places.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: data.siteOrigin + destinationHref(d) })) } });
+	// The places in the order the explorer draws them (region by region); a
+	// narrowed or re-sorted, noindex view lists nothing.
+	let list = $derived(query.search || query.region || query.country || query.sort !== 'recommended' ? null : itemListNode(data.siteOrigin, destinationListOrder(data.places, data.regions, query).map((d) => ({ name: d.name, path: destinationHref(d) }))));
+	let structured = $derived({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, url: canonical, ...(list ? { mainEntity: list } : {}) });
 </script>
 
 <Seo

@@ -8,6 +8,7 @@
 	import JournalPostCard from '$lib/components/journal/journal-post-card.svelte';
 	import { articleLayout, categoryHref, journalDate, postHref, readingMinutes, summaryOf, type JournalPost } from '$lib/journal';
 	import { planHref } from '$lib/planner/plan-href';
+	import { blogPostingSchema } from '$lib/site-pages-seo';
 	import type { JournalCopy } from '$lib/journal-copy';
 
 	/**
@@ -22,36 +23,6 @@
 	let pageTitle = $derived((post.meta_title || post.title).trim());
 	let description = $derived(summaryOf({ excerpt: post.meta_description || post.excerpt, content: post.content }, 160));
 	let shareImage = $derived(post.og_image_url || post.featured_image_url ? cdnUrl(post.og_image_url || post.featured_image_url) : '');
-	let structured = $derived.by(() => {
-		const crumbs = [
-			{ name: 'Home', item: `${origin}/` },
-			{ name: copy.title, item: `${origin}/blog` },
-			...(post.blog_categories ? [{ name: post.blog_categories.name, item: `${origin}${categoryHref(post.blog_categories)}` }] : []),
-			{ name: post.title, item: canonical }
-		];
-		return JSON.stringify({
-			'@context': 'https://schema.org',
-			'@graph': [
-				{
-					'@type': 'BlogPosting',
-					'@id': `${canonical}#article`,
-					headline: post.title,
-					description,
-					url: canonical,
-					mainEntityOfPage: canonical,
-					...(shareImage ? { image: shareImage } : {}),
-					...(post.published_at ? { datePublished: post.published_at } : {}),
-					...(post.updated_at || post.published_at ? { dateModified: post.updated_at || post.published_at } : {}),
-					...(post.blog_categories ? { articleSection: post.blog_categories.name } : {}),
-					wordCount: (post.content ?? '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length,
-					author: post.author_name ? { '@type': 'Person', name: post.author_name } : { '@id': `${origin}/#organization` },
-					publisher: { '@id': `${origin}/#organization` },
-					isPartOf: { '@type': 'Blog', name: copy.title, url: `${origin}/blog` }
-				},
-				{ '@type': 'BreadcrumbList', itemListElement: crumbs.map((crumb, i) => ({ '@type': 'ListItem', position: i + 1, ...crumb })) }
-			]
-		}).replace(/</g, '\\u003c');
-	});
 
 	let layout = $derived(articleLayout(post.content));
 	let hasToc = $derived(layout.sections.length > 1);
@@ -65,6 +36,32 @@
 		if (!excerpt) return '';
 		const opening = words(layout.lead || layout.sections[0]?.html || '');
 		return opening.startsWith(words(excerpt).replace(/\s*…$/, '').slice(0, 60)) ? '' : excerpt;
+	});
+
+	// Structured data from what the article shows: the summary under the title
+	// (else its opening words, not the unseen SEO description), the photo on the
+	// page, the reading time and topic. It prints no byline, so the company is the author.
+	let opening = $derived([layout.lead, ...layout.sections.map((section) => section.html)].map((html) => toMetaText(html, 400)).find(Boolean) ?? '');
+	let structured = $derived.by(() => {
+		const crumbs = [
+			{ name: 'Home', item: `${origin}/` },
+			{ name: copy.title, item: `${origin}/blog` },
+			...(topic ? [{ name: topic.name, item: `${origin}${categoryHref(topic)}` }] : []),
+			{ name: post.title, item: canonical }
+		];
+		const article = blogPostingSchema({
+			origin,
+			url: canonical,
+			title: post.title,
+			description: summary || opening,
+			image: post.featured_image_url ? cdnUrl(post.featured_image_url) : '',
+			publishedAt: post.published_at,
+			modifiedAt: post.updated_at,
+			section: topic?.name,
+			minutes,
+			blog: { name: copy.title, url: `${origin}/blog` }
+		});
+		return { '@context': 'https://schema.org', '@graph': [article, { '@type': 'BreadcrumbList', itemListElement: crumbs.map((crumb, i) => ({ '@type': 'ListItem', position: i + 1, ...crumb })) }] };
 	});
 
 	// "On this page": the section being read.

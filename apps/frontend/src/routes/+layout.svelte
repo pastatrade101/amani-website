@@ -26,6 +26,7 @@
 	import { keepLinksInLanguage, savedLanguage } from '$lib/language-preference';
 	import { keepTranslatedTitle } from '$lib/translated-title';
 	import { jsonLdText, organizationSchema } from '$lib/seo';
+	import { siteInfo } from '$lib/site-info';
 	import { holdTranslation } from '$lib/keep-translation';
 
 	let { children, data } = $props();
@@ -73,7 +74,8 @@
 						phone: data.publisher?.phone,
 						locality: data.publisher?.city,
 						sameAs: data.publisher?.sameAs,
-						areaServed: data.areaServed
+						areaServed: data.areaServed,
+						description: siteInfo.about
 					})
 				)
 			: ''

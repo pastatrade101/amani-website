@@ -1,6 +1,8 @@
 export const siteInfo = {
 	brand: 'Key2africa Safaris',
 	company: 'Key2africa Tours and Safaris ltd',
+	/** The footer's line about the company, on every public page; also the Organization's description. */
+	about: 'Thoughtfully planned journeys through Tanzania, from the wild heart of the savannah to the shores of the Indian Ocean.',
 	description: 'Explore Tanzania with Key2africa Tours and Safaris ltd. Discover private safaris, the Serengeti, Ngorongoro and Zanzibar journeys planned around you.'
 } as const;
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { absoluteUrl, breadcrumbSchema, clampDescription, fitTitle, jsonLdText, organizationSchema, shareImageUrl, shareTitle, withoutBrand } from './seo.ts';
+import { absoluteUrl, breadcrumbSchema, clampDescription, faqPageSchema, fitTitle, jsonLdText, organizationSchema, shareImageUrl, shareTitle, withoutBrand } from './seo.ts';
 
 test('fitTitle keeps the company name when it fits, then the short brand, then the name alone', () => {
 	assert.equal(fitTitle('About us'), 'About us | Key2africa Tours and Safaris ltd');
@@ -64,13 +64,30 @@ test('breadcrumbs start at Home with absolute URLs', () => {
 	);
 });
 
+test('FAQPage keeps answered questions as plain text, or is null', () => {
+	const faq = faqPageSchema('https://www.key2africasafaris.com/tours/x#prices', [
+		{ question: 'Is it safe?', answer: '<p>Yes, with <strong>local</strong> guides.</p>' },
+		{ question: 'No answer?', answer: '' },
+		{ question: ' ', answer: 'Orphan answer' }
+	]);
+	assert.equal(faq?.['@id'], 'https://www.key2africasafaris.com/tours/x#faq');
+	assert.deepEqual(faq?.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), [['Is it safe?', 'Yes, with local guides.']]);
+	assert.equal(faqPageSchema('https://www.key2africasafaris.com/', [{ question: 'Q', answer: null }]), null);
+});
+
 test('the organization carries only published details', () => {
 	const bare = organizationSchema('https://www.key2africasafaris.com');
 	assert.equal(bare['@id'], 'https://www.key2africasafaris.com/#organization');
-	assert.equal('email' in bare || 'sameAs' in bare || 'aggregateRating' in bare || 'areaServed' in bare, false);
+	assert.equal('email' in bare || 'sameAs' in bare || 'aggregateRating' in bare || 'areaServed' in bare || 'description' in bare, false);
+	assert.equal(organizationSchema('https://www.key2africasafaris.com', { description: 'Shown in the footer.' }).description, 'Shown in the footer.');
 	const served = organizationSchema('https://www.key2africasafaris.com', { areaServed: ['Tanzania', 'Kenya', 'Tanzania', ' '] });
 	assert.deepEqual(served.areaServed?.map((c) => c.name), ['Tanzania', 'Kenya']);
 	const full = organizationSchema('https://www.key2africasafaris.com', { email: 'a@b.co', sameAs: ['https://instagram.com/x', 'http://insecure', 'https://instagram.com/x'], locality: 'Arusha' });
 	assert.deepEqual(full.sameAs, ['https://instagram.com/x']);
 	assert.equal(full.address?.addressLocality, 'Arusha');
+});
+
+test('rich-text answers read as the page shows them: entities decoded', () => {
+	const faq = faqPageSchema('https://www.key2africasafaris.com/x', [{ question: 'Cold?', answer: '<p>Nights drop to &lt;10°C &amp; it&rsquo;s windy &gt; 20 km/h &#8211; pack layers.</p>' }]);
+	assert.equal(faq?.mainEntity[0].acceptedAnswer.text, 'Nights drop to <10°C & it’s windy > 20 km/h – pack layers.');
 });

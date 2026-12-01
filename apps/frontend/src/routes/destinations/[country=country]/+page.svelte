@@ -15,7 +15,8 @@
 	import StayCard from '$lib/components/stays/stay-card.svelte';
 	import DestinationImage from '$lib/components/destinations/destination-image.svelte';
 	import DestinationExplorer from '$lib/components/destinations/destination-explorer.svelte';
-	import { destinationHref } from '$lib/destination-content';
+	import { countryPageSchema, countrySchema } from '$lib/destination-seo';
+	import { destinationListOrder } from '$lib/site-pages-seo';
 	import { queryString, readQuery, type ExplorerQuery, type RegionKey } from '$lib/destination-explorer';
 	import { safeUrl, tourPhotos } from '$lib/home-content';
 	import { planHref } from '$lib/planner/plan-href';
@@ -70,7 +71,9 @@
 	let description = $derived(country.metaDescription || country.intro);
 	let ogImage = $derived(safeUrl(country.ogImage || country.hero, ''));
 	let filtered = $derived(Boolean(data.query.search || data.query.region || data.query.country || data.query.sort !== 'recommended'));
-	let structured = $derived({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: country.name, url: canonical, about: { '@type': 'Country', name: country.name }, mainEntity: { '@type': 'ItemList', itemListElement: data.places.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: data.siteOrigin + destinationHref(d) })) } });
+	// The country itself, and the page as a list of its places in the order the explorer shows them.
+	let countryNode = $derived(countrySchema(data.siteOrigin, country));
+	let structured = $derived(countryPageSchema(data.siteOrigin, canonical, country, destinationListOrder(data.places, data.regions, data.query)));
 </script>
 
 <Seo
@@ -81,7 +84,7 @@
 	imageAlt={country.heroAlt || country.name}
 	noindex={filtered}
 	breadcrumbs={[{ name: 'Destinations', path: '/destinations' }, { name: country.name, path: base }]}
-	jsonLd={[structured]}
+	jsonLd={[countryNode, structured]}
 />
 
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>

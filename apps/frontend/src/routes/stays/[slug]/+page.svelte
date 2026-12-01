@@ -114,7 +114,8 @@
 	image={seo.image}
 	imageAlt={stay.name}
 	noindex={seo.noindex}
-	jsonLd={[seo.jsonLd]}
+	breadcrumbs={seo.breadcrumbs}
+	jsonLd={seo.jsonLd}
 />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>

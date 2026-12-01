@@ -16,6 +16,7 @@
 	import Experiences from '$lib/components/home/experiences.svelte';
 	import TourCard from '$lib/components/tours/tour-card.svelte';
 	import Seo from '$lib/components/seo.svelte';
+	import { faqPageSchema } from '$lib/seo';
 	import { siteInfo, websiteSchema } from '$lib/site-info';
 	import { homeSections, linkedSections, textContent, tourPhotos } from '$lib/home-content';
 	import { countryGroups } from '$lib/countries';
@@ -37,6 +38,10 @@
 	let heroCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
 	// The menus' interest links open the hero form; it has no interest field to fill.
 	const chooseInterest = (_name: string) => {};
+	// The questions the FAQ section shows, when it is drawn. The safari guide and
+	// the tours page repeat this list; Google asks for one marked-up copy of a
+	// repeated FAQ, and this is the page the FAQ library places it on.
+	let faqSchema = $derived(blocks.some((section) => section.section_key === 'faq') && data.faqs?.length ? faqPageSchema(`${data.siteOrigin}/`, data.faqs) : null);
 	function pageHref(page: number) {
 		const params = new URLSearchParams({ ...data.filters, page: String(page) });
 		for (const [key, value] of [...params]) if (!value) params.delete(key);
@@ -50,7 +55,7 @@
 	canonical="/"
 	image="/images/tanzania-safari-hero.jpg"
 	imageAlt="A safari vehicle on the plains of Tanzania"
-	jsonLd={[websiteSchema(data.siteOrigin)]}
+	jsonLd={[websiteSchema(data.siteOrigin), faqSchema]}
 />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <div id="top"></div>

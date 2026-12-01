@@ -1,6 +1,7 @@
 <script lang="ts">
   import Seo from '$lib/components/seo.svelte';
-  import { clampDescription } from '$lib/seo';
+  import { faqPageSchema } from '$lib/seo';
+  import { destinationFaqEntries, destinationSchema, libraryFaqs } from '$lib/destination-seo';
 	import { PHOTO } from '$lib/media-photos';
   import '$lib/components/destinations/destination.css';
   import { ArrowDown, ArrowUpRight, ArrowRight, ChevronRight, MapPin, Compass } from '@lucide/svelte';
@@ -28,8 +29,8 @@
   const chooseInterest=(name:string)=>{interest=name;};
   let enquiry=$derived(chrome.sections.find(s=>s.section_key==='enquiry'&&s.is_active!==false));
   let blocks=$derived(destinationGuide(d.guide));
-  let embeddedQuestions=$derived(new Set(blocks.filter(b=>b.type==='faq').flatMap(b=>b.items.map(i=>i.title.trim().toLowerCase()))));
-  let faqs=$derived(data.faqs.filter(f=>!embeddedQuestions.has(f.question.trim().toLowerCase())));
+  // The library's questions a guide FAQ block doesn't already answer.
+  let faqs=$derived(libraryFaqs(blocks,data.faqs));
   let safety=$derived([{title:'Safety overview',body:d.safety_overview},{title:'Health & vaccinations',body:d.health_vaccinations},{title:'Security advice',body:d.security_advice},{title:'Travel insurance',body:d.travel_insurance_note},{title:'Emergency contacts',body:d.emergency_contacts}].filter(s=>s.body?.trim()));
   let scores=$derived([{title:'Wildlife',value:d.score_wildlife},{title:'Comfort & luxury',value:d.score_luxury},{title:'Family travel',value:d.score_family},{title:'Photography',value:d.score_photography},{title:'Adventure',value:d.score_adventure}].filter(s=>s.value!==null&&s.value!==undefined&&Number.isFinite(Number(s.value))));
   let hero=$derived(destinationImage(d,true));
@@ -39,10 +40,12 @@
   let nav=$derived([{id:'overview',label:'Overview'},...(blocks.length?[{id:'destination-guide',label:'Destination guide'}]:[]),...(data.activities.length?[{id:'experiences',label:'Experiences'}]:[]),...(data.tours.length?[{id:'destination-tours',label:'Safaris'}]:[]),...(data.stays.length?[{id:'destination-stays',label:'Where to stay'}]:[]),...(safety.length?[{id:'travel-essentials',label:'Travel essentials'}]:[]),...(faqs.length?[{id:'destination-faqs',label:'FAQs'}]:[])]);
   let onPage=$derived(['top',...nav.map(n=>n.id),...(enquiry?['request-quote']:[])]);
   let mapUrl=$derived(typeof d.latitude==='number'&&typeof d.longitude==='number'&&Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)&&Math.abs(d.latitude)<=90&&Math.abs(d.longitude)<=180?`https://www.google.com/maps/search/?api=1&query=${d.latitude},${d.longitude}`:'');
-  let schema=$derived({'@context':'https://schema.org','@type':'TouristDestination','@id':`${canonical}#place`,name:d.name,description:clampDescription(description),url:canonical,...(hero?{image:new URL(hero,data.siteOrigin).href}:{}),...(d.country?{containedInPlace:{'@type':'Country',name:d.country}}:{})});
+  // The place and every question the page shows (guide blocks, then the library list), from the data rendered below.
+  let schema=$derived(destinationSchema(d,data.siteOrigin,blocks));
+  let faqSchema=$derived(faqPageSchema(canonical,destinationFaqEntries(blocks,faqs)));
   let shareImage=$derived(safeUrl(d.og_image_url,'')||hero);
 </script>
-<Seo {title} {description} canonical={canonical} image={shareImage} imageAlt={d.name} breadcrumbs={[{name:'Destinations',path:'/destinations'},{name:d.name,path:destinationHref(d)}]} jsonLd={[schema]}/>
+<Seo {title} {description} canonical={canonical} image={shareImage} imageAlt={d.name} breadcrumbs={[{name:'Destinations',path:'/destinations'},{name:d.name,path:destinationHref(d)}]} jsonLd={[schema,faqSchema]}/>
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage}/>
 <main id="main">

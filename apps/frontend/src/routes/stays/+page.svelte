@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Seo from '$lib/components/seo.svelte';
+	import { itemListSchema, stayListOrder } from '$lib/site-pages-seo';
 	import { PHOTO } from '$lib/media-photos';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
@@ -56,7 +57,10 @@
 	let styleName = $derived(STAY_STYLES.find((style) => style.id === data.query.style)?.label ?? '');
 	let pageTitle = $derived(`${styleName ? `${styleName} safari` : 'Safari'} lodges & camps in Tanzania`);
 	let filtered = $derived(Boolean(data.query.search || data.query.place || data.query.type || data.query.country));
-	let itemList = $derived(data.stays.length ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: data.stays.map((stay, i) => ({ '@type': 'ListItem', position: i + 1, name: stay.name, url: `${data.siteOrigin}/stays/${encodeURIComponent(stay.slug)}` })) } : null);
+	// The stay cards in the order the explorer draws them (place by place), for
+	// the whole list or a comfort; a narrowed, noindex view lists nothing.
+	let listed = $derived(query.search || query.place || query.type || query.country ? [] : stayListOrder(data.stays, data.places, query));
+	let itemList = $derived(itemListSchema(data.siteOrigin, listed.map((stay) => ({ name: stay.name, path: `/stays/${encodeURIComponent(stay.slug)}` }))));
 </script>
 
 <Seo

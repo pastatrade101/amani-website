@@ -71,7 +71,8 @@
 	let slide = $state(0);
 	let photosOpen = $state(false), photoIndex = $state(0);
 	$effect(() => { void tour.slug; slide = 0; });
-	let seo = $derived(tourSeo(tour, data.siteOrigin, destinationPhoto({ id: tour.id, name: route.join(' '), slug: tour.slug })));
+	// The structured data repeats the price and questions this page shows, from the same values.
+	let seo = $derived(tourSeo(tour, data.siteOrigin, destinationPhoto({ id: tour.id, name: route.join(' '), slug: tour.slug }), { from, faqs: data.faqs }));
 
 	let sections = $derived([
 		{ id: 'overview', label: 'Overview', icon: 'overview' as const },
@@ -90,7 +91,7 @@
 	image={seo.image}
 	imageAlt={tour.title}
 	breadcrumbs={[{ name: 'Tours', path: '/tours' }, { name: tour.title, path: `/tours/${encodeURIComponent(tour.slug)}` }]}
-	jsonLd={[seo.jsonLd]}
+	jsonLd={seo.jsonLd}
 />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>

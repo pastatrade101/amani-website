@@ -35,6 +35,8 @@
 	const title = 'Contact us for a free safari quote';
 	const description = 'Talk to Key2africa Tours and Safaris ltd in Arusha, Tanzania. Message us on WhatsApp or send your dates and interests for a free safari quote.';
 	let canonical = $derived(`${data.siteOrigin}/contact`);
+	// The ways to reach us that the rows above show, each as the page labels it
+	// (WhatsApp, Email, Phone); a row the CMS leaves empty adds nothing.
 	let structured = $derived(({
 		'@context': 'https://schema.org',
 		'@type': 'ContactPage',
@@ -44,13 +46,14 @@
 			'@id': `${data.siteOrigin}/#organization`,
 			contactPoint: [
 				{ '@type': 'ContactPoint', contactType: 'customer service', telephone: contact.whatsappNumber.replace(/\s/g, ''), url: contact.whatsappUrl },
-				...(contact.phone ? [{ '@type': 'ContactPoint', contactType: 'reservations', telephone: contact.phoneHref.replace('tel:', '') }] : [])
+				...(contact.email ? [{ '@type': 'ContactPoint', contactType: 'customer service', email: contact.email }] : []),
+				...(contact.phone ? [{ '@type': 'ContactPoint', contactType: 'customer service', telephone: contact.phoneHref.replace('tel:', '') }] : [])
 			]
 		}
 	}));
 </script>
 
-<Seo {title} {description} canonical="/contact" image={PHOTO.ngorongoroGate} imageAlt="The Ngorongoro Conservation Area gate" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[structured]} />
+<Seo {title} {description} canonical="/contact" image={PHOTO.ngorongoroGate} imageAlt="The Ngorongoro Conservation Area gate" breadcrumbs={[{ name: 'Contact us', path: '/contact' }]} jsonLd={[structured]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage} />

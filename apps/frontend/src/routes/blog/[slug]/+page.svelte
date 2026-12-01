@@ -31,7 +31,8 @@
 				'@type': 'CollectionPage',
 				'@id': `${canonical}#page`,
 				name: topic.name,
-				description,
+				// Only the topic's own description, as shown under its heading.
+				...(topic.description?.trim() ? { description: topic.description.trim() } : {}),
 				url: canonical,
 				isPartOf: { '@type': 'Blog', name: copy.title, url: `${data.siteOrigin}/blog` },
 				mainEntity: { '@type': 'ItemList', itemListElement: topic.posts.map((post, i) => ({ '@type': 'ListItem', position: i + 1, url: `${data.siteOrigin}${postHref(post)}`, name: post.title })) }

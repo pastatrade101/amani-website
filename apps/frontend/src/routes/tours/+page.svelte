@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Seo from '$lib/components/seo.svelte';
+	import { faqPageSchema } from '$lib/seo';
+	import { itemListSchema } from '$lib/site-pages-seo';
 	import { PHOTO } from '$lib/media-photos';
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -155,7 +157,16 @@
 	});
 
 	const description = 'Browse our published Tanzania safari itineraries by place, length, price and safari style, then make one your own with our local team.';
-	let itemList = $derived(results.length ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: results.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.tour.title, url: `${data.siteOrigin}/tours/${encodeURIComponent(item.tour.slug)}` })) } : null);
+	// The safari cards on show, in order; the count is the list's heading ("40 safaris").
+	let itemList = $derived(itemListSchema(data.siteOrigin, shown.map((item) => ({ name: item.tour.title, path: `/tours/${encodeURIComponent(item.tour.slug)}` })), { numberOfItems: results.length }));
+	// The general questions are the home page's own FAQ, marked up there: Google
+	// asks for one marked-up copy of a repeated FAQ. This page marks up a safari
+	// style's own questions, or the general ones while the home page hides them.
+	let homeFaqOn = $derived(data.sections.some((section) => section.section_key === 'faq' && section.is_active !== false));
+	// A style's own questions show only on /tours?category_id=…, which
+	// canonicalises to /tours, so they stay out of the markup; /tours marks up
+	// the general questions it shows, unless the home page already carries them.
+	let faqSchema = $derived(!showFaqs && !homeFaqOn ? faqPageSchema(`${data.siteOrigin}/tours`, data.generalFaqs) : null);
 </script>
 
 <Seo
@@ -165,7 +176,7 @@
 	image="/images/related-wildebeest.jpg"
 	imageAlt="Wildebeest herds grazing on the Serengeti plains"
 	breadcrumbs={[{ name: 'Tours', path: '/tours' }]}
-	jsonLd={[itemList]}
+	jsonLd={[itemList, faqSchema]}
 />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} {onPage} />

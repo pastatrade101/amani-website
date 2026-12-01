@@ -28,7 +28,8 @@
 				'@type': 'CollectionPage',
 				'@id': `${canonical}#page`,
 				name: copy.title,
-				description,
+				// The introduction under the heading; the search description is not on the page.
+				...(copy.intro ? { description: copy.intro } : {}),
 				url: canonical,
 				isPartOf: { '@id': `${data.siteOrigin}/#website` },
 				publisher: { '@id': `${data.siteOrigin}/#organization` },

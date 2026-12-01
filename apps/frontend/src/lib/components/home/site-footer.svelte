@@ -98,7 +98,7 @@
 					{#if logo}<span class="logo"><img src={logo} alt={siteInfo.brand} width="305" height="176" loading="lazy" /></span>
 					{:else}<span class="grid size-11 place-items-center rounded-full border-2 border-sun"><Compass class="size-6" strokeWidth={1.5} /></span><strong class="text-xl">Key2africa</strong>{/if}
 				</a>
-				<p class="about">Thoughtfully planned journeys through Tanzania, from the wild heart of the savannah to the shores of the Indian Ocean.</p>
+				<p class="about">{siteInfo.about}</p>
 				<ul class="contact">
 					<li><MessageCircle class="size-4" aria-hidden="true" /><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">{whatsappNumber}<span>WhatsApp</span></a></li>
 					<li><MapPin class="size-4" aria-hidden="true" /><span>Arusha, Tanzania</span></li>
