@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, ArrowUpRight, Check, Star } from '@lucide/svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -9,7 +10,6 @@
 	import { safeUrl, textContent } from '$lib/home-content';
 	import { refreshSections } from '$lib/homepage-refresh';
 	import { planHref } from '$lib/planner/plan-href';
-	import { siteInfo } from '$lib/site-info';
 	import type { HomepageSection } from '$lib/types/api';
 	import type { PageProps } from './$types';
 
@@ -52,37 +52,13 @@
 	].filter((item) => item !== null));
 	let across = $derived(data.regions.length > 1 ? ` across ${and(data.regions.map((r) => r.name))}` : '');
 
-	const title = `About us | ${siteInfo.company}`;
-	const description = 'Key2africa Tours and Safaris ltd is a locally owned safari company in Arusha, Tanzania, planning private safaris, Zanzibar stays and Kilimanjaro treks around your dates and budget.';
+	const title = 'About us: a locally owned safari company in Arusha';
+	const description = 'A locally owned safari company in Arusha, Tanzania, planning private safaris, Zanzibar stays and Kilimanjaro treks around your dates and budget.';
 	let canonical = $derived(`${data.siteOrigin}/about`);
-	let structured = $derived(JSON.stringify({
-		'@context': 'https://schema.org',
-		'@type': 'AboutPage',
-		name: title,
-		url: canonical,
-		mainEntity: {
-			'@type': 'Organization',
-			name: siteInfo.company,
-			alternateName: siteInfo.brand,
-			url: `${data.siteOrigin}/`,
-			address: { '@type': 'PostalAddress', addressLocality: 'Arusha', addressCountry: 'TZ' },
-			sameAs: [data.contact.tripadvisorUrl, ...data.contact.social.map((s) => s.href)]
-		}
-	}).replace(/</g, '\\u003c'));
+	let structured = $derived({ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About us', url: canonical, about: { '@id': `${data.siteOrigin}/#organization` }, mainEntity: { '@id': `${data.siteOrigin}/#organization` } });
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={canonical} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	<meta property="og:image" content={new URL(PHOTO.vehicleAbovePlains, data.siteOrigin).href} />
-	<meta name="twitter:card" content="summary_large_image" />
-	{@html `<script type="application/ld+json">${structured}</script>`}
-</svelte:head>
+<Seo {title} {description} canonical="/about" image={PHOTO.vehicleAbovePlains} imageAlt="A safari vehicle above the plains of Tanzania" breadcrumbs={[{ name: 'About us', path: '/about' }]} jsonLd={[structured]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} onPage={['top', 'reviews-section']} />

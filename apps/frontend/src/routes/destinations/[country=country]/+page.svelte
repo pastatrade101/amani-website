@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
 	import { untrack } from 'svelte';
@@ -17,7 +18,6 @@
 	import { destinationHref } from '$lib/destination-content';
 	import { queryString, readQuery, type ExplorerQuery, type RegionKey } from '$lib/destination-explorer';
 	import { safeUrl, tourPhotos } from '$lib/home-content';
-	import { siteInfo } from '$lib/site-info';
 	import { planHref } from '$lib/planner/plan-href';
 	import type { PageProps } from './$types';
 
@@ -66,37 +66,23 @@
 	}
 
 	let canonical = $derived(`${data.siteOrigin}${base}`);
-	let pageTitle = $derived(country.metaTitle || `${country.name}: parks, places & safaris | ${siteInfo.company}`);
+	let pageTitle = $derived(country.metaTitle || `${country.name}: parks, places & safaris`);
 	let description = $derived(country.metaDescription || country.intro);
 	let ogImage = $derived(safeUrl(country.ogImage || country.hero, ''));
 	let filtered = $derived(Boolean(data.query.search || data.query.region || data.query.country || data.query.sort !== 'recommended'));
-	let structured = $derived(JSON.stringify({
-		'@context': 'https://schema.org',
-		'@graph': [
-			{ '@type': 'BreadcrumbList', itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${data.siteOrigin}/` },
-				{ '@type': 'ListItem', position: 2, name: 'Destinations', item: `${data.siteOrigin}/destinations` },
-				{ '@type': 'ListItem', position: 3, name: country.name, item: canonical }
-			] },
-			{ '@type': 'CollectionPage', name: country.name, url: canonical, about: { '@type': 'Country', name: country.name }, mainEntity: { '@type': 'ItemList', itemListElement: data.places.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: data.siteOrigin + destinationHref(d) })) } }
-		]
-	}).replace(/</g, '\\u003c'));
+	let structured = $derived({ '@context': 'https://schema.org', '@type': 'CollectionPage', name: country.name, url: canonical, about: { '@type': 'Country', name: country.name }, mainEntity: { '@type': 'ItemList', itemListElement: data.places.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: data.siteOrigin + destinationHref(d) })) } });
 </script>
 
-<svelte:head>
-	<title>{pageTitle}</title>
-	{#if description}<meta name="description" content={description} />{/if}
-	<link rel="canonical" href={canonical} />
-	{#if filtered}<meta name="robots" content="noindex,follow" />{/if}
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={pageTitle} />
-	{#if description}<meta property="og:description" content={description} />{/if}
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	{#if ogImage}<meta property="og:image" content={new URL(ogImage, data.siteOrigin).href} />{/if}
-	<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
-	{@html `<script type="application/ld+json">${structured}</script>`}
-</svelte:head>
+<Seo
+	title={pageTitle}
+	description={description || ''}
+	canonical={base}
+	image={ogImage}
+	imageAlt={country.heroAlt || country.name}
+	noindex={filtered}
+	breadcrumbs={[{ name: 'Destinations', path: '/destinations' }, { name: country.name, path: base }]}
+	jsonLd={[structured]}
+/>
 
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage} />

@@ -14,6 +14,8 @@ export type ContactDetails = {
 	phone: string;
 	phoneHref: string;
 	address: string;
+	/** The office's town, from Settings → Contact (Arusha until set). */
+	city: string;
 	mapsUrl: string;
 	hours: string;
 	responseTime: string;
@@ -68,6 +70,7 @@ export async function loadContactDetails(fetch: typeof globalThis.fetch): Promis
 		email: isEmail(email) ? email : '',
 		phone: phoneDigits.length >= 6 ? formatPhone(phone) : '',
 		phoneHref: phoneDigits.length >= 6 ? `tel:+${phoneDigits}` : '',
+		city,
 		address: [office, city, country].filter(Boolean).filter((part, i, all) => all.indexOf(part) === i).join(', '),
 		mapsUrl: external(get('google_maps_url')),
 		hours: get('business_hours'),

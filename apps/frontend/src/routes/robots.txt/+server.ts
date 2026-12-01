@@ -1,7 +1,8 @@
+import { robotsTxt } from '$lib/robots';
 import type { RequestHandler } from './$types';
 
-/** Everything public may be crawled; the CMS and the API proxy may not. */
+/** Crawler rules by purpose (lib/robots.ts); the CMS and the API proxy stay closed. */
 export const GET: RequestHandler = ({ url }) =>
-	new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: ${url.origin}/sitemap.xml\n`, {
+	new Response(robotsTxt(url.origin), {
 		headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }
 	});

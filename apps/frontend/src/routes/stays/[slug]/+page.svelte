@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, BedDouble, MapPin, Route } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
@@ -106,24 +107,15 @@
 	let onPage = $derived(['top', ...sections.map((section) => section.id), ...(canEnquire ? ['request-quote'] : [])]);
 </script>
 
-<svelte:head>
-	<title>{seo.title}</title>
-	<meta name="description" content={seo.description} />
-	{#if seo.noindex}<meta name="robots" content="noindex" />{/if}
-	<meta name="application-name" content={siteInfo.company} />
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={seo.title} />
-	<meta property="og:description" content={seo.description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={seo.canonical} />
-	{#if seo.image}<meta property="og:image" content={seo.image} /><meta name="twitter:image" content={seo.image} />{/if}
-	<meta name="twitter:card" content={seo.image ? 'summary_large_image' : 'summary'} />
-	<meta name="twitter:title" content={seo.title} />
-	<meta name="twitter:description" content={seo.description} />
-	<meta name="theme-color" content="#36312b" />
-	<link rel="canonical" href={seo.canonical} />
-	{@html `<script type="application/ld+json">${seo.jsonLd}</script>`}
-</svelte:head>
+<Seo
+	title={seo.title}
+	description={seo.description}
+	canonical={seo.canonical}
+	image={seo.image}
+	imageAlt={stay.name}
+	noindex={seo.noindex}
+	jsonLd={[seo.jsonLd]}
+/>
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} onInterest={chooseInterest} tours={chrome.navTours} categories={chrome.categories} stays={data.navStays} {onPage} />

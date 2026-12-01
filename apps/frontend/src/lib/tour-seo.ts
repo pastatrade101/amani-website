@@ -1,4 +1,5 @@
 import { safeUrl, textContent } from './home-content.js';
+import { organizationRef } from './seo.js';
 import { siteInfo } from './site-info.js';
 import { lowestPrice, sortedDays } from './tour-itinerary.js';
 import type { TourDetail } from './types/api.js';
@@ -39,7 +40,7 @@ export function tourSeo(tour: TourDetail, origin: string, fallbackImage: string)
 		description,
 		url: canonical,
 		image,
-		provider: { '@type': 'Organization', name: siteInfo.company, url: new URL('/', origin).href },
+		provider: organizationRef(origin),
 		...(from ? { offers: { '@type': 'AggregateOffer', lowPrice: from.amount, priceCurrency: from.currency, url: `${canonical}#prices` } } : {}),
 		...(days.length
 			? {

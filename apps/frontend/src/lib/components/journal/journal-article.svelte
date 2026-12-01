@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, ChevronDown, Clock } from '@lucide/svelte';
 	import { cdnUrl } from '$lib/admin/img';
 	import { toMetaText } from '$lib/admin/richText';
@@ -8,7 +9,6 @@
 	import { articleLayout, categoryHref, journalDate, postHref, readingMinutes, summaryOf, type JournalPost } from '$lib/journal';
 	import { planHref } from '$lib/planner/plan-href';
 	import type { JournalCopy } from '$lib/journal-copy';
-	import { siteInfo } from '$lib/site-info';
 
 	/**
 	 * A journal article: title, summary and reading time, the photo, then the
@@ -19,7 +19,7 @@
 
 	// Search and sharing: the article's own SEO title and description when the CMS has them.
 	let canonical = $derived(`${origin}${postHref(post)}`);
-	let pageTitle = $derived(`${(post.meta_title || post.title).trim()} | Key2africa`);
+	let pageTitle = $derived((post.meta_title || post.title).trim());
 	let description = $derived(summaryOf({ excerpt: post.meta_description || post.excerpt, content: post.content }, 160));
 	let shareImage = $derived(post.og_image_url || post.featured_image_url ? cdnUrl(post.og_image_url || post.featured_image_url) : '');
 	let structured = $derived.by(() => {
@@ -44,8 +44,8 @@
 					...(post.updated_at || post.published_at ? { dateModified: post.updated_at || post.published_at } : {}),
 					...(post.blog_categories ? { articleSection: post.blog_categories.name } : {}),
 					wordCount: (post.content ?? '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length,
-					author: post.author_name ? { '@type': 'Person', name: post.author_name } : { '@type': 'Organization', name: siteInfo.company, url: `${origin}/` },
-					publisher: { '@type': 'Organization', name: siteInfo.company, url: `${origin}/` },
+					author: post.author_name ? { '@type': 'Person', name: post.author_name } : { '@id': `${origin}/#organization` },
+					publisher: { '@id': `${origin}/#organization` },
 					isPartOf: { '@type': 'Blog', name: copy.title, url: `${origin}/blog` }
 				},
 				{ '@type': 'BreadcrumbList', itemListElement: crumbs.map((crumb, i) => ({ '@type': 'ListItem', position: i + 1, ...crumb })) }
@@ -93,19 +93,10 @@
 	});
 </script>
 
+<Seo title={pageTitle} {description} {canonical} image={shareImage || null} imageAlt={post.title} type="article" jsonLd={[structured]} />
 <svelte:head>
-	<title>{pageTitle}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={canonical} />
-	<meta property="og:title" content={pageTitle} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="article" />
-	<meta property="og:url" content={canonical} />
-	{#if shareImage}<meta property="og:image" content={shareImage} />{/if}
 	{#if post.published_at}<meta property="article:published_time" content={post.published_at} />{/if}
 	{#if post.updated_at}<meta property="article:modified_time" content={post.updated_at} />{/if}
-	<meta name="twitter:card" content="summary_large_image" />
-	{@html `<script type="application/ld+json">${structured}</script>`}
 </svelte:head>
 
 <article class="journal-article" aria-labelledby="article-title">

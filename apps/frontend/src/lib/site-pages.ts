@@ -7,9 +7,27 @@ import { findLegacyRedirect, isSafeInternalPath } from './legacy-redirects';
  * the website really answers.
  */
 export type SitePageKind = 'Page' | 'Country' | 'Destination' | 'Safari' | 'Stay' | 'Journal topic' | 'Article';
-export type SitePage = { path: string; title: string; kind: SitePageKind; lastmod?: string | null };
+export type SitePage = { path: string; title: string; kind: SitePageKind; lastmod?: string | null; image?: string | null };
 
-type Listed = { slug?: string | null; updated_at?: string | null; title?: string | null; name?: string | null };
+type Listed = {
+	slug?: string | null;
+	updated_at?: string | null;
+	title?: string | null;
+	name?: string | null;
+	// The page's main photo, for the image sitemap (each list names it differently).
+	main_image_url?: string | null;
+	banner_image_url?: string | null;
+	image_url?: string | null;
+	hero_image_url?: string | null;
+	cover_image_url?: string | null;
+	featured_image_url?: string | null;
+};
+
+/** The first photo a record has, as an http(s) address, or null. */
+const photoOf = (record: Listed) =>
+	[record.main_image_url, record.banner_image_url, record.hero_image_url, record.cover_image_url, record.featured_image_url, record.image_url]
+		.map((value) => value?.trim() ?? '')
+		.find((value) => /^https?:\/\//i.test(value) || value.startsWith('/')) ?? null;
 export type SitePageLists = {
 	tours: Listed[];
 	destinations: Array<Listed & { country?: string | null }>;
@@ -39,7 +57,7 @@ const under = (prefix: string, slug: string | null | undefined) => {
 export function sitePages(lists: SitePageLists): SitePage[] {
 	const pages: SitePage[] = STATIC_PAGES.map((page) => ({ ...page, kind: 'Page' }));
 	const add = (kind: SitePageKind, path: string | null, record: Listed, name: string | null | undefined) => {
-		if (path) pages.push({ path, title: (name || record.slug || path).trim(), kind, lastmod: record.updated_at ?? null });
+		if (path) pages.push({ path, title: (name || record.slug || path).trim(), kind, lastmod: record.updated_at ?? null, image: photoOf(record) });
 	};
 	for (const country of countryGroups(lists.destinations)) pages.push({ path: country.href, title: country.name, kind: 'Country' });
 	for (const place of lists.destinations) add('Destination', under('/destinations', place.slug), place, place.name);

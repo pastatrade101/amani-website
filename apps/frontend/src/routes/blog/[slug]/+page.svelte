@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import CardSlider from '$lib/components/card-slider.svelte';
@@ -21,7 +22,7 @@
 	let topic = $derived(data.kind === 'topic' ? data.topic : null);
 	let newest = $derived(topic ? topic.posts.slice(0, 3) : []);
 	let canonical = $derived(topic ? `${data.siteOrigin}${categoryHref(topic)}` : '');
-	let pageTitle = $derived(topic ? `${topic.name} | ${copy.title} | Key2africa` : '');
+	let pageTitle = $derived(topic ? `${topic.name} | ${copy.title}` : '');
 	let description = $derived(topic ? (topic.description?.trim() || `${topic.name}: articles from the Key2africa ${copy.title.toLowerCase()}.`) : '');
 	let structured = $derived(topic ? JSON.stringify({
 		'@context': 'https://schema.org',
@@ -47,20 +48,9 @@
 	}).replace(/</g, '\\u003c') : '');
 </script>
 
-<svelte:head>
-	{#if topic}
-		<title>{pageTitle}</title>
-		<meta name="description" content={description} />
-		<link rel="canonical" href={canonical} />
-		<meta property="og:title" content={pageTitle} />
-		<meta property="og:description" content={description} />
-		<meta property="og:type" content="website" />
-		<meta property="og:url" content={canonical} />
-		{#if topic.photo}<meta property="og:image" content={cdnUrl(topic.photo)} />{/if}
-		<meta name="twitter:card" content="summary_large_image" />
-		{@html `<script type="application/ld+json">${structured}</script>`}
-	{/if}
-</svelte:head>
+{#if topic}
+	<Seo title={pageTitle} {description} canonical={canonical} image={topic.photo ? cdnUrl(topic.photo) : null} imageAlt={topic.name} jsonLd={[structured]} />
+{/if}
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} />

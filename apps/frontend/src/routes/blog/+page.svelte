@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import CardSlider from '$lib/components/card-slider.svelte';
@@ -7,7 +8,6 @@
 	import JournalTopicCard from '$lib/components/journal/journal-topic-card.svelte';
 	import { cdnUrl } from '$lib/admin/img';
 	import { categoryHref, postHref } from '$lib/journal';
-	import { siteInfo } from '$lib/site-info';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -17,7 +17,7 @@
 
 	// The journal's name, introduction and search text come from Settings → Travel journal.
 	let copy = $derived(data.copy);
-	let title = $derived(`${copy.title} | Key2africa`);
+	let title = $derived(`${copy.title}: Tanzania safari guides`);
 	let description = $derived(copy.metaDescription);
 	let canonical = $derived(`${data.siteOrigin}/blog`);
 	let ogImage = $derived(data.topics.find((topic) => topic.photo)?.photo ?? '');
@@ -31,7 +31,7 @@
 				description,
 				url: canonical,
 				isPartOf: { '@id': `${data.siteOrigin}/#website` },
-				publisher: { '@type': 'Organization', name: siteInfo.company, url: `${data.siteOrigin}/` },
+				publisher: { '@id': `${data.siteOrigin}/#organization` },
 				hasPart: data.topics.map((topic) => ({ '@type': 'CollectionPage', name: topic.name, url: `${data.siteOrigin}${categoryHref(topic)}` })),
 				mainEntity: { '@type': 'ItemList', itemListElement: data.latest.map((post, i) => ({ '@type': 'ListItem', position: i + 1, url: `${data.siteOrigin}${postHref(post)}`, name: post.title })) }
 			},
@@ -46,18 +46,7 @@
 	}).replace(/</g, '\\u003c'));
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={canonical} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	{#if ogImage}<meta property="og:image" content={cdnUrl(ogImage)} />{/if}
-	<meta name="twitter:card" content="summary_large_image" />
-	{@html `<script type="application/ld+json">${structured}</script>`}
-</svelte:head>
+<Seo {title} {description} canonical="/blog" image={ogImage ? cdnUrl(ogImage) : null} imageAlt={copy.title} jsonLd={[structured]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import '$lib/components/safari/safari.css';
 	import { ArrowRight } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -23,7 +24,6 @@
 	import { destinationPhoto, safeUrl } from '$lib/home-content';
 	import { WHATSAPP_URL } from '$lib/homepage-refresh';
 	import { SAFARI_STYLES, type SafariStyle } from '$lib/safari-pricing';
-	import { siteInfo } from '$lib/site-info';
 	import { initialStyle, lowestPrice, offeredStyles, sortedDays, tourRoute } from '$lib/tour-itinerary';
 	import { numberWord, tourGallery, whatsappLink } from '$lib/safari-page';
 	import { tourSeo } from '$lib/tour-seo';
@@ -83,24 +83,15 @@
 	let onPage = $derived(['top', ...sections.map((section) => section.id), 'before-you-book', ...(enquirySection ? ['request-quote'] : [])]);
 </script>
 
-<svelte:head>
-	<title>{seo.title}</title>
-	<meta name="description" content={seo.description} />
-	<meta name="application-name" content={siteInfo.company} />
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={seo.title} />
-	<meta property="og:description" content={seo.description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={seo.canonical} />
-	<meta property="og:image" content={seo.image} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={seo.title} />
-	<meta name="twitter:description" content={seo.description} />
-	<meta name="twitter:image" content={seo.image} />
-	<meta name="theme-color" content="#36312b" />
-	<link rel="canonical" href={seo.canonical} />
-	{@html `<script type="application/ld+json">${seo.jsonLd}</script>`}
-</svelte:head>
+<Seo
+	title={seo.title}
+	description={seo.description}
+	canonical={seo.canonical}
+	image={seo.image}
+	imageAlt={tour.title}
+	breadcrumbs={[{ name: 'Tours', path: '/tours' }, { name: tour.title, path: `/tours/${encodeURIComponent(tour.slug)}` }]}
+	jsonLd={[seo.jsonLd]}
+/>
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <div id="top"></div>

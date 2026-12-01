@@ -15,6 +15,7 @@
 	import Hero from '$lib/components/home/hero.svelte';
 	import Experiences from '$lib/components/home/experiences.svelte';
 	import TourCard from '$lib/components/tours/tour-card.svelte';
+	import Seo from '$lib/components/seo.svelte';
 	import { siteInfo, websiteSchema } from '$lib/site-info';
 	import { homeSections, linkedSections, textContent, tourPhotos } from '$lib/home-content';
 	import { countryGroups } from '$lib/countries';
@@ -31,8 +32,6 @@
 	// The tours list carries the same specialist as a tour page.
 	let team = $derived(([...data.tours, ...data.navTours] as TourDetail[]).map((tour) => tour.specialist).find((person) => person?.name && person.photo_url && person.status === 'published') ?? null);
 	let hero = $derived(data.sections.find((section) => section.section_key === 'hero'));
-	let pageTitle = $derived(`${hero?.title || 'Tanzania Safaris'} | ${siteInfo.company}`);
-	let structuredData = $derived(JSON.stringify(websiteSchema(data.siteOrigin)).replace(/</g, '\\u003c'));
 	let photos = $derived(tourPhotos(data.tours));
 	// The hero form's destinations: the countries the CMS places are in.
 	let heroCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
@@ -45,24 +44,14 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{pageTitle}</title>
-	<meta name="description" content={siteInfo.description} />
-	<meta name="application-name" content={siteInfo.company} />
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={pageTitle} />
-	<meta property="og:description" content={siteInfo.description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={`${data.siteOrigin}/`} />
-	<meta property="og:image" content={`${data.siteOrigin}/images/tanzania-safari-hero.jpg`} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={pageTitle} />
-	<meta name="twitter:description" content={siteInfo.description} />
-	<meta name="twitter:image" content={`${data.siteOrigin}/images/tanzania-safari-hero.jpg`} />
-	<meta name="theme-color" content="#36312b" />
-	<link rel="canonical" href={`${data.siteOrigin}/`} />
-	{@html `<script type="application/ld+json">${structuredData}</script>`}
-</svelte:head>
+<Seo
+	title="Tanzania Safaris, Zanzibar & Kilimanjaro Tours"
+	description={siteInfo.description}
+	canonical="/"
+	image="/images/tanzania-safari-hero.jpg"
+	imageAlt="A safari vehicle on the plains of Tanzania"
+	jsonLd={[websiteSchema(data.siteOrigin)]}
+/>
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <div id="top"></div>
 <SiteHeader {visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} />

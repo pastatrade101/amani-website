@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import '$lib/components/destinations/destination.css';
 	import { ArrowDown, ArrowRight } from '@lucide/svelte';
@@ -11,7 +12,6 @@
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import Enquiry from '$lib/components/home/enquiry.svelte';
 	import StayExplorer from '$lib/components/stays/stay-explorer.svelte';
-	import { siteInfo } from '$lib/site-info';
 	import { planHref } from '$lib/planner/plan-href';
 	import { STAY_STYLES } from '$lib/stay-content';
 	import { readStayQuery, stayQueryString, toStayItem, type StayQuery } from '$lib/stay-explorer';
@@ -52,42 +52,23 @@
 		document.getElementById('stay-results')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
 	}
 
-	const description = 'Where you’ll stay on safari in Tanzania: lodges, tented camps and hotels in Budget, Midrange and Luxury comfort, each on the map and linked to the safaris that stay there.';
+	const description = 'Safari lodges, tented camps and hotels in Tanzania in Budget, Midrange and Luxury comfort, each on the map and linked to the safaris that stay there.';
 	let styleName = $derived(STAY_STYLES.find((style) => style.id === data.query.style)?.label ?? '');
-	let pageTitle = $derived(`${styleName ? `${styleName} safari` : 'Safari'} lodges & camps in Tanzania | ${siteInfo.company}`);
-	let canonical = $derived(`${data.siteOrigin}/stays`);
+	let pageTitle = $derived(`${styleName ? `${styleName} safari` : 'Safari'} lodges & camps in Tanzania`);
 	let filtered = $derived(Boolean(data.query.search || data.query.place || data.query.type || data.query.country));
-	let structuredData = $derived(JSON.stringify({
-		'@context': 'https://schema.org',
-		'@graph': [
-			{ '@type': 'BreadcrumbList', itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${data.siteOrigin}/` },
-				{ '@type': 'ListItem', position: 2, name: 'Stays', item: `${data.siteOrigin}/stays` }
-			] },
-			...(data.stays.length ? [{ '@type': 'ItemList', itemListElement: data.stays.map((stay, i) => ({ '@type': 'ListItem', position: i + 1, name: stay.name, url: `${data.siteOrigin}/stays/${encodeURIComponent(stay.slug)}` })) }] : [])
-		]
-	}).replace(/</g, '\\u003c'));
+	let itemList = $derived(data.stays.length ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: data.stays.map((stay, i) => ({ '@type': 'ListItem', position: i + 1, name: stay.name, url: `${data.siteOrigin}/stays/${encodeURIComponent(stay.slug)}` })) } : null);
 </script>
 
-<svelte:head>
-	<title>{pageTitle}</title>
-	<meta name="description" content={description} />
-	{#if filtered}<meta name="robots" content="noindex,follow" />{/if}
-	<meta name="application-name" content={siteInfo.company} />
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={pageTitle} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	<meta property="og:image" content={`${data.siteOrigin}/images/activity-bush-lunch.jpg`} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={pageTitle} />
-	<meta name="twitter:description" content={description} />
-	<meta name="twitter:image" content={`${data.siteOrigin}/images/activity-bush-lunch.jpg`} />
-	<meta name="theme-color" content="#36312b" />
-	<link rel="canonical" href={canonical} />
-	{@html `<script type="application/ld+json">${structuredData}</script>`}
-</svelte:head>
+<Seo
+	title={pageTitle}
+	{description}
+	canonical="/stays"
+	image="/images/activity-bush-lunch.jpg"
+	imageAlt="A bush lunch set out under a tree on safari"
+	noindex={filtered}
+	breadcrumbs={[{ name: 'Stays', path: '/stays' }]}
+	jsonLd={[itemList]}
+/>
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} {onPage} />
 <main id="main">

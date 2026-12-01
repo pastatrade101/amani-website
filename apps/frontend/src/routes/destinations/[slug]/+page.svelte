@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Seo from '$lib/components/seo.svelte';
+  import { clampDescription } from '$lib/seo';
 	import { PHOTO } from '$lib/media-photos';
   import '$lib/components/destinations/destination.css';
   import { ArrowDown, ArrowUpRight, ArrowRight, ChevronRight, MapPin, Compass } from '@lucide/svelte';
@@ -17,7 +19,6 @@
   import StayCard from '$lib/components/stays/stay-card.svelte';
   import { destinationGuide, destinationImage, destinationHref, destinationFallbackPhoto } from '$lib/destination-content';
   import { safeUrl, textContent } from '$lib/home-content';
-  import { siteInfo } from '$lib/site-info';
   import { planHref } from '$lib/planner/plan-href';
   import TourSectionNav from '$lib/components/tours/tour-section-nav.svelte';
   import type { PageProps } from './$types';
@@ -32,15 +33,16 @@
   let safety=$derived([{title:'Safety overview',body:d.safety_overview},{title:'Health & vaccinations',body:d.health_vaccinations},{title:'Security advice',body:d.security_advice},{title:'Travel insurance',body:d.travel_insurance_note},{title:'Emergency contacts',body:d.emergency_contacts}].filter(s=>s.body?.trim()));
   let scores=$derived([{title:'Wildlife',value:d.score_wildlife},{title:'Comfort & luxury',value:d.score_luxury},{title:'Family travel',value:d.score_family},{title:'Photography',value:d.score_photography},{title:'Adventure',value:d.score_adventure}].filter(s=>s.value!==null&&s.value!==undefined&&Number.isFinite(Number(s.value))));
   let hero=$derived(destinationImage(d,true));
-  let title=$derived(d.meta_title||`${d.name} | ${siteInfo.brand}`);
-  let description=$derived(textContent(d.meta_description||d.short_description||d.description).slice(0,170));
+  let title=$derived(d.meta_title||`${d.name} safari guide`);
+  let description=$derived(textContent(d.meta_description||d.short_description||d.description));
   let canonical=$derived(data.siteOrigin+destinationHref(d));
   let nav=$derived([{id:'overview',label:'Overview'},...(blocks.length?[{id:'destination-guide',label:'Destination guide'}]:[]),...(data.activities.length?[{id:'experiences',label:'Experiences'}]:[]),...(data.tours.length?[{id:'destination-tours',label:'Safaris'}]:[]),...(data.stays.length?[{id:'destination-stays',label:'Where to stay'}]:[]),...(safety.length?[{id:'travel-essentials',label:'Travel essentials'}]:[]),...(faqs.length?[{id:'destination-faqs',label:'FAQs'}]:[])]);
   let onPage=$derived(['top',...nav.map(n=>n.id),...(enquiry?['request-quote']:[])]);
   let mapUrl=$derived(typeof d.latitude==='number'&&typeof d.longitude==='number'&&Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)&&Math.abs(d.latitude)<=90&&Math.abs(d.longitude)<=180?`https://www.google.com/maps/search/?api=1&query=${d.latitude},${d.longitude}`:'');
-  let schema=$derived(JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'TouristDestination',name:d.name,description,url:canonical,...(hero?{image:new URL(hero,data.siteOrigin).href}:{})},{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:data.siteOrigin},{'@type':'ListItem',position:2,name:'Destinations',item:data.siteOrigin+'/destinations'},{'@type':'ListItem',position:3,name:d.name,item:canonical}]}]}).replace(/</g,'\\u003c'));
+  let schema=$derived({'@context':'https://schema.org','@type':'TouristDestination','@id':`${canonical}#place`,name:d.name,description:clampDescription(description),url:canonical,...(hero?{image:new URL(hero,data.siteOrigin).href}:{}),...(d.country?{containedInPlace:{'@type':'Country',name:d.country}}:{})});
+  let shareImage=$derived(safeUrl(d.og_image_url,'')||hero);
 </script>
-<svelte:head><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content="website"/><meta property="og:site_name" content={siteInfo.company}/>{#if safeUrl(d.og_image_url,'')||hero}<meta property="og:image" content={new URL(safeUrl(d.og_image_url,'')||hero,data.siteOrigin).href}/>{/if}<meta name="twitter:card" content="summary_large_image"/>{@html `<script type="application/ld+json">${schema}</script>`}</svelte:head>
+<Seo {title} {description} canonical={canonical} image={shareImage} imageAlt={d.name} breadcrumbs={[{name:'Destinations',path:'/destinations'},{name:d.name,path:destinationHref(d)}]} jsonLd={[schema]}/>
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage}/>
 <main id="main">

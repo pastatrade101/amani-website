@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -20,7 +21,6 @@
 	import TourTailor from '$lib/components/tours/tour-tailor.svelte';
 	import TourPlaces from '$lib/components/tours/tour-places.svelte';
 	import HomeReviews from '$lib/components/home/home-reviews.svelte';
-	import { siteInfo } from '$lib/site-info';
 	import { planHref } from '$lib/planner/plan-href';
 	import { tourPhotos } from '$lib/home-content';
 	import { destinationFallbackPhoto } from '$lib/destination-content';
@@ -155,38 +155,18 @@
 	});
 
 	const description = 'Browse our published Tanzania safari itineraries by place, length, price and safari style, then make one your own with our local team.';
-	let pageTitle = $derived(`Safari tours & itineraries | ${siteInfo.company}`);
-	let canonical = $derived(`${data.siteOrigin}/tours`);
-	let structuredData = $derived(JSON.stringify({
-		'@context': 'https://schema.org',
-		'@graph': [
-			{ '@type': 'BreadcrumbList', itemListElement: [
-				{ '@type': 'ListItem', position: 1, name: 'Home', item: `${data.siteOrigin}/` },
-				{ '@type': 'ListItem', position: 2, name: 'Tours', item: `${data.siteOrigin}/tours` }
-			] },
-			...(results.length ? [{ '@type': 'ItemList', itemListElement: results.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.tour.title, url: `${data.siteOrigin}/tours/${encodeURIComponent(item.tour.slug)}` })) }] : [])
-		]
-	}).replace(/</g, '\\u003c'));
+	let itemList = $derived(results.length ? { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: results.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.tour.title, url: `${data.siteOrigin}/tours/${encodeURIComponent(item.tour.slug)}` })) } : null);
 </script>
 
-<svelte:head>
-	<title>{pageTitle}</title>
-	<meta name="description" content={description} />
-	<meta name="application-name" content={siteInfo.company} />
-	<meta property="og:site_name" content={siteInfo.company} />
-	<meta property="og:title" content={pageTitle} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	<meta property="og:image" content={`${data.siteOrigin}/images/related-wildebeest.jpg`} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content={pageTitle} />
-	<meta name="twitter:description" content={description} />
-	<meta name="twitter:image" content={`${data.siteOrigin}/images/related-wildebeest.jpg`} />
-	<meta name="theme-color" content="#36312b" />
-	<link rel="canonical" href={canonical} />
-	{@html `<script type="application/ld+json">${structuredData}</script>`}
-</svelte:head>
+<Seo
+	title="Tanzania Safari Tours & Itineraries"
+	{description}
+	canonical="/tours"
+	image="/images/related-wildebeest.jpg"
+	imageAlt="Wildebeest herds grazing on the Serengeti plains"
+	breadcrumbs={[{ name: 'Tours', path: '/tours' }]}
+	jsonLd={[itemList]}
+/>
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} {onPage} />
 <main id="main">

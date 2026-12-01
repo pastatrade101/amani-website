@@ -87,6 +87,20 @@ async function cmsRedirect(path: string, host: string, address: string): Promise
 	return value;
 }
 
+/**
+ * On every response: no MIME sniffing and only the origin sent onward as the
+ * referrer. The CMS is never indexed, whatever links to it.
+ */
+function setSafetyHeaders(headers: Headers, pathname: string) {
+	try {
+		if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff');
+		if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+		if (/^\/admin(\/|$)/.test(pathname)) headers.set('x-robots-tag', 'noindex, nofollow');
+	} catch {
+		// Some responses (redirects from fetch) carry immutable headers.
+	}
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
 	const read = READS.has(request.method);
@@ -107,6 +121,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 	// Translated copies must not outlive a deploy (lib/page-cache).
 	keepPageFresh(response.headers);
+	setSafetyHeaders(response.headers, url.pathname);
 	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
 
 	const cms = await cmsRedirect(url.pathname, url.host, visitorAddress(event));

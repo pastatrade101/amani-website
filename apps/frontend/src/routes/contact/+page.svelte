@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { ArrowDown, ArrowUpRight, Clock, Compass, Mail, MapPin, MessageCircle, Phone, Star } from '@lucide/svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -7,7 +8,6 @@
 	import Enquiry from '$lib/components/home/enquiry.svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import { planHref } from '$lib/planner/plan-href';
-	import { siteInfo } from '$lib/site-info';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -32,42 +32,25 @@
 		] as (Row | null)[]).filter((row): row is Row => row !== null)
 	);
 
-	const title = `Contact us | ${siteInfo.company}`;
+	const title = 'Contact us for a free safari quote';
 	const description = 'Talk to Key2africa Tours and Safaris ltd in Arusha, Tanzania. Message us on WhatsApp or send your dates and interests for a free safari quote.';
 	let canonical = $derived(`${data.siteOrigin}/contact`);
-	let structured = $derived(JSON.stringify({
+	let structured = $derived(({
 		'@context': 'https://schema.org',
 		'@type': 'ContactPage',
-		name: title,
+		name: 'Contact us',
 		url: canonical,
 		mainEntity: {
-			'@type': 'Organization',
-			name: siteInfo.company,
-			alternateName: siteInfo.brand,
-			url: `${data.siteOrigin}/`,
-			...(contact.email ? { email: contact.email } : {}),
-			address: { '@type': 'PostalAddress', addressLocality: 'Arusha', addressCountry: 'TZ' },
+			'@id': `${data.siteOrigin}/#organization`,
 			contactPoint: [
 				{ '@type': 'ContactPoint', contactType: 'customer service', telephone: contact.whatsappNumber.replace(/\s/g, ''), url: contact.whatsappUrl },
 				...(contact.phone ? [{ '@type': 'ContactPoint', contactType: 'reservations', telephone: contact.phoneHref.replace('tel:', '') }] : [])
-			],
-			sameAs: [contact.tripadvisorUrl, ...contact.social.map((s) => s.href)]
+			]
 		}
-	}).replace(/</g, '\\u003c'));
+	}));
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={canonical} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={canonical} />
-	<meta property="og:image" content={new URL(PHOTO.ngorongoroGate, data.siteOrigin).href} />
-	<meta name="twitter:card" content="summary_large_image" />
-	{@html `<script type="application/ld+json">${structured}</script>`}
-</svelte:head>
+<Seo {title} {description} canonical="/contact" image={PHOTO.ngorongoroGate} imageAlt="The Ngorongoro Conservation Area gate" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[structured]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage} />

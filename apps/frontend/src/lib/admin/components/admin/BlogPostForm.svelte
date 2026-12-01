@@ -93,6 +93,15 @@
     }
   };
 
+  // A stored UTC timestamp as the local "YYYY-MM-DDTHH:mm" a datetime-local
+  // input shows, so saving it again (new Date(local)) keeps the same moment.
+  const toLocalInput = (value: unknown) => {
+    if (!value) return '';
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime())) return '';
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  };
+
   const loadPost = async () => {
     if (mode !== 'edit' || !postId) return;
     loading = true;
@@ -110,7 +119,7 @@
         meta_description: String(post.meta_description ?? ''),
         meta_title: String(post.meta_title ?? ''),
         og_image_url: String(post.og_image_url ?? ''),
-        published_at: post.published_at ? String(post.published_at).slice(0, 16) : '',
+        published_at: toLocalInput(post.published_at),
         slug: String(post.slug ?? ''),
         status: (post.status ?? 'draft') as PublishStatus,
         title: String(post.title ?? '')

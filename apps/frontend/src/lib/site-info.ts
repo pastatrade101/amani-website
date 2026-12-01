@@ -4,13 +4,17 @@ export const siteInfo = {
 	description: 'Explore Tanzania with Key2africa Tours and Safaris ltd. Discover private safaris, the Serengeti, Ngorongoro and Zanzibar journeys planned around you.'
 } as const;
 
+/** The website node for the home page; the company itself is printed once by the root layout (lib/seo organizationSchema). */
 export function websiteSchema(origin: string) {
 	const url = new URL('/', origin).href;
 	return {
 		'@context': 'https://schema.org',
-		'@graph': [
-			{ '@type': 'WebSite', '@id': `${url}#website`, url, name: siteInfo.company, alternateName: siteInfo.brand, publisher: { '@id': `${url}#organization` } },
-			{ '@type': 'Organization', '@id': `${url}#organization`, url, name: siteInfo.company, legalName: siteInfo.company, alternateName: siteInfo.brand }
-		]
+		'@type': 'WebSite',
+		'@id': `${url}#website`,
+		url,
+		name: siteInfo.company,
+		alternateName: siteInfo.brand,
+		inLanguage: 'en',
+		publisher: { '@id': `${url}#organization` }
 	};
 }

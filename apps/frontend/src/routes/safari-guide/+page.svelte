@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { ArrowDown } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import PageHero from '$lib/components/page-hero.svelte';
@@ -12,7 +13,6 @@
 	import Faq from '$lib/components/home/faq.svelte';
 	import Enquiry from '$lib/components/home/enquiry.svelte';
 	import { GUIDE_PAGE_KEYS, GUIDE_PATH } from '$lib/home-content';
-	import { siteInfo } from '$lib/site-info';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -36,22 +36,12 @@
 	let navItems = $derived(sections.map((section) => LINKS[section.section_key]));
 	let onPage = $derived(['top', ...navItems.map((item) => item.id), ...(enquirySection ? ['request-quote'] : [])]);
 
-	const title = `Tanzania safari guide | ${siteInfo.company}`;
+	const title = 'Tanzania safari guide: costs, length and what’s included';
 	const description = 'What a Tanzania safari costs, how long to go for, what is included and how a day on safari unfolds, from a locally owned safari company in Arusha.';
 	let canonical = $derived(`${data.siteOrigin}${GUIDE_PATH}`);
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="article" />
-	<meta property="og:url" content={canonical} />
-	<meta property="og:image" content={`${data.siteOrigin}/images/tanzania-safari-hero.jpg`} />
-	<meta name="twitter:card" content="summary_large_image" />
-	<link rel="canonical" href={canonical} />
-</svelte:head>
+<Seo {title} {description} canonical={GUIDE_PATH} image="/images/tanzania-safari-hero.jpg" imageAlt="A safari vehicle on the plains of Tanzania" type="article" breadcrumbs={[{ name: 'Safari guide', path: GUIDE_PATH }]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} onInterest={chooseInterest} tours={chrome.navTours} categories={chrome.categories} stays={chrome.navStays} {onPage} />

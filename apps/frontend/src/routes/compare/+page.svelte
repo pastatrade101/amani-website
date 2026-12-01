@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Seo from '$lib/components/seo.svelte';
 	import { onMount } from 'svelte';
 	import { ArrowRight, Check, ChevronDown, ChevronRight, Link2, MessageCircle, Plus, Star, X } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
@@ -144,13 +145,8 @@
 	let canEnquire = $derived(data.visible.includes('enquiry'));
 </script>
 
-<svelte:head>
-	<title>Compare safaris | Key2africa</title>
-	<meta name="description" content="Compare Key2africa safaris side by side: price, length, route, lodges and what each price covers." />
-	<!-- Someone's shortlist: worth sending, not worth indexing. -->
-	<meta name="robots" content="noindex, follow" />
-	<link rel="canonical" href={`${data.siteOrigin}/compare`} />
-</svelte:head>
+<!-- Someone's shortlist: worth sending, not worth indexing. -->
+<Seo title="Compare safaris" description="Compare Key2africa safaris side by side: price, length, route, lodges and what each price covers." canonical="/compare" noindex />
 
 {#snippet cell(value: Value, label: string, index: number)}
 	{#if Array.isArray(value) && value.length}

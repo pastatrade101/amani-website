@@ -25,6 +25,7 @@
 	import { languageAlternates, languageOf, preferredAddress, stripLanguage, translatedHref } from '$lib/languages';
 	import { keepLinksInLanguage, savedLanguage } from '$lib/language-preference';
 	import { keepTranslatedTitle } from '$lib/translated-title';
+	import { jsonLdText, organizationSchema } from '$lib/seo';
 	import { holdTranslation } from '$lib/keep-translation';
 
 	let { children, data } = $props();
@@ -62,6 +63,21 @@
 	// CMS favicon when one is set; the built-in mark otherwise.
 	let icon = $derived(safeUrl(data.branding?.favicon_url, ''));
 	let isPublic = $derived(!isAdminPath(page.url.pathname));
+	// The company, once on every public page; tours, articles and the website point to its @id.
+	let organization = $derived(
+		isPublic
+			? jsonLdText(
+					organizationSchema(page.url.origin, {
+						logo: safeUrl(data.branding?.logo_url, '') || null,
+						email: data.publisher?.email,
+						phone: data.publisher?.phone,
+						locality: data.publisher?.city,
+						sameAs: data.publisher?.sameAs,
+						areaServed: data.areaServed
+					})
+				)
+			: ''
+	);
 	// Every hero and card photo comes from the media host: open that connection
 	// while the page is still arriving instead of when the first <img> asks.
 	let mediaOrigin = $derived.by(() => { try { return new URL(cdnUrl(MEDIA_HOST)).origin; } catch { return ''; } });
@@ -156,6 +172,11 @@
 		<link rel="apple-touch-icon" href={icon} />
 	{:else}
 		<link rel="icon" href={favicon} />
+	{/if}
+	{#if isPublic}
+		<meta name="theme-color" content="#36312b" />
+		<meta name="application-name" content="Key2africa Tours and Safaris ltd" />
+		{@html `<script type="application/ld+json">${organization}</script>`}
 	{/if}
 </svelte:head>
 
