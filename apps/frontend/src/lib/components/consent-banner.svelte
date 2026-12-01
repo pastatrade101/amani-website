@@ -23,7 +23,7 @@
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 				<div class="flex min-w-0 items-start gap-3">
 					<span class="grid size-10 shrink-0 place-items-center rounded-xl bg-sun/20 text-navy"><Cookie class="size-5" /></span>
-					<p class="text-sm leading-6 text-muted-foreground">We’d like to use Google analytics and advertising cookies to understand how our site is used and to measure our campaigns. They’re only set if you accept.</p>
+					<p class="text-sm leading-6 text-muted-foreground">We’d like to use analytics and advertising cookies from Google and Microsoft Clarity to understand how our site is used and to measure our campaigns. They’re only set if you accept.</p>
 				</div>
 				<div class="grid shrink-0 grid-cols-2 gap-2 sm:flex">
 					<Button variant="outline" class="h-11 px-5" onclick={() => setConsent('denied')}>Decline</Button>

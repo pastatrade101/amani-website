@@ -25,7 +25,8 @@ type Severity = 'critical' | 'warning' | 'info' | 'success';
 type Priority = 'critical' | 'high' | 'medium' | 'low';
 type Confidence = 'high' | 'medium' | 'low';
 type Effort = 'easy' | 'medium' | 'hard';
-type Category = 'Traffic' | 'Engagement' | 'Conversion' | 'User Experience' | 'Leads' | 'Booking Funnel' | 'Device Performance' | 'Page Performance';
+// Shown to the owner as a small tag on each alert and action, so plain words.
+type Category = 'Visitors' | 'Engagement' | 'Enquiries' | 'Ease of use' | 'Enquiry steps';
 
 export type MetricRef = { value: number | null; source: string; changePct: number | null; status: 'direct' | 'derived' | 'na'; note?: string };
 export type CategoryScore = { key: string; label: string; score: number | null; changePct: number | null; available: boolean; reason: string; basis: string };
@@ -57,7 +58,7 @@ const previousRange = (r: ResolvedRange): ResolvedRange => {
 };
 
 const statusFor = (score: number): string =>
-  score >= 85 ? 'Excellent' : score >= 70 ? 'Good' : score >= 50 ? 'Fair' : 'Poor';
+  score >= 85 ? 'Excellent' : score >= 70 ? 'Good' : score >= 50 ? 'Fair' : 'Needs work';
 
 const confidenceFor = (sample: number): Confidence => (sample >= 200 ? 'high' : sample >= 50 ? 'medium' : 'low');
 
@@ -109,7 +110,7 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
       if (dropPct > 0 && (!biggestDrop || dropPct > biggestDrop.pct)) biggestDrop = { from: a.label, to: b.label, pct: dropPct };
     }
   }
-  const biggestDropOff = biggestDrop ? `${biggestDrop.pct}% drop · ${biggestDrop.from} → ${biggestDrop.to}` : null;
+  const biggestDropOff = biggestDrop ? `${biggestDrop.pct}% of people stop between ${biggestDrop.from.toLowerCase()} and ${biggestDrop.to.toLowerCase()}` : null;
 
   // ── Clarity friction rates (per session), only when export is live ──────────
   const cSessions = cCfg ? c!.totals.sessions ?? 0 : 0;
@@ -124,10 +125,10 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
   if (firstParty && visitors > 0) {
     const s = round(0.6 * normalize(convRate, 0, 4) + 0.4 * normalize(formConvRate, 0, 60));
     const sPrev = visitorsPrev > 0 ? round(normalize(convRatePrev, 0, 4)) : null;
-    catScores.push({ key: 'conversion', label: 'Conversion Health', score: s, changePct: sPrev != null ? pctChange(s, sPrev) : null, available: true,
-      reason: `Visitor→lead ${convRate}% · form completion ${formConvRate}%`, basis: 'Derived from website analytics' });
+    catScores.push({ key: 'conversion', label: 'Enquiries', score: s, changePct: sPrev != null ? pctChange(s, sPrev) : null, available: true,
+      reason: `${convRate}% of visitors enquire · ${formConvRate}% finish the form`, basis: 'Derived from website analytics' });
   } else {
-    catScores.push({ key: 'conversion', label: 'Conversion Health', score: null, changePct: null, available: false, reason: 'No visitors recorded in this period yet.', basis: 'Derived from website analytics' });
+    catScores.push({ key: 'conversion', label: 'Enquiries', score: null, changePct: null, available: false, reason: 'Fills in once visitors arrive.', basis: 'Derived from website analytics' });
   }
   // Engagement Health — scroll depth (Clarity) + interactions per visitor.
   if ((scrollDepth != null) || (firstParty && visitors > 0)) {
@@ -136,28 +137,28 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
     if (scrollDepth != null) engParts.push(normalize(scrollDepth, 20, 80));
     if (firstParty && visitors > 0) engParts.push(normalize(perVisitor, 1, 6));
     const s = engParts.length ? round(engParts.reduce((a, b) => a + b, 0) / engParts.length) : null;
-    catScores.push({ key: 'engagement', label: 'Engagement Health', score: s, changePct: null, available: s != null,
-      reason: scrollDepth != null ? `Avg scroll ${round(scrollDepth)}% · ${perVisitor.toFixed(1)} interactions/visitor` : `${perVisitor.toFixed(1)} interactions/visitor`,
+    catScores.push({ key: 'engagement', label: 'Engagement', score: s, changePct: null, available: s != null,
+      reason: scrollDepth != null ? `Visitors see ${round(scrollDepth)}% of a page · ${perVisitor.toFixed(1)} actions each` : `${perVisitor.toFixed(1)} actions per visitor`,
       basis: 'Derived from website analytics' });
   } else {
-    catScores.push({ key: 'engagement', label: 'Engagement Health', score: null, changePct: null, available: false, reason: 'Needs visitor activity or Clarity scroll data.', basis: 'Derived from website analytics' });
+    catScores.push({ key: 'engagement', label: 'Engagement', score: null, changePct: null, available: false, reason: 'Fills in once visitors start browsing.', basis: 'Derived from website analytics' });
   }
   // UX Health — Clarity friction (rage/dead clicks). Needs Clarity export.
   if (rageRate != null || deadRate != null) {
     const penalty = (rageRate ?? 0) * 4 + (deadRate ?? 0) * 2; // each 1% of sessions costs points
     const s = round(clamp(100 - penalty));
-    catScores.push({ key: 'ux', label: 'UX Health', score: s, changePct: null, available: true,
-      reason: `${(rageRate ?? 0).toFixed(1)}% rage-click · ${(deadRate ?? 0).toFixed(1)}% dead-click sessions`, basis: 'Derived from website analytics' });
+    catScores.push({ key: 'ux', label: 'Ease of use', score: s, changePct: null, available: true,
+      reason: `Repeated clicks in ${(rageRate ?? 0).toFixed(1)}% of visits · unresponsive clicks in ${(deadRate ?? 0).toFixed(1)}%`, basis: 'Derived from website analytics' });
   } else {
-    catScores.push({ key: 'ux', label: 'UX Health', score: null, changePct: null, available: false, reason: 'Connect Clarity data export for friction signals.', basis: 'Derived from website analytics' });
+    catScores.push({ key: 'ux', label: 'Ease of use', score: null, changePct: null, available: false, reason: 'Fills in once Microsoft Clarity is fully connected.', basis: 'Derived from website analytics' });
   }
   // Traffic Quality — quick-back / bounce proxy (Clarity).
   if (quickBackRate != null) {
     const s = round(clamp(100 - quickBackRate));
-    catScores.push({ key: 'traffic', label: 'Traffic Quality', score: s, changePct: null, available: true,
-      reason: `${quickBackRate.toFixed(1)}% quick-back (bounce proxy)`, basis: 'Derived from website analytics' });
+    catScores.push({ key: 'traffic', label: 'Visit quality', score: s, changePct: null, available: true,
+      reason: `${quickBackRate.toFixed(1)}% of visitors left straight away`, basis: 'Derived from website analytics' });
   } else {
-    catScores.push({ key: 'traffic', label: 'Traffic Quality', score: null, changePct: null, available: false, reason: 'Connect Clarity data export for bounce signals.', basis: 'Derived from website analytics' });
+    catScores.push({ key: 'traffic', label: 'Visit quality', score: null, changePct: null, available: false, reason: 'Fills in once Microsoft Clarity is fully connected.', basis: 'Derived from website analytics' });
   }
 
   // ── overall health = mean of available category scores ──────────────────────
@@ -166,32 +167,32 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
 
   // ── alerts (rule-based on real conditions) ──────────────────────────────────
   const alerts: Alert[] = [];
-  if (!ga4Cfg) alerts.push({ id: 'ga4-off', severity: 'info', category: 'Traffic', title: 'GA4 not connected', detail: 'Session, page-view and traffic-source data is unavailable until GA4 Data API credentials are set.', metric: null });
-  if (!cCfg) alerts.push({ id: 'clarity-off', severity: 'info', category: 'User Experience', title: 'Clarity data export not connected', detail: 'Rage/dead-click, scroll and friction signals need the Clarity Data Export API token.', metric: null });
-  if (firstParty && visitors > 0 && leads === 0) alerts.push({ id: 'no-leads', severity: 'warning', category: 'Leads', title: 'No leads recorded this period', detail: `${visitors} visitors but 0 leads — check that CTAs and the enquiry form are reachable and working.`, metric: `${visitors} visitors · 0 leads` });
-  if (formOpens > 0 && formSubs === 0) alerts.push({ id: 'form-abandon', severity: 'critical', category: 'Conversion', title: 'Forms opened but never submitted', detail: `${formOpens} form opens with 0 submissions — a likely form error or excessive friction is blocking completion.`, metric: `${formOpens} opens · 0 submits` });
-  else if (formOpens >= 10 && rate(formSubs, formOpens) < 20) alerts.push({ id: 'low-form-conv', severity: 'warning', category: 'Conversion', title: 'Low form completion rate', detail: `Only ${round(rate(formSubs, formOpens))}% of opened forms are submitted — shorten the form or clarify required fields.`, metric: `${round(rate(formSubs, formOpens))}% completion` });
+  if (!ga4Cfg) alerts.push({ id: 'ga4-off', severity: 'info', category: 'Visitors', title: 'Google Analytics is not connected yet', detail: 'Sessions, page views and where visitors come from will appear here once your web team finishes connecting Google Analytics. Nothing is wrong with the site.', metric: null });
+  if (!cCfg) alerts.push({ id: 'clarity-off', severity: 'info', category: 'Ease of use', title: 'Clarity numbers are not connected yet', detail: 'Click, scroll and frustration numbers will appear here once your web team finishes connecting Microsoft Clarity. Nothing is wrong with the site.', metric: null });
+  if (firstParty && visitors > 0 && leads === 0) alerts.push({ id: 'no-leads', severity: 'warning', category: 'Enquiries', title: 'No enquiries yet this period', detail: `${visitors} people visited but nobody has sent an enquiry yet. It is worth sending a test enquiry to check the form works.`, metric: `${visitors} visitors · 0 enquiries` });
+  if (formOpens > 0 && formSubs === 0) alerts.push({ id: 'form-abandon', severity: 'critical', category: 'Enquiries', title: 'Forms opened but none sent', detail: `${formOpens} people opened an enquiry form but none sent it. The form may have a problem, so send a test enquiry and tell your web team if it fails.`, metric: `${formOpens} opened · 0 sent` });
+  else if (formOpens >= 10 && rate(formSubs, formOpens) < 20) alerts.push({ id: 'low-form-conv', severity: 'warning', category: 'Enquiries', title: 'Few people finish the enquiry form', detail: `${round(rate(formSubs, formOpens))}% of people who open the form send it. A shorter form with fewer required fields usually helps.`, metric: `${round(rate(formSubs, formOpens))}% finish` });
   const visChange = pctChange(visitors, visitorsPrev);
-  if (visChange != null && visChange <= -30 && visitorsPrev >= 20) alerts.push({ id: 'traffic-drop', severity: 'warning', category: 'Traffic', title: 'Sudden traffic decline', detail: `Visitors fell ${Math.abs(visChange)}% vs the previous period (${visitorsPrev} → ${visitors}).`, metric: `${visChange}% visitors` });
+  if (visChange != null && visChange <= -30 && visitorsPrev >= 20) alerts.push({ id: 'traffic-drop', severity: 'warning', category: 'Visitors', title: 'Fewer visitors than last period', detail: `Visitors fell ${Math.abs(visChange)}% compared with the previous period (${visitorsPrev} → ${visitors}).`, metric: `${visChange}% visitors` });
   const convChange = pctChange(convRate, convRatePrev);
-  if (convChange != null && convChange <= -20 && leadsPrev > 0) alerts.push({ id: 'conv-drop', severity: 'warning', category: 'Conversion', title: 'Conversion rate declining', detail: `Lead conversion dropped ${Math.abs(convChange)}% vs the previous period.`, metric: `${convChange}% conversion` });
-  if (rageRate != null && rageRate >= 5) alerts.push({ id: 'rage', severity: 'warning', category: 'User Experience', title: 'High rage-click activity', detail: `${rageRate.toFixed(1)}% of sessions include rage clicks — investigate the elements users repeatedly click.`, metric: `${rageRate.toFixed(1)}% sessions`, deepLink: 'impressions' });
-  if (deadRate != null && deadRate >= 5) alerts.push({ id: 'dead', severity: 'warning', category: 'User Experience', title: 'High dead-click activity', detail: `${deadRate.toFixed(1)}% of sessions include dead clicks — users click elements that do nothing.`, metric: `${deadRate.toFixed(1)}% sessions`, deepLink: 'impressions' });
-  if (scrollDepth != null && scrollDepth < 40 && cSessions >= 30) alerts.push({ id: 'scroll', severity: 'warning', category: 'Engagement', title: 'Poor scroll depth', detail: `Average scroll depth is ${round(scrollDepth)}% — most visitors never reach lower-page content.`, metric: `${round(scrollDepth)}% avg scroll`, deepLink: 'heatmaps' });
-  if (visChange != null && visChange >= 30 && visitorsPrev >= 20) alerts.push({ id: 'traffic-up', severity: 'success', category: 'Traffic', title: 'Traffic increased', detail: `Visitors rose ${visChange}% vs the previous period — a good moment to double down on what's working.`, metric: `+${visChange}% visitors` });
+  if (convChange != null && convChange <= -20 && leadsPrev > 0) alerts.push({ id: 'conv-drop', severity: 'warning', category: 'Enquiries', title: 'Fewer visitors are enquiring', detail: `The share of visitors who send an enquiry fell ${Math.abs(convChange)}% compared with the previous period.`, metric: `${convChange}% enquiry rate` });
+  if (rageRate != null && rageRate >= 5) alerts.push({ id: 'rage', severity: 'warning', category: 'Ease of use', title: 'Visitors are clicking repeatedly', detail: `${rageRate.toFixed(1)}% of visits include repeated clicks on the same spot, usually a sign something feels slow or broken. The Clarity recordings show where.`, metric: `${rageRate.toFixed(1)}% of visits`, deepLink: 'impressions' });
+  if (deadRate != null && deadRate >= 5) alerts.push({ id: 'dead', severity: 'warning', category: 'Ease of use', title: 'Clicks that do nothing', detail: `${deadRate.toFixed(1)}% of visits include clicks on things that don't respond, such as a photo or text people expect to open.`, metric: `${deadRate.toFixed(1)}% of visits`, deepLink: 'impressions' });
+  if (scrollDepth != null && scrollDepth < 40 && cSessions >= 30) alerts.push({ id: 'scroll', severity: 'warning', category: 'Engagement', title: 'Most visitors don\'t scroll far', detail: `On average visitors see ${round(scrollDepth)}% of a page, so content lower down is often missed.`, metric: `${round(scrollDepth)}% seen`, deepLink: 'heatmaps' });
+  if (visChange != null && visChange >= 30 && visitorsPrev >= 20) alerts.push({ id: 'traffic-up', severity: 'success', category: 'Visitors', title: 'More visitors than last period', detail: `Visitors rose ${visChange}% compared with the previous period. A good moment to keep doing what's working.`, metric: `+${visChange}% visitors` });
   const sevRank: Record<Severity, number> = { critical: 0, warning: 1, info: 2, success: 3 };
   alerts.sort((a, b) => sevRank[a.severity] - sevRank[b.severity]);
 
   // ── prioritized improvement actions (rule-based) ────────────────────────────
   const conf = confidenceFor(visitors || cSessions);
   const actions: Action[] = [];
-  if (formOpens > 0 && formSubs === 0) actions.push({ id: 'fix-form', priority: 'critical', category: 'Conversion', issue: 'Form submission failure', supportingMetric: `${formOpens} opens · 0 submissions`, why: 'Visitors are trying to enquire but none complete — this is direct lost lead volume.', fix: 'Test the enquiry form end-to-end; check validation, required fields and the submit handler.', expectedOutcome: 'Recover blocked lead submissions', effort: 'medium', confidence: conf });
-  if (biggestDrop && biggestDrop.pct >= 60 && biggestDrop.from !== 'Booked') actions.push({ id: 'dropoff', priority: 'high', category: 'Booking Funnel', issue: `Steep drop at ${biggestDrop.from} → ${biggestDrop.to}`, supportingMetric: `${biggestDrop.pct}% drop`, why: 'The largest funnel leak is here — fixing it lifts everything downstream.', fix: `Review the ${biggestDrop.to.toLowerCase()} step for friction, clarity and load speed.`, expectedOutcome: 'Reduced funnel abandonment', effort: 'medium', confidence: conf });
-  if (rageRate != null && rageRate >= 5) actions.push({ id: 'rage-fix', priority: 'high', category: 'User Experience', issue: 'Rage clicks on interactive elements', supportingMetric: `${rageRate.toFixed(1)}% of sessions`, why: 'Repeated clicking signals confusion or slow/broken responses, eroding trust.', fix: 'Open the Clarity recordings for rage-clicked pages and fix the unresponsive elements.', expectedOutcome: 'Reduced friction & abandonment', effort: 'medium', confidence: conf, deepLink: 'impressions' });
-  if (scrollDepth != null && scrollDepth < 40 && cSessions >= 30) actions.push({ id: 'scroll-fix', priority: 'medium', category: 'Engagement', issue: 'Key content sits below the fold', supportingMetric: `${round(scrollDepth)}% avg scroll`, why: 'Most visitors leave before seeing lower sections, so CTAs there under-perform.', fix: 'Move primary CTAs and proof higher; tighten above-the-fold content.', expectedOutcome: 'Higher CTA engagement', effort: 'easy', confidence: conf, deepLink: 'heatmaps' });
-  if (whatsapp === 0 && visitors >= 30) actions.push({ id: 'wa-cta', priority: 'medium', category: 'Conversion', issue: 'WhatsApp CTA getting no clicks', supportingMetric: `0 clicks · ${visitors} visitors`, why: 'WhatsApp is the fastest booking path for this audience but it is being missed.', fix: 'Raise the WhatsApp CTA visibility (sticky/above-the-fold) and label it clearly.', expectedOutcome: 'Higher CTA engagement', effort: 'easy', confidence: conf });
-  if (formOpens >= 10 && formSubs > 0 && rate(formSubs, formOpens) < 30) actions.push({ id: 'form-len', priority: 'medium', category: 'Conversion', issue: 'Form completion is low', supportingMetric: `${round(rate(formSubs, formOpens))}% completion`, why: 'Long or unclear forms lose people who were ready to enquire.', fix: 'Reduce required fields and split into clear steps.', expectedOutcome: 'Improved form completion', effort: 'easy', confidence: conf });
-  if (deadRate != null && deadRate >= 5) actions.push({ id: 'dead-fix', priority: 'low', category: 'User Experience', issue: 'Dead clicks on non-interactive elements', supportingMetric: `${deadRate.toFixed(1)}% of sessions`, why: 'Users expect these elements to do something — a small affordance fix helps.', fix: 'Make clicked-but-static elements interactive, or remove the affordance.', expectedOutcome: 'Reduced confusion', effort: 'easy', confidence: conf, deepLink: 'impressions' });
+  if (formOpens > 0 && formSubs === 0) actions.push({ id: 'fix-form', priority: 'critical', category: 'Enquiries', issue: 'The enquiry form may not be sending', supportingMetric: `${formOpens} opened · 0 sent`, why: 'People are trying to enquire but none get through, so these are enquiries you could be missing.', fix: 'Send a test enquiry yourself. If it does not arrive, ask your web team to check the form.', expectedOutcome: 'Enquiries get through again', effort: 'medium', confidence: conf });
+  if (biggestDrop && biggestDrop.pct >= 60 && biggestDrop.from !== 'Booked') actions.push({ id: 'dropoff', priority: 'high', category: 'Enquiry steps', issue: `Many people stop between ${biggestDrop.from.toLowerCase()} and ${biggestDrop.to.toLowerCase()}`, supportingMetric: `${biggestDrop.pct}% stop here`, why: 'This is the step where you lose the most people, so improving it helps the most.', fix: `Look at the ${biggestDrop.to.toLowerCase()} step: is it clear, quick and easy to use on a phone?`, expectedOutcome: 'More people reach the end', effort: 'medium', confidence: conf });
+  if (rageRate != null && rageRate >= 5) actions.push({ id: 'rage-fix', priority: 'high', category: 'Ease of use', issue: 'Some buttons or links feel unresponsive', supportingMetric: `${rageRate.toFixed(1)}% of visits`, why: 'Repeated clicking usually means something is slow or not working, which can put people off.', fix: 'Watch a few Clarity recordings of those pages and ask your web team to fix what does not respond.', expectedOutcome: 'Smoother visits, fewer people leaving', effort: 'medium', confidence: conf, deepLink: 'impressions' });
+  if (scrollDepth != null && scrollDepth < 40 && cSessions >= 30) actions.push({ id: 'scroll-fix', priority: 'medium', category: 'Engagement', issue: 'Important content is far down the page', supportingMetric: `${round(scrollDepth)}% of a page seen`, why: 'Most visitors leave before reaching the lower sections, so buttons there are rarely seen.', fix: 'Move the main buttons and your strongest selling points higher up the page.', expectedOutcome: 'More clicks on your main buttons', effort: 'easy', confidence: conf, deepLink: 'heatmaps' });
+  if (whatsapp === 0 && visitors >= 30) actions.push({ id: 'wa-cta', priority: 'medium', category: 'Enquiries', issue: 'Nobody is tapping WhatsApp yet', supportingMetric: `0 taps · ${visitors} visitors`, why: 'WhatsApp is often the quickest way for travellers to reach you, but visitors are not finding it.', fix: 'Make the WhatsApp button easier to see and label it clearly.', expectedOutcome: 'More WhatsApp conversations', effort: 'easy', confidence: conf });
+  if (formOpens >= 10 && formSubs > 0 && rate(formSubs, formOpens) < 30) actions.push({ id: 'form-len', priority: 'medium', category: 'Enquiries', issue: 'Few people finish the enquiry form', supportingMetric: `${round(rate(formSubs, formOpens))}% finish`, why: 'Long or unclear forms lose people who were ready to enquire.', fix: 'Ask for fewer details up front and split the form into short, clear steps.', expectedOutcome: 'More finished enquiries', effort: 'easy', confidence: conf });
+  if (deadRate != null && deadRate >= 5) actions.push({ id: 'dead-fix', priority: 'low', category: 'Ease of use', issue: 'People click things that do nothing', supportingMetric: `${deadRate.toFixed(1)}% of visits`, why: 'Visitors expect these to open or do something; a small change removes the confusion.', fix: 'Make those items clickable, or make it clearer that they are not.', expectedOutcome: 'Less confusion', effort: 'easy', confidence: conf, deepLink: 'impressions' });
   const prioRank: Record<Priority, number> = { critical: 0, high: 1, medium: 2, low: 3 };
   actions.sort((a, b) => prioRank[a.priority] - prioRank[b.priority]);
 
@@ -206,13 +207,13 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
       const prevV = byDay[i - 1].visitors;
       const ch = pctChange(d.visitors, prevV);
       if (ch != null && Math.abs(ch) >= 50 && Math.max(d.visitors, prevV) >= Math.max(5, mean)) {
-        timeline.push({ when: d.date, date: d.date, label: ch > 0 ? `Traffic spiked ${ch}%` : `Traffic fell ${Math.abs(ch)}%`, detail: `${prevV} → ${d.visitors} visitors`, direction: ch > 0 ? 'up' : 'down' });
+        timeline.push({ when: d.date, date: d.date, label: ch > 0 ? `Visitors up ${ch}% on the day before` : `Visitors down ${Math.abs(ch)}% on the day before`, detail: `${prevV} → ${d.visitors} visitors`, direction: ch > 0 ? 'up' : 'down' });
       }
     });
   }
   // period-level markers (real, from prev-vs-current)
-  if (visChange != null && Math.abs(visChange) >= 15 && visitorsPrev >= 10) timeline.push({ when: 'This period', date: range.toIso.slice(0, 10), label: `Visitors ${visChange > 0 ? 'up' : 'down'} ${Math.abs(visChange)}% vs previous`, detail: `${visitorsPrev} → ${visitors}`, direction: visChange > 0 ? 'up' : 'down' });
-  if (convChange != null && Math.abs(convChange) >= 15 && leadsPrev > 0) timeline.push({ when: 'This period', date: range.toIso.slice(0, 10), label: `Conversion ${convChange > 0 ? 'up' : 'down'} ${Math.abs(convChange)}% vs previous`, detail: `${convRatePrev}% → ${convRate}%`, direction: convChange > 0 ? 'up' : 'down' });
+  if (visChange != null && Math.abs(visChange) >= 15 && visitorsPrev >= 10) timeline.push({ when: 'This period', date: range.toIso.slice(0, 10), label: `Visitors ${visChange > 0 ? 'up' : 'down'} ${Math.abs(visChange)}% on the previous period`, detail: `${visitorsPrev} → ${visitors}`, direction: visChange > 0 ? 'up' : 'down' });
+  if (convChange != null && Math.abs(convChange) >= 15 && leadsPrev > 0) timeline.push({ when: 'This period', date: range.toIso.slice(0, 10), label: `Enquiry rate ${convChange > 0 ? 'up' : 'down'} ${Math.abs(convChange)}% on the previous period`, detail: `${convRatePrev}% → ${convRate}%`, direction: convChange > 0 ? 'up' : 'down' });
   timeline.sort((a, b) => b.date.localeCompare(a.date));
 
   const criticalCount = alerts.filter((a) => a.severity === 'critical').length;
@@ -224,7 +225,7 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
 
   return {
     generatedAt: new Date().toISOString(),
-    range: { from: range.fromIso, to: range.toIso, days: range.days, label: `${range.days}-day` },
+    range: { from: range.fromIso, to: range.toIso, days: range.days, label: range.days === 1 ? 'This day' : `Last ${range.days} days` },
     previousRange: { from: prev.fromIso, to: prev.toIso },
     sources: { firstParty, ga4: ga4Cfg, clarity: cCfg },
     health: {
@@ -239,14 +240,14 @@ export const getWebsiteIntelligence = async (range: ResolvedRange): Promise<Webs
     executive: {
       metrics: {
         visitors: ref(firstParty ? visitors : null, 'website', pctChange(visitors, visitorsPrev), 'direct'),
-        sessions: ref(ga4Sessions, 'ga4', null, ga4Cfg ? 'direct' : 'na', ga4Cfg ? undefined : 'Connect GA4'),
-        pageViews: ref(ga4Views, 'ga4', null, ga4Cfg ? 'direct' : 'na', ga4Cfg ? undefined : 'Connect GA4'),
+        sessions: ref(ga4Sessions, 'ga4', null, ga4Cfg ? 'direct' : 'na', ga4Cfg ? undefined : 'Shows once Google Analytics is connected'),
+        pageViews: ref(ga4Views, 'ga4', null, ga4Cfg ? 'direct' : 'na', ga4Cfg ? undefined : 'Shows once Google Analytics is connected'),
         interactions: ref(firstParty ? interactions : null, 'website', null, 'direct'),
-        leads: ref(firstParty ? leads : null, 'makutano', pctChange(leads, leadsPrev), 'direct'),
-        conversionRate: ref(firstParty ? convRate : null, 'makutano', pctChange(convRate, convRatePrev), 'derived'),
+        leads: ref(firstParty ? leads : null, 'enquiries', pctChange(leads, leadsPrev), 'direct'),
+        conversionRate: ref(firstParty ? convRate : null, 'enquiries', pctChange(convRate, convRatePrev), 'derived'),
         formOpens: ref(firstParty ? formOpens : null, 'website', null, 'direct'),
         formSubmissions: ref(firstParty ? formSubs : null, 'website', null, 'direct'),
-        bookingRequests: ref(firstParty ? bookingRequests : null, 'makutano', null, 'direct'),
+        bookingRequests: ref(firstParty ? bookingRequests : null, 'enquiries', null, 'direct'),
         whatsappClicks: ref(firstParty ? whatsapp : null, 'website', null, 'direct')
       },
       biggestDropOff,

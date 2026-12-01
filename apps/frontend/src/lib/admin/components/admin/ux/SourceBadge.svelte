@@ -1,14 +1,13 @@
 <script lang="ts">
-  // Provenance chip — every metric declares which real source it came from, so
-  // the dashboard never blurs GA4 / Clarity / first-party data together. New
-  // providers just add a row here; no UI redesign needed.
-  export let source = 'makutano';
+  // Where a number comes from, so the dashboard never blurs Google, Clarity and
+  // the site's own records together. New providers just add a row here.
+  export let source = 'website';
 
   const MAP: Record<string, { label: string; color: string }> = {
-    makutano: { label: 'Makutano AI', color: '#153733' },
-    business: { label: 'Makutano AI', color: '#153733' },
-    website: { label: 'Website Tracking', color: '#4A3728' },
-    ga4: { label: 'GA4', color: '#E37400' },
+    website: { label: 'Your website', color: '#39332b' },
+    enquiries: { label: 'Your enquiries', color: '#39332b' },
+    business: { label: 'Your enquiries', color: '#39332b' },
+    ga4: { label: 'Google Analytics', color: '#E37400' },
     clarity: { label: 'Microsoft Clarity', color: '#977a35' },
     gsc: { label: 'Search Console', color: '#cbae6b' },
     'google-ads': { label: 'Google Ads', color: '#cbae6b' },
@@ -18,10 +17,7 @@
   $: cfg = MAP[source] ?? { label: source, color: '#7A8B87' };
 </script>
 
-<span
-  class="inline-flex items-center gap-1 rounded-full bg-ink/[0.04] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.04em] text-ink/50"
-  title={`Source: ${cfg.label}`}
->
-  <span class="h-1.5 w-1.5 shrink-0 rounded-full" style={`background:${cfg.color}`}></span>
-  {cfg.label}
+<span class="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-ink/50" title={`From ${cfg.label}`}>
+  <span class="size-1.5 shrink-0 rounded-full" style={`background:${cfg.color}`} aria-hidden="true"></span>
+  <span class="truncate">{cfg.label}</span>
 </span>

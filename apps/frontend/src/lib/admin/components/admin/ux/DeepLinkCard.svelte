@@ -8,37 +8,35 @@
   export let desc: string;
   export let href: string;
   export let icon: typeof ArrowUpRight;
-  export let accent = '#977a35';
   export let enabled = true;
 </script>
 
 {#if enabled}
   <a
-    class="group flex items-start gap-3 rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_1px_2px_rgba(28,26,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-[color:var(--a)]/40 hover:shadow-[0_10px_26px_rgba(28,26,22,0.09)]"
-    style={`--a:${accent}`}
-    href={href}
+    class="group flex min-w-0 items-start gap-3 rounded-xl border border-ink/10 bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    {href}
     target="_blank"
     rel="noopener noreferrer"
   >
-    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={`background:${accent}14;color:${accent}`}>
-      <svelte:component this={icon} size={19} strokeWidth={2.1} />
+    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-sand text-ink/65">
+      <svelte:component this={icon} size={17} strokeWidth={2.1} />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="flex items-center gap-1 text-[13px] font-bold text-ink/85">
+      <span class="flex items-center gap-1 text-[13px] font-semibold text-ink/85">
         {title}
-        <ArrowUpRight size={13} strokeWidth={2.6} class="text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-[color:var(--a)]" />
+        <ArrowUpRight size={13} strokeWidth={2.4} class="shrink-0 text-ink/35 transition group-hover:translate-x-0.5 group-hover:text-ink/70" />
       </span>
-      <span class="mt-0.5 block text-[11.5px] leading-4 text-ink/50">{desc}</span>
+      <span class="mt-0.5 block text-xs leading-4 text-ink/55">{desc}</span>
     </span>
   </a>
 {:else}
-  <div class="flex items-start gap-3 rounded-2xl border border-dashed border-ink/12 bg-sand/20 p-4 opacity-70">
-    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/[0.05] text-ink/35">
-      <svelte:component this={icon} size={19} strokeWidth={2.1} />
+  <div class="flex min-w-0 items-start gap-3 rounded-xl border border-ink/10 bg-surface/60 p-4">
+    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ink/[0.04] text-ink/35">
+      <svelte:component this={icon} size={17} strokeWidth={2.1} />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="text-[13px] font-bold text-ink/50">{title}</span>
-      <span class="mt-0.5 block text-[11.5px] leading-4 text-ink/40">Connect Clarity to enable</span>
+      <span class="block text-[13px] font-semibold text-ink/55">{title}</span>
+      <span class="mt-0.5 block text-xs leading-4 text-ink/45">Available once Clarity is connected</span>
     </span>
   </div>
 {/if}

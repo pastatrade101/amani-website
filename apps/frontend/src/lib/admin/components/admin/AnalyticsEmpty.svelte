@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ArrowRight } from '@lucide/svelte';
+  import { Lightbulb, type ArrowRight } from '@lucide/svelte';
 
   // Onboarding empty state: says what will appear here and how to make it happen,
   // instead of a blank "No data yet" box. `icon` is any Lucide icon component.
@@ -10,18 +10,15 @@
   export let minHeight = 220;
 </script>
 
-<div
-  class="grid place-items-center gap-2.5 rounded-xl border border-dashed border-ink/15 bg-sand/20 px-6 py-8 text-center"
-  style={`min-height:${minHeight}px`}
->
-  <span class="grid h-12 w-12 place-items-center rounded-2xl bg-forest/10 text-forest ring-1 ring-ink/5 dark:text-brand-gold">
-    <svelte:component this={icon} size={22} strokeWidth={1.8} />
+<div class="grid place-items-center content-center gap-2 px-4 py-6 text-center" style={`min-height:${minHeight}px`}>
+  <span class="grid size-10 place-items-center rounded-xl bg-sand text-ink/55">
+    <svelte:component this={icon} size={19} strokeWidth={1.9} />
   </span>
-  <p class="text-sm font-bold text-ink/75">{title}</p>
-  {#if description}<p class="max-w-sm text-xs leading-5 text-ink/55">{description}</p>{/if}
+  <p class="mt-1 text-sm font-semibold text-ink/80">{title}</p>
+  {#if description}<p class="max-w-sm text-[13px] leading-5 text-ink/55">{description}</p>{/if}
   {#if hint}
-    <p class="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-brand-gold/12 px-3 py-1 text-[11px] font-semibold text-clay">
-      <span aria-hidden="true">💡</span> {hint}
+    <p class="mt-1 inline-flex max-w-sm items-start gap-1.5 text-left text-xs leading-5 text-ink/50">
+      <Lightbulb size={14} class="mt-0.5 shrink-0 text-ink/40" /> <span>{hint}</span>
     </p>
   {/if}
 </div>

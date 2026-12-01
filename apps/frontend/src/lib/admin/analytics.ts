@@ -3,6 +3,7 @@ import { API_URL } from '$lib/admin/config/env';
 import { getConsent } from '$lib/admin/consent';
 import { captureVisit, safeCampaignValue, visitDetails } from '$lib/tracking/attribution';
 import { sendToGoogle, pushEvent } from '$lib/tracking/data-layer';
+import { clarityEvent } from '$lib/tracking/clarity';
 import { debugOn, isProdHost } from '$lib/tracking/host';
 
 // ----------------------------------------------------------------------------
@@ -172,6 +173,8 @@ const emit = (name: AnalyticsEventName, meta: EventMeta, google: GoogleExtras = 
     // A lead says which channel it came through, for the GA4 per-channel split.
     const lead = googleName === 'generate_lead' ? { lead_source: params.lead_source ?? params.lead_type } : {};
     sendToGoogle(googleName, { ...params, ...lead, ...google });
+    // Microsoft Clarity: the event's name only, to filter recordings by it.
+    clarityEvent(name, googleName);
 
     if (debugOn()) console.info('[analytics] first-party', name, params);
     if (!isProdHost()) return;

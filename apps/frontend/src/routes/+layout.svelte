@@ -18,6 +18,7 @@
 	import { isAdminPath } from '$lib/tracking/host';
 	import { installLinkTracking } from '$lib/tracking/link-tracking';
 	import { initTags } from '$lib/tracking/tags';
+	import { clarityPage, initClarity } from '$lib/tracking/clarity';
 	import favicon from '$lib/assets/favicon.svg';
 	import { cdnUrl } from '$lib/admin/img';
 	import { MEDIA_HOST } from '$lib/media-photos';
@@ -46,6 +47,13 @@
 	// the page in that language rather than the English one in place.
 	beforeNavigate((navigation) => {
 		if (!navigation.to || navigation.willUnload) return;
+		// Into the CMS from a public page: a fresh load, so no visitor tag or
+		// recording that started on the public page follows staff in.
+		if (isAdminPath(navigation.to.url.pathname) && !isAdminPath(window.location.pathname)) {
+			navigation.cancel();
+			window.location.assign(navigation.to.url.href);
+			return;
+		}
 		const next = translatedHref(languageOf(window.location.pathname), navigation.to.url.href, window.location.href);
 		if (!next) return;
 		navigation.cancel();
@@ -73,6 +81,7 @@
 		// Pages render in US dollars; the visitor's currency takes over once hydrated.
 		void initCurrency();
 		initTags();
+		initClarity();
 		trackSession();
 		const stopLinks = installLinkTracking();
 		const stopConsent = consent.subscribe((value) => value === 'granted' && rememberFirstTouch());
@@ -132,7 +141,10 @@
 	});
 	// Runs for the first page too: the tags are set not to send their own page view.
 	afterNavigate(({ to }) => {
-		if (to && !isAdminPath(to.url.pathname)) trackPageView();
+		if (to && !isAdminPath(to.url.pathname)) {
+			trackPageView();
+			clarityPage(to.url.pathname);
+		}
 	});
 </script>
 

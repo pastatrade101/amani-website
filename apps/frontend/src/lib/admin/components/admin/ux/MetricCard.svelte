@@ -10,7 +10,7 @@
   export let label: string;
   export let value: number | null = null;
   export let format: 'number' | 'percent' | 'duration' | 'currency' = 'number';
-  export let source = 'makutano';
+  export let source = 'website';
   export let available = true;
   export let deepLink: string | undefined = undefined;
   export let deepLinkLabel = 'Open in Clarity';
@@ -35,23 +35,21 @@
     return `${m}m ${s % 60}s`;
   };
   $: show = available && value != null && Number.isFinite(value);
-  $: emptyLabel = emptyText || (deepLink ? 'Available in Clarity' : 'No data yet');
+  $: emptyLabel = emptyText || (deepLink ? 'Shows once Clarity is fully connected' : 'Shows once connected');
 </script>
 
-<div
-  class="group relative flex flex-col rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_1px_2px_rgba(28,26,22,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-[0_10px_28px_rgba(28,26,22,0.09)]"
->
+<div class="flex min-w-0 flex-col rounded-xl border border-ink/10 bg-surface p-4 shadow-card">
   <div class="flex items-start justify-between gap-2">
     <div class="flex min-w-0 items-center gap-2">
       {#if icon}
-        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg" style={`background:${accent}14;color:${accent}`}>
-          <svelte:component this={icon} size={15} strokeWidth={2.2} />
+        <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-sand text-ink/60">
+          <svelte:component this={icon} size={14} strokeWidth={2.2} />
         </span>
       {/if}
-      <p class="truncate text-[12px] font-semibold text-ink/60" title={label}>{label}</p>
+      <p class="line-clamp-2 text-[13px] font-medium leading-4 text-ink/70 sm:truncate" title={label}>{label}</p>
     </div>
     {#if show && series.length > 1}
-      <Sparkline data={series} color={accent} width={62} height={22} />
+      <span class="hidden shrink-0 sm:block"><Sparkline data={series} color="#39332b" width={56} height={20} /></span>
     {/if}
   </div>
 
@@ -59,35 +57,35 @@
     <div class="mt-3 h-7 w-24 animate-pulse rounded-md bg-ink/[0.06]"></div>
     <div class="mt-2.5 h-3 w-20 animate-pulse rounded bg-ink/[0.05]"></div>
   {:else if show}
-    <p class="mt-2 text-[26px] font-extrabold leading-none tracking-tight text-heading">
-      {#if format === 'currency'}${''}<Counter value={value ?? 0} />
-      {:else if format === 'percent'}<Counter value={value ?? 0} suffix="%" />
-      {:else if format === 'duration'}{duration(value ?? 0)}
-      {:else}<Counter value={value ?? 0} />{/if}
-    </p>
-    <div class="mt-2.5 flex items-center justify-between gap-2">
-      <SourceBadge {source} />
-      <span class="flex items-center gap-2">
-        {#if changePct != null}
-          <span class={`inline-flex items-center gap-0.5 text-[11px] font-bold ${changeGood ? 'text-emerald-600' : 'text-red-500'}`} title="vs previous period">
-            <svelte:component this={changeUp ? ArrowUpRight : ArrowDownRight} size={12} strokeWidth={2.6} />{Math.abs(changePct)}%
-          </span>
-        {/if}
-        {#if hint}<span class="truncate text-[10px] text-ink/40" title={hint}>{hint}</span>{/if}
+    <p class="mt-3 flex items-baseline justify-between gap-2">
+      <span class="text-2xl font-semibold leading-none tracking-[-0.02em] text-heading tabular-nums">
+        {#if format === 'currency'}${''}<Counter value={value ?? 0} />
+        {:else if format === 'percent'}<Counter value={value ?? 0} suffix="%" decimals={1} />
+        {:else if format === 'duration'}{duration(value ?? 0)}
+        {:else}<Counter value={value ?? 0} />{/if}
       </span>
+      {#if changePct != null}
+        <span class={`inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold tabular-nums ${changeGood ? 'text-emerald-700' : 'text-red-600'}`} title="Compared with the previous period">
+          <svelte:component this={changeUp ? ArrowUpRight : ArrowDownRight} size={13} strokeWidth={2.4} />{Math.abs(changePct)}%
+        </span>
+      {/if}
+    </p>
+    <div class="mt-auto flex items-center justify-between gap-2 pt-3">
+      <SourceBadge {source} />
+      {#if hint}<span class="truncate text-[11px] text-ink/45" title={hint}>{hint}</span>{/if}
     </div>
   {:else}
-    <p class="mt-2 text-[13px] font-semibold text-ink/35">{emptyLabel}</p>
-    <div class="mt-2.5 flex items-center justify-between gap-2">
+    <p class="mt-3 text-[13px] leading-5 text-ink/50">{emptyLabel}</p>
+    <div class="mt-auto flex items-center justify-between gap-2 pt-3">
       <SourceBadge {source} />
       {#if deepLink}
         <a
-          class="inline-flex items-center gap-0.5 text-[11px] font-bold text-forest transition hover:gap-1 hover:underline"
+          class="inline-flex shrink-0 items-center gap-0.5 rounded-md text-xs font-semibold text-ink/60 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           href={deepLink}
           target="_blank"
           rel="noopener noreferrer"
         >
-          {deepLinkLabel}<ArrowUpRight size={12} strokeWidth={2.6} />
+          {deepLinkLabel}<ArrowUpRight size={13} strokeWidth={2.4} />
         </a>
       {/if}
     </div>

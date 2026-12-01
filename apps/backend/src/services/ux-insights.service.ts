@@ -88,7 +88,10 @@ const SYSTEM =
   'percentages or events. (2) If a number is null/absent, do not reference it. (3) Every recommendation ' +
   'must explain WHY the data implies it (interpret the numbers, do not just restate them). (4) Be honest ' +
   'about confidence — if evidence is thin, say confidence is low. (5) Keep everything in website terms ' +
-  '(traffic, engagement, conversion, leads, funnel); do NOT estimate revenue. Reply with STRICT JSON ' +
+  '(traffic, engagement, conversion, leads, funnel); do NOT estimate revenue. (6) The reader is the business ' +
+  'owner, not a developer: write in plain, calm, friendly English with no jargon (no "CTA", "funnel", ' +
+  '"conversion rate", "sessions", "bounce"; say buttons, steps, share of visitors who enquire, visits, ' +
+  'left straight away), and frame problems as next steps, never as alarms. Reply with STRICT JSON ' +
   'only, no prose outside the JSON.';
 
 const promptFor = (metrics: Record<string, unknown>): string =>
@@ -123,7 +126,7 @@ export const getUxInsights = async (range: ResolvedRange, force = false): Promis
   if (!force && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
 
   if (!isAnthropicConfigured()) {
-    return NOT_AVAILABLE('AI analysis is not configured (set ANTHROPIC_API_KEY) — the deterministic metrics above are unaffected.');
+    return NOT_AVAILABLE('The AI summary is switched off for now. Every number above still updates as usual.');
   }
 
   const [clarity, ga4, overview, funnel] = await Promise.all([
@@ -139,13 +142,13 @@ export const getUxInsights = async (range: ResolvedRange, force = false): Promis
   const leads = Number((overview as { totalLeads?: number } | null)?.totalLeads ?? 0);
 
   if (!hasSignal(c, ga4Sessions, businessEvents, leads)) {
-    return NOT_AVAILABLE('Not enough traffic yet to generate a reliable summary — this fills in as visitors arrive.');
+    return NOT_AVAILABLE('There are not enough visits yet for a reliable summary. It fills in as visitors arrive.');
   }
 
   const dataSources: string[] = [];
   if (c.configured) dataSources.push('Microsoft Clarity');
   if (isGa4Configured() && ga4Sessions > 0) dataSources.push('Google Analytics 4');
-  if (businessEvents > 0 || leads > 0) dataSources.push('First-party website data');
+  if (businessEvents > 0 || leads > 0) dataSources.push('Your website');
 
   const metrics = {
     clarity: c.configured ? c.totals : null,
@@ -165,7 +168,7 @@ export const getUxInsights = async (range: ResolvedRange, force = false): Promis
       messages: [{ role: 'user', content: promptFor(metrics) }]
     });
     const parsed = extractJson<{ summary?: string; insights?: unknown[] }>(res.text);
-    if (!parsed) return NOT_AVAILABLE('The analyst summary returned an unexpected response — try refreshing.');
+    if (!parsed) return NOT_AVAILABLE('The AI summary could not be written this time. Try Refresh in a minute.');
 
     const insights = (parsed.insights ?? [])
       .map((x, i) => normInsight(x, i))
@@ -175,7 +178,7 @@ export const getUxInsights = async (range: ResolvedRange, force = false): Promis
 
     const data: UxInsightsResult = {
       available: insights.length > 0 || Boolean(parsed.summary),
-      reason: insights.length ? undefined : 'No additional AI recommendations beyond the deterministic actions.',
+      reason: insights.length ? undefined : 'No extra suggestions beyond the action plan above.',
       generatedAt: new Date().toISOString(),
       summary: typeof parsed.summary === 'string' ? parsed.summary.trim().slice(0, 600) : null,
       insights,
@@ -185,6 +188,7 @@ export const getUxInsights = async (range: ResolvedRange, force = false): Promis
     return data;
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'summary generation failed';
-    return NOT_AVAILABLE(`Couldn't generate the AI summary right now (${msg}).`);
+    console.error('[ux-insights] summary failed:', msg);
+    return NOT_AVAILABLE('The AI summary is not available right now. Try Refresh in a minute; every number above still updates as usual.');
   }
 };

@@ -4,9 +4,9 @@
   import { onMount } from 'svelte';
   import {
     Activity, AlertTriangle, AppWindow, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Bot, Check,
-    CheckCircle2, ClipboardList, Compass, Copy, Download, ExternalLink, Eye, Filter, Flame, Globe, Hand, History,
-    Info, Lightbulb, Link2, ListChecks, MapPin, MessageCircle, Monitor, MousePointer2, MousePointerClick,
-    MoveVertical, PlayCircle, RefreshCw, ScanEye, Send, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Users, Zap
+    CheckCircle2, ClipboardList, Compass, Download, ExternalLink, Eye, Flame, Globe, Hand,
+    Info, Lightbulb, Link2, MapPin, MessageCircle, Monitor, MousePointer2, MousePointerClick,
+    MoveVertical, PlayCircle, RefreshCw, ScanEye, Send, Sparkles, Target, TrendingUp, Trophy, Users, Zap
   } from '@lucide/svelte';
   import { env as publicEnv } from '$env/dynamic/public';
   import { api } from '$lib/admin/api/client';
@@ -212,20 +212,21 @@
   // The business + GA4 KPIs now live in the deterministic Executive summary.
   // Connected means Google answered: a key that GA4 refuses is not "live".
   $: ga4Cfg = ga4?.configured === true && !ga4?.error;
+  $: ga4NeedsAccess = /permission/i.test(ga4?.error ?? '');
   $: ga4Note = ga4Cfg
-    ? 'Traffic API · live'
+    ? 'Connected'
     : ga4?.configured
-      ? /permission/i.test(ga4?.error ?? '') ? 'Key set · waiting for Viewer access in GA4' : 'Key set · GA4 not answering'
-      : 'Add GA4 credentials';
+      ? ga4NeedsAccess ? 'Waiting for access to be granted' : 'Not answering right now'
+      : 'Not connected yet';
   const gtmId = tagConfig().gtm;
   $: cCfg = clarity?.configured === true; // Data Export API token present (real numbers)
   $: cT = clarity?.totals ?? null;
 
   $: clarityMetrics = [
-    { key: 'rage', label: 'Rage clicks', value: cT?.rageClicks ?? null, source: 'clarity', available: cCfg && cT?.rageClicks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: Hand, accent: '#977a35' },
-    { key: 'dead', label: 'Dead clicks', value: cT?.deadClicks ?? null, source: 'clarity', available: cCfg && cT?.deadClicks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: MousePointer2, accent: '#977a35' },
-    { key: 'scroll', label: 'Avg scroll depth', value: cT?.avgScrollDepth ?? null, format: 'percent', source: 'clarity', available: cCfg && cT?.avgScrollDepth != null, deepLink: clarityLink('heatmaps'), deepLinkLabel: 'Open heatmap', icon: MoveVertical, accent: '#977a35' },
-    { key: 'quick', label: 'Quick-backs', value: cT?.quickBacks ?? null, source: 'clarity', available: cCfg && cT?.quickBacks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: Zap, accent: '#977a35' }
+    { key: 'rage', label: 'Repeated clicks', value: cT?.rageClicks ?? null, source: 'clarity', available: cCfg && cT?.rageClicks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: Hand, accent: '#977a35' },
+    { key: 'dead', label: 'Clicks that do nothing', value: cT?.deadClicks ?? null, source: 'clarity', available: cCfg && cT?.deadClicks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: MousePointer2, accent: '#977a35' },
+    { key: 'scroll', label: 'How far people scroll', value: cT?.avgScrollDepth ?? null, format: 'percent', source: 'clarity', available: cCfg && cT?.avgScrollDepth != null, deepLink: clarityLink('heatmaps'), deepLinkLabel: 'Open heatmap', icon: MoveVertical, accent: '#977a35' },
+    { key: 'quick', label: 'Left straight away', value: cT?.quickBacks ?? null, source: 'clarity', available: cCfg && cT?.quickBacks != null, deepLink: clarityLink('impressions'), deepLinkLabel: 'Watch recordings', icon: Zap, accent: '#977a35' }
   ] as MetricCardModel[];
 
   // Breakdowns prefer GA4 (richer), falling back to Clarity; each stays labeled.
@@ -237,27 +238,26 @@
   $: pageSource = ga4Cfg && ga4!.topPages.length ? 'ga4' : 'clarity';
   $: browserRows = clarity?.byBrowser ?? [];
 
-  // Connection panel — Makutano AI is always live; the rest reflect real config.
+  // Connection panel — the tools the site reports to; each reflects real config.
   $: hubSources = [
-    { key: 'makutano', label: 'Makutano AI', connected: true, note: 'First-party events · live' },
     // The container the public site loads (web container's PUBLIC_GTM_ID); it carries the GA4 and Ads tags.
-    { key: 'gtm', label: 'Google Tag Manager', connected: Boolean(gtmId), note: gtmId ? `${gtmId} · tags live on the site` : 'Add PUBLIC_GTM_ID' },
-    { key: 'ga4', label: 'Google Analytics 4', connected: ga4Cfg, note: ga4Note },
-    { key: 'clarity', label: 'Microsoft Clarity', connected: clarityConnected, note: cCfg ? 'Recordings + data export · live' : clarityConnected ? 'Recordings live · export off' : 'Not connected' }
+    { key: 'gtm', label: 'Google Tag Manager', connected: Boolean(gtmId), note: gtmId ? 'Running on the site' : 'Not connected yet' },
+    { key: 'ga4', label: 'Google Analytics', connected: ga4Cfg, note: ga4Note },
+    { key: 'clarity', label: 'Microsoft Clarity', connected: clarityConnected, note: cCfg ? 'Connected' : clarityConnected ? 'Recordings on · numbers not connected yet' : 'Not connected yet' }
   ];
   $: connectedCount = hubSources.filter((s) => s.connected).length;
 
   // ── Executive summary — real KPIs + previous-period benchmarks (deterministic).
   const execConfig: Array<{ key: string; label: string; icon: typeof Users; accent: string; format?: 'percent'; series?: () => number[] }> = [
     { key: 'visitors', label: 'Visitors', icon: Users, accent: '#4A3728', series: () => visitorSeries },
-    { key: 'sessions', label: 'Sessions', icon: Activity, accent: '#E37400' },
+    { key: 'sessions', label: 'Visits', icon: Activity, accent: '#E37400' },
     { key: 'pageViews', label: 'Page views', icon: Eye, accent: '#E37400' },
-    { key: 'interactions', label: 'Interactions', icon: MousePointerClick, accent: '#153733' },
-    { key: 'leads', label: 'Leads', icon: Target, accent: '#153733', series: () => leadSeries },
-    { key: 'conversionRate', label: 'Conversion rate', icon: TrendingUp, accent: '#153733', format: 'percent' },
-    { key: 'formOpens', label: 'Form opens', icon: ClipboardList, accent: '#4A3728' },
-    { key: 'formSubmissions', label: 'Form submissions', icon: Send, accent: '#4A3728' },
-    { key: 'bookingRequests', label: 'Booking requests', icon: MapPin, accent: '#153733' },
+    { key: 'interactions', label: 'Actions on the site', icon: MousePointerClick, accent: '#153733' },
+    { key: 'leads', label: 'Enquiries', icon: Target, accent: '#153733', series: () => leadSeries },
+    { key: 'conversionRate', label: 'Enquiry rate', icon: TrendingUp, accent: '#153733', format: 'percent' },
+    { key: 'formOpens', label: 'Forms opened', icon: ClipboardList, accent: '#4A3728' },
+    { key: 'formSubmissions', label: 'Forms sent', icon: Send, accent: '#4A3728' },
+    { key: 'bookingRequests', label: 'Trip requests', icon: MapPin, accent: '#153733' },
     { key: 'whatsappClicks', label: 'WhatsApp clicks', icon: MessageCircle, accent: '#128C7E', series: () => waSeries }
   ];
   $: execCards = intel
@@ -267,18 +267,22 @@
       })
     : [];
 
+  // Card surface + keyboard focus ring, shared by every block on the page.
+  const CARD = 'rounded-xl border border-ink/10 bg-surface shadow-card';
+  const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-1';
+
   // deterministic-alert + action styling (const maps, used in markup)
-  const ALERT_STYLE: Record<string, { cls: string; text: string; icon: typeof Info }> = {
-    critical: { cls: 'border-red-300/70 bg-red-50/50', text: 'text-red-700', icon: AlertTriangle },
-    warning: { cls: 'border-amber-300/70 bg-amber-50/40', text: 'text-amber-700', icon: AlertTriangle },
-    info: { cls: 'border-ink/12 bg-sand/25', text: 'text-ink/60', icon: Info },
-    success: { cls: 'border-emerald-300/70 bg-emerald-50/40', text: 'text-emerald-700', icon: CheckCircle2 }
+  const ALERT_STYLE: Record<string, { tile: string; text: string; icon: typeof Info }> = {
+    critical: { tile: 'bg-red-500/10 text-red-600', text: 'text-red-700', icon: AlertTriangle },
+    warning: { tile: 'bg-amber-500/12 text-amber-700', text: 'text-amber-700', icon: AlertTriangle },
+    info: { tile: 'bg-sand text-ink/60', text: 'text-ink/60', icon: Info },
+    success: { tile: 'bg-emerald-500/10 text-emerald-700', text: 'text-emerald-700', icon: CheckCircle2 }
   };
-  const PRIO_STYLE: Record<string, { label: string; cls: string; bar: string }> = {
-    critical: { label: 'Critical', cls: 'bg-red-500/12 text-red-600', bar: 'bg-red-500' },
-    high: { label: 'High', cls: 'bg-amber-500/12 text-amber-600', bar: 'bg-amber-500' },
-    medium: { label: 'Medium', cls: 'bg-forest/12 text-forest', bar: 'bg-forest' },
-    low: { label: 'Low', cls: 'bg-ink/[0.06] text-ink/50', bar: 'bg-ink/30' }
+  const PRIO_STYLE: Record<string, { label: string; cls: string }> = {
+    critical: { label: 'Fix first', cls: 'bg-red-500/10 text-red-700' },
+    high: { label: 'Important', cls: 'bg-amber-500/12 text-amber-800' },
+    medium: { label: 'Worth doing', cls: 'bg-sand text-ink/70' },
+    low: { label: 'When you can', cls: 'bg-ink/[0.05] text-ink/55' }
   };
   $: healthStatusColor =
     intel?.health.score == null ? 'text-ink/40'
@@ -287,23 +291,23 @@
 
   $: cards = overview
     ? [
-        { label: 'Visitors', value: overview.visitors, suffix: '', helper: 'Unique sessions', icon: Users, series: visitorSeries, anchor: 'sec-traffic' },
-        { label: 'Total leads', value: overview.totalLeads, suffix: '', helper: `${overview.leadConversionRate}% of visitors`, icon: ClipboardList, series: leadSeries, anchor: 'sec-leads' },
-        { label: 'Plan My Safari', value: overview.planMyTripSubmissions, suffix: '', helper: 'General planning leads', icon: MapPin, series: [] as number[], anchor: 'sec-leads' },
-        { label: 'Request This Trip', value: overview.requestTripSubmissions, suffix: '', helper: 'Tour-specific leads', icon: Send, series: [] as number[], anchor: 'sec-leads' },
-        { label: 'AI advisor leads', value: overview.aiLeads, suffix: '', helper: `${overview.aiAdvisorOpened} advisor opens`, icon: Bot, series: aiSeries, anchor: 'sec-events' },
-        { label: 'WhatsApp clicks', value: overview.whatsappClicks, suffix: '', helper: `${overview.phoneClicks} phone · ${overview.emailClicks} email`, icon: MessageCircle, series: waSeries, anchor: 'sec-events' },
-        { label: 'Form conversion', value: overview.formConversionRate, suffix: '%', helper: `${overview.formOpens} form opens`, icon: TrendingUp, series: [] as number[], anchor: 'sec-funnel' },
-        { label: 'Interactions', value: overview.interactions, suffix: '', helper: 'Tracked events', icon: MousePointerClick, series: eventSeries, anchor: 'sec-events' }
+        { label: 'Visitors', value: overview.visitors, suffix: '', helper: 'People who visited the site', icon: Users, series: visitorSeries, anchor: 'sec-traffic' },
+        { label: 'Enquiries', value: overview.totalLeads, suffix: '', helper: `${overview.leadConversionRate}% of visitors enquired`, icon: ClipboardList, series: leadSeries, anchor: 'sec-leads' },
+        { label: 'Plan My Safari', value: overview.planMyTripSubmissions, suffix: '', helper: 'Sent from the safari planner', icon: MapPin, series: [] as number[], anchor: 'sec-leads' },
+        { label: 'Request This Trip', value: overview.requestTripSubmissions, suffix: '', helper: 'Sent from a tour page', icon: Send, series: [] as number[], anchor: 'sec-leads' },
+        { label: 'AI advisor enquiries', value: overview.aiLeads, suffix: '', helper: `${overview.aiAdvisorOpened} chats started`, icon: Bot, series: aiSeries, anchor: 'sec-events' },
+        { label: 'WhatsApp clicks', value: overview.whatsappClicks, suffix: '', helper: `Plus ${overview.phoneClicks} calls · ${overview.emailClicks} emails`, icon: MessageCircle, series: waSeries, anchor: 'sec-events' },
+        { label: 'Forms finished', value: overview.formConversionRate, suffix: '%', helper: `Of ${overview.formOpens} forms opened`, icon: TrendingUp, series: [] as number[], anchor: 'sec-funnel' },
+        { label: 'Actions on the site', value: overview.interactions, suffix: '', helper: 'Clicks, searches and page views', icon: MousePointerClick, series: eventSeries, anchor: 'sec-events' }
       ]
     : [];
 
   // ── Conversion funnel drop-offs + auto-detected bottleneck ──────────────────
   const RATE_STEPS = [
-    { key: 'visitorsToFormOpen', label: 'Visitors → form open', tip: 'Few visitors start an enquiry — make the "Plan my safari" CTAs more prominent above the fold.' },
-    { key: 'formOpenToSubmit', label: 'Form open → submit', tip: 'People open the form but don\'t finish — shorten it, cut optional fields, and reassure on privacy.' },
-    { key: 'submitToContacted', label: 'Submit → contacted', tip: 'Leads submit but aren\'t marked contacted — speed up first response; most enquiries expect a reply within hours.' },
-    { key: 'contactedToBooked', label: 'Contacted → booked', tip: 'Contacted leads aren\'t booking — revisit quote turnaround, pricing clarity and follow-up cadence.' }
+    { key: 'visitorsToFormOpen', label: 'Visit → open a form', tip: 'Few visitors start an enquiry. Make the “Plan my safari” button easier to see near the top of each page.' },
+    { key: 'formOpenToSubmit', label: 'Open a form → send it', tip: 'People open the form but don’t send it. Fewer questions and a line about privacy usually help.' },
+    { key: 'submitToContacted', label: 'Enquiry → reply sent', tip: 'Some enquiries haven’t been marked as replied. Travellers expect an answer within a few hours.' },
+    { key: 'contactedToBooked', label: 'Reply → booking', tip: 'Replied enquiries aren’t turning into bookings yet. A faster quote, clear prices and a friendly follow-up help.' }
   ];
   $: funnelSteps = funnel ? RATE_STEPS.map((s) => ({ ...s, rate: funnel!.rates[s.key] ?? 0, dropoff: Math.max(0, 100 - (funnel!.rates[s.key] ?? 0)) })) : [];
   $: bottleneck = funnelSteps.length ? [...funnelSteps].sort((a, b) => a.rate - b.rate)[0] : null;
@@ -317,20 +321,20 @@
     if (vm) {
       const up = vm.pct >= 0;
       out.push({
-        icon: up ? ArrowUpRight : ArrowDownRight, tone: up ? 'up' : 'down', label: 'Traffic trend',
-        text: `Visitor activity is trending ${up ? 'up' : 'down'} ${Math.abs(vm.pct)}% across this period (second half vs first).`
+        icon: up ? ArrowUpRight : ArrowDownRight, tone: up ? 'up' : 'down', label: 'Visitors',
+        text: `Visits are ${up ? 'up' : 'down'} ${Math.abs(vm.pct)}% in the second half of this period compared with the first half.`
       });
     }
     const dest = topRow(leads?.byDestination);
-    if (dest) out.push({ icon: MapPin, tone: 'good', label: 'Top destination', text: `${dest.label} leads demand with ${dest.value} enquir${dest.value === 1 ? 'y' : 'ies'} (${share(dest.value, leads!.total)}% of leads).` });
+    if (dest) out.push({ icon: MapPin, tone: 'good', label: 'Most asked-about place', text: `${dest.label} was named in ${dest.value} enquir${dest.value === 1 ? 'y' : 'ies'} (${share(dest.value, leads!.total)}% of all enquiries).` });
     const src = topRow(leads?.bySource);
-    if (src) out.push({ icon: Compass, tone: 'good', label: 'Best source', text: `Most leads arrive via ${src.label} — ${src.value} (${share(src.value, leads!.total)}% of the total).` });
-    if (bottleneck) out.push({ icon: AlertTriangle, tone: 'warn', label: 'Biggest drop-off', text: `${bottleneck.label}: only ${bottleneck.rate}% continue — this is the weakest step in your funnel.` });
+    if (src) out.push({ icon: Compass, tone: 'good', label: 'Where enquiries start', text: `Most enquiries came through ${src.label}: ${src.value} (${share(src.value, leads!.total)}% of all enquiries).` });
+    if (bottleneck) out.push({ icon: AlertTriangle, tone: 'warn', label: 'Where most people stop', text: `${bottleneck.label}: ${bottleneck.rate}% carry on to the next step. This is the step to improve first.` });
     if (overview.leadConversionRate != null) {
       const good = overview.leadConversionRate >= 2;
-      out.push({ icon: Target, tone: good ? 'good' : 'neutral', label: 'Conversion', text: `${overview.leadConversionRate}% of visitors become a lead${good ? ' — a healthy rate for a considered purchase.' : '. There is room to lift this with stronger CTAs.'}` });
+      out.push({ icon: Target, tone: good ? 'good' : 'neutral', label: 'Enquiry rate', text: `${overview.leadConversionRate}% of visitors sent an enquiry${good ? '. That is a healthy rate for a safari, which people take time to plan.' : '. Clearer buttons to plan a trip could lift this.'}` });
     }
-    if (bottleneck) out.push({ icon: Lightbulb, tone: 'neutral', label: 'Recommended action', text: bottleneck.tip });
+    if (bottleneck) out.push({ icon: Lightbulb, tone: 'neutral', label: 'What to try', text: bottleneck.tip });
     return out;
   })();
   const TONE: Record<Insight['tone'], string> = {
@@ -343,12 +347,12 @@
     page_view: 'Page viewed', tour_page_view: 'Tour viewed', destination_page_view: 'Destination viewed',
     safari_style_view: 'Safari style viewed', accommodation_view: 'Stay viewed', tour_list_view: 'Tours list viewed',
     tour_card_click: 'Tour selected', related_tour_click: 'Related tour clicked', tour_filter_used: 'Filters used',
-    search: 'Search', no_search_results: 'Search — no results',
-    plan_my_trip_opened: 'Safari planner opened', plan_my_trip_submitted: 'Plan lead submitted',
-    begin_journey_opened: 'Journey planner opened', begin_journey_submitted: 'Journey lead submitted',
-    request_trip_opened: 'Quote request started', request_trip_submitted: 'Quote lead submitted',
-    form_submit_error: 'Form error', ai_advisor_opened: 'AI advisor opened', ai_advisor_message_sent: 'AI advisor message',
-    ai_advisor_lead_created: 'AI advisor lead', cta_click: 'CTA clicked',
+    search: 'Searched', no_search_results: 'Search found nothing',
+    plan_my_trip_opened: 'Safari planner opened', plan_my_trip_submitted: 'Planner enquiry sent',
+    begin_journey_opened: 'Journey planner opened', begin_journey_submitted: 'Journey enquiry sent',
+    request_trip_opened: 'Quote request started', request_trip_submitted: 'Trip request sent',
+    form_submit_error: 'Form didn’t send', ai_advisor_opened: 'AI advisor opened', ai_advisor_message_sent: 'AI advisor message',
+    ai_advisor_lead_created: 'AI advisor enquiry', cta_click: 'Button clicked',
     whatsapp_click: 'WhatsApp clicked', phone_click: 'Phone clicked', email_click: 'Email clicked'
   };
   const prettyEvent = (raw: string) => EVENT_LABELS[raw] ?? raw.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -361,17 +365,17 @@
     return { rows, max: Math.max(1, ...rows.map((x) => x.value)) };
   };
 
-  $: leadsLineCfg = lineConfig((leads?.leadsByDay ?? []).map((d) => d.date.slice(5)), (leads?.leadsByDay ?? []).map((d) => d.value), ' leads');
-  $: sourceDonutCfg = doughnutConfig(topRows(leads?.bySource ?? []), ' leads');
-  $: budgetDonutCfg = doughnutConfig(topRows(leads?.byBudget ?? []), ' leads');
-  $: destBarCfg = barConfig(topRows(leads?.byDestination ?? [], 7), { horizontal: true, unit: ' leads' });
+  $: leadsLineCfg = lineConfig((leads?.leadsByDay ?? []).map((d) => d.date.slice(5)), (leads?.leadsByDay ?? []).map((d) => d.value), ' enquiries');
+  $: sourceDonutCfg = doughnutConfig(topRows(leads?.bySource ?? []), ' enquiries');
+  $: budgetDonutCfg = doughnutConfig(topRows(leads?.byBudget ?? []), ' enquiries');
+  $: destBarCfg = barConfig(topRows(leads?.byDestination ?? [], 7), { horizontal: true, unit: ' enquiries' });
   $: funnelCfg = funnel ? funnelConfig(funnel.stages) : null;
   $: deviceDonutCfg = doughnutConfig(topRows(traffic?.byDevice ?? [], 3));
 
   $: ga4ListBlocks = ga4
     ? [
-        { title: 'Top pages', list: cleanRows(ga4.topPages, 8) },
-        { title: 'Traffic sources', list: cleanRows(ga4.sources) },
+        { title: 'Most visited pages', list: cleanRows(ga4.topPages, 8) },
+        { title: 'Where visitors come from', list: cleanRows(ga4.sources) },
         { title: 'Countries', list: cleanRows(ga4.countries) },
         { title: 'Devices', list: cleanRows(ga4.devices, 3) }
       ]
@@ -385,9 +389,9 @@
 
   $: breakdownBlocks = leads
     ? [
-        { t: 'Experience interests', ...cleanRows(leads.byExperience) },
-        { t: 'Traveller type', ...cleanRows(leads.byTravellerType) },
-        { t: 'Accommodation preference', ...cleanRows(leads.byAccommodation) }
+        { t: 'What they want to do', ...cleanRows(leads.byExperience) },
+        { t: 'Who is travelling', ...cleanRows(leads.byTravellerType) },
+        { t: 'Where they want to stay', ...cleanRows(leads.byAccommodation) }
       ]
     : [];
   $: statusRows = leads ? cleanRows(leads.byStatus, 8) : { rows: [], max: 1 };
@@ -396,465 +400,483 @@
 
 <section class="grid gap-6">
   <!-- header + range filter -->
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-    <div>
-      <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Insights</p>
-      <h2 class="mt-1 text-2xl font-bold text-ink">Analytics &amp; lead performance</h2>
+  <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="min-w-0">
+      <h2 class="text-2xl font-semibold tracking-[-0.02em] text-heading">How your website is doing</h2>
       <p class="mt-1 text-sm text-ink/55">
-        What's working, what's not, and what to do next.{#if lastUpdatedLabel}<span class="ml-1 text-ink/40">· {lastUpdatedLabel}</span>{/if}
+        Visits, enquiries and what to improve next.{#if lastUpdatedLabel}<span class="block text-ink/40 sm:inline"><span class="hidden sm:inline"> · </span>{lastUpdatedLabel}</span>{/if}
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-1.5">
-      <Filter size={15} class="mr-1 text-ink/40" />
+    <div class="grid grid-cols-3 gap-0.5 self-stretch rounded-lg border border-ink/10 bg-surface p-0.5 shadow-card sm:inline-flex sm:self-start lg:self-auto" role="group" aria-label="Date range">
       {#each RANGES as r}
-        <CmsButton variant="ghost"
-          class={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${range === r.k ? 'bg-forest text-white' : 'border border-ink/10 bg-surface text-ink/65 hover:border-brand-gold/40'}`}
+        <button
           type="button"
+          aria-pressed={range === r.k}
+          class={`h-8 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors ${FOCUS} ${range === r.k ? 'bg-forest text-white' : 'text-ink/60 hover:bg-sand hover:text-ink'}`}
           onclick={() => setRange(r.k)}
-        >{r.l}</CmsButton>
+        >{r.l}</button>
       {/each}
     </div>
-  </div>
+  </header>
 
   {#if loading}
     <!-- full-page skeleton -->
-    <div class="h-40 animate-pulse rounded-none border border-ink/10 bg-surface/70"></div>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {#each Array(8) as _}<div class="h-32 animate-pulse rounded-none border border-ink/10 bg-surface/70"></div>{/each}
+    <div class={`h-40 animate-pulse ${CARD}`}></div>
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {#each Array(8) as _}<div class={`h-32 animate-pulse ${CARD}`}></div>{/each}
     </div>
     <div class="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
-      <div class="h-72 animate-pulse rounded-none border border-ink/10 bg-surface/70"></div>
-      <div class="h-72 animate-pulse rounded-none border border-ink/10 bg-surface/70"></div>
+      <div class={`h-72 animate-pulse ${CARD}`}></div>
+      <div class={`h-72 animate-pulse ${CARD}`}></div>
     </div>
   {:else if !overview}
-    <AnalyticsEmpty icon={BarChart3} title="Couldn't load analytics" minHeight={260}
-      description="We couldn't reach the analytics service. Check your connection and try again — your tracking is still recording in the background."
-      hint="Pick a date range above to retry." />
-  {:else}
-    <!-- ── AI INSIGHTS (first thing you see) ─────────────────────────────── -->
-    <div class="rounded-none border border-brand-gold/30 bg-gradient-to-br from-forest/[0.04] to-brand-gold/[0.06] p-5 shadow-card">
-      <div class="mb-3 flex items-center gap-2">
-        <span class="grid h-8 w-8 place-items-center rounded-xl bg-forest text-white"><Sparkles size={17} /></span>
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">AI insights</p>
-          <h3 class="text-lg font-bold text-ink">Your key takeaways this period</h3>
-        </div>
-      </div>
-      {#if insights.length}
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {#each insights as ins}
-            {@const I = ins.icon}
-            <div class="flex gap-3 rounded-xl border border-ink/[0.07] bg-surface/80 p-3.5">
-              <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${TONE[ins.tone]}`}><I size={16} /></span>
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold uppercase tracking-[0.1em] text-ink/45">{ins.label}</p>
-                <p class="mt-0.5 text-[13px] leading-5 text-ink/75">{ins.text}</p>
-              </div>
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <AnalyticsEmpty icon={Sparkles} title="Insights are warming up" minHeight={140}
-          description="As soon as visitors browse tours and submit enquiries, we'll surface trends, your top destination, best traffic source and the biggest funnel drop-off here."
-          hint="Share your site link on WhatsApp, Instagram or Google to start collecting data." />
-      {/if}
+    <div class={`p-5 ${CARD}`}>
+      <AnalyticsEmpty icon={BarChart3} title="The numbers didn’t load" minHeight={260}
+        description="This is usually a short connection hiccup. Your site is still recording visits and enquiries as normal."
+        hint="Pick a date range above to try again." />
     </div>
-
+  {:else}
     <!-- ── KPI cards (sparkline + trend + click to drill in) ─────────────── -->
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {#each cards as c}
         {@const Icon = c.icon}
         {@const m = c.series.length ? momentum(c.series) : null}
-        <CmsButton variant="ghost"
+        <button
           type="button"
-          class="group rounded-none border border-ink/10 bg-surface p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-brand-gold/40 hover:shadow-[0_16px_40px_-18px_rgba(28,26,22,0.35)]"
+          class={`flex min-w-0 flex-col p-4 text-left transition hover:border-ink/20 hover:shadow-card-hover sm:p-5 ${CARD} ${FOCUS}`}
           onclick={() => scrollTo(c.anchor)}
         >
-          <div class="flex items-start justify-between">
-            <span class="grid h-11 w-11 place-items-center rounded-2xl bg-forest/10 text-forest ring-1 ring-ink/5 dark:text-brand-gold"><Icon size={19} /></span>
+          <span class="flex min-w-0 items-center gap-2.5">
+            <span class="hidden size-8 shrink-0 place-items-center rounded-lg bg-sand text-ink/60 sm:grid"><Icon size={16} /></span>
+            <span class="line-clamp-2 text-[13px] font-medium leading-4 text-ink/70 sm:truncate">{c.label}</span>
+          </span>
+          <span class="mt-4 flex items-baseline justify-between gap-2">
+            <span class="text-[26px] font-semibold leading-none tracking-[-0.02em] text-heading tabular-nums sm:text-[28px]"><Counter value={typeof c.value === 'number' ? c.value : 0} suffix={c.suffix} decimals={c.suffix === '%' ? 1 : 0} /></span>
             {#if m}
-              <span class={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[10px] font-bold ${m.pct >= 0 ? 'bg-emerald-500/12 text-emerald-600' : 'bg-red-500/12 text-red-600'}`}>
-                {#if m.pct >= 0}<ArrowUpRight size={12} />{:else}<ArrowDownRight size={12} />{/if}{Math.abs(m.pct)}%
+              <span class={`inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold tabular-nums ${m.pct >= 0 ? 'text-emerald-700' : 'text-red-600'}`} title="Second half of the period vs the first">
+                {#if m.pct >= 0}<ArrowUpRight size={13} />{:else}<ArrowDownRight size={13} />{/if}{Math.abs(m.pct)}%
               </span>
             {/if}
-          </div>
-          <p class="mt-4 text-3xl font-bold text-ink"><Counter value={typeof c.value === 'number' ? c.value : 0} suffix={c.suffix} decimals={c.suffix === '%' ? 1 : 0} /></p>
-          <div class="mt-1 flex items-end justify-between gap-2">
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-ink/70">{c.label}</p>
-              <p class="mt-0.5 truncate text-xs text-ink/50">{c.helper}</p>
-            </div>
-            {#if c.series.length}<span class="shrink-0 text-forest/70"><Sparkline data={c.series} color="#4A3728" /></span>{/if}
-          </div>
-        </CmsButton>
+          </span>
+          <span class="mt-2.5 flex items-end justify-between gap-3">
+            <span class="line-clamp-2 min-w-0 text-xs leading-4 text-ink/50 sm:truncate">{c.helper}</span>
+            {#if c.series.length}<span class="hidden shrink-0 sm:block"><Sparkline data={c.series} color="#39332b" width={72} height={24} /></span>{/if}
+          </span>
+        </button>
       {/each}
     </div>
 
+    <!-- ── AI insights ────────────────────────────────────────────────────── -->
+    <section class={`p-5 ${CARD}`} aria-labelledby="takeaways-title">
+      <div class="flex items-center gap-3">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-gold/25 text-ink"><Sparkles size={17} /></span>
+        <div class="min-w-0">
+          <h3 id="takeaways-title" class="text-[15px] font-semibold text-heading">What stands out this period</h3>
+          <p class="mt-0.5 text-xs text-ink/50">Worked out from this period’s numbers</p>
+        </div>
+      </div>
+      {#if insights.length}
+        <ul class="mt-4 grid gap-x-8 md:grid-cols-2 xl:grid-cols-3">
+          {#each insights as ins}
+            {@const I = ins.icon}
+            <li class="flex gap-3 border-t border-ink/[0.07] py-3.5">
+              <span class={`grid size-8 shrink-0 place-items-center rounded-lg ${TONE[ins.tone]}`}><I size={15} /></span>
+              <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-ink/80">{ins.label}</p>
+                <p class="mt-0.5 text-[13px] leading-5 text-ink/60">{ins.text}</p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <AnalyticsEmpty icon={Sparkles} title="Nothing to show yet" minHeight={140}
+          description="Once people visit and send enquiries, this shows the trend, the most asked-about place and where people stop."
+          hint="Sharing the site on WhatsApp, Instagram or Google brings the first visits." />
+      {/if}
+    </section>
+
     <!-- ══ Website Intelligence — deterministic health, behaviour & priorities (real-only) ══ -->
-    <section id="sec-ux" class="scroll-mt-24 overflow-hidden rounded-none border border-ink/10 bg-surface shadow-card">
-      <!-- header: neutral branding · connection summary · quick actions -->
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-br from-deep-green to-forest p-5 text-white">
-        <div class="flex items-center gap-3">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/12 text-brand-gold ring-1 ring-white/15"><ShieldCheck size={20} /></span>
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-gold">Website Intelligence</p>
-            <h3 class="font-serif text-xl font-light leading-tight">Health, behaviour &amp; what to fix next</h3>
-          </div>
+    <section id="sec-ux" class="grid scroll-mt-24 gap-4" aria-labelledby="intel-title">
+      <div class="flex flex-col gap-3 pt-2 md:flex-row md:items-end md:justify-between">
+        <div class="min-w-0">
+          <h3 id="intel-title" class="text-lg font-semibold tracking-[-0.01em] text-heading">Site health and what to improve</h3>
+          <p class="mt-0.5 text-[13px] text-ink/55">{connectedCount} of {hubSources.length} tools connected</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold ring-1 ring-white/15">
-            <span class="h-2 w-2 rounded-full bg-emerald-400"></span> {connectedCount}/{hubSources.length} sources live
-          </span>
-          <CmsButton variant="ghost" type="button" onclick={() => loadUx(true)} disabled={uxLoading} class="inline-flex items-center gap-1.5 rounded-lg bg-white/12 px-3 py-1.5 text-xs font-bold ring-1 ring-white/15 transition hover:bg-white/20 disabled:opacity-50" aria-label="Refresh website intelligence">
+          <CmsButton variant="outline" size="sm" onclick={() => loadUx(true)} disabled={uxLoading} class="text-xs" aria-label="Refresh these numbers">
             <RefreshCw size={14} class={uxLoading ? 'animate-spin' : ''} /> Refresh
           </CmsButton>
-          <CmsButton variant="ghost" type="button" onclick={exportCsv} class="inline-flex items-center gap-1.5 rounded-lg bg-white/12 px-3 py-1.5 text-xs font-bold ring-1 ring-white/15 transition hover:bg-white/20" aria-label="Export CSV">
-            <Download size={14} /> CSV
+          <CmsButton variant="outline" size="sm" onclick={exportCsv} class="text-xs" aria-label="Download as a spreadsheet">
+            <Download size={14} /> Download
           </CmsButton>
-          <CmsButton variant="ghost" type="button" onclick={copyLink} class="inline-flex items-center gap-1.5 rounded-lg bg-white/12 px-3 py-1.5 text-xs font-bold ring-1 ring-white/15 transition hover:bg-white/20" aria-label="Copy dashboard link">
+          <CmsButton variant="outline" size="sm" onclick={copyLink} class="text-xs" aria-label="Copy dashboard link">
             {#if copied}<Check size={14} /> Copied{:else}<Link2 size={14} /> Copy link{/if}
           </CmsButton>
-          <a class="inline-flex items-center gap-1.5 rounded-lg bg-brand-gold px-3 py-1.5 text-xs font-bold text-deep-green transition hover:brightness-105" href={clarityUrl} target="_blank" rel="noopener noreferrer">
+          <CmsButton size="sm" href={clarityUrl} target="_blank" rel="noopener noreferrer" class="bg-forest text-xs text-white hover:bg-forest/90">
             Open Clarity <ExternalLink size={13} />
-          </a>
+          </CmsButton>
         </div>
       </div>
 
-      <div class="grid gap-5 p-5">
-        <!-- connection panel -->
-        <div class="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <!-- connected sources + website health -->
+      <div class={CARD}>
+        <ul class="grid gap-x-6 gap-y-3 border-b border-ink/[0.07] p-5 sm:grid-cols-2 xl:grid-cols-4">
           {#each hubSources as s}
-            <div class="flex items-center gap-2.5 rounded-xl border border-ink/[0.07] bg-sand/20 px-3.5 py-2.5">
-              <span class={`h-2.5 w-2.5 shrink-0 rounded-full ${s.connected ? 'bg-emerald-500 ring-4 ring-emerald-500/15' : 'bg-ink/20'}`}></span>
+            <li class="flex min-w-0 items-start gap-2.5">
+              <span class={`mt-1.5 size-2 shrink-0 rounded-full ${s.connected ? 'bg-emerald-500' : 'bg-ink/20'}`} aria-hidden="true"></span>
               <div class="min-w-0">
-                <p class="truncate text-[13px] font-bold text-ink/80">{s.label}</p>
-                <p class="truncate text-[11px] text-ink/45">{s.note}</p>
+                <p class="truncate text-[13px] font-semibold text-ink/80">{s.label}<span class="sr-only"> — {s.connected ? 'connected' : 'not connected'}</span></p>
+                <p class="truncate text-xs text-ink/50" title={s.note}>{s.note}</p>
               </div>
+            </li>
+          {/each}
+        </ul>
+        <div class="grid gap-6 p-5 lg:grid-cols-[auto_1fr] lg:items-center">
+          <div class="flex items-center gap-4">
+            <ScoreRing score={intel?.health.score ?? null} label={intel?.health.status ?? ''} size={112} stroke={9} />
+            <div class="min-w-0">
+              <p class="text-[13px] font-medium text-ink/55">Overall</p>
+              <p class={`mt-0.5 text-2xl font-semibold ${healthStatusColor}`}>{intel?.health.status ?? 'N/A'}</p>
+              <p class={`mt-1 flex items-center gap-1.5 text-xs font-medium ${intel && intel.health.criticalCount > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                {#if intel && intel.health.criticalCount > 0}<AlertTriangle size={13} /> {intel.health.criticalCount} thing{intel.health.criticalCount === 1 ? '' : 's'} to fix first{:else}<CheckCircle2 size={13} /> Nothing urgent{/if}
+              </p>
+              <p class="mt-1 text-xs text-ink/40">Based on this period’s visits and enquiries</p>
             </div>
+          </div>
+          {#if intel?.categoryScores.length}
+            <div class="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-ink/[0.07] pt-5 sm:grid-cols-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              {#each intel.categoryScores as cat (cat.key)}
+                <div class="flex min-w-0 flex-col items-center text-center">
+                  <ScoreRing score={cat.score} size={64} stroke={6} />
+                  <p class="mt-2 text-[13px] font-semibold text-ink/75">{cat.label}</p>
+                  <p class="mt-0.5 line-clamp-2 text-[11px] leading-4 text-ink/45" title={cat.reason}>{cat.reason}</p>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </div>
+
+      <!-- Executive summary — real KPIs + previous-period benchmarks -->
+      <div class="grid gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h4 class="text-[15px] font-semibold text-heading">Summary</h4>
+          <p class="text-xs text-ink/50">{intel?.range.label ?? range}, compared with the period before</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+          {#each execCards as x (x.cfg.key)}
+            <MetricCard
+              label={x.cfg.label} value={x.ref.value} format={x.cfg.format ?? 'number'} source={x.ref.source}
+              available={x.ref.status !== 'na'} emptyText={x.ref.note ?? ''} changePct={x.ref.changePct}
+              series={x.cfg.series ? x.cfg.series() : []} icon={x.cfg.icon} accent={x.cfg.accent} loading={uxLoading && !intel} />
           {/each}
         </div>
-
-        <!-- Website Health + category scores (derived from real analytics) -->
-        <div class="grid gap-4 rounded-2xl border border-ink/10 bg-gradient-to-br from-sand/35 to-surface p-5 lg:grid-cols-[auto_1fr] lg:items-center">
-          <div class="flex items-center gap-4">
-            <ScoreRing score={intel?.health.score ?? null} label={intel?.health.status ?? ''} size={128} />
-            <div>
-              <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40">Website Health</p>
-              <p class={`text-2xl font-extrabold ${healthStatusColor}`}>{intel?.health.status ?? 'N/A'}</p>
-              <p class={`mt-1 flex items-center gap-1.5 text-[12px] font-semibold ${intel && intel.health.criticalCount > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                {#if intel && intel.health.criticalCount > 0}<AlertTriangle size={13} /> {intel.health.criticalCount} critical issue{intel.health.criticalCount === 1 ? '' : 's'}{:else}<CheckCircle2 size={13} /> No critical issues{/if}
-              </p>
-              <p class="mt-1 text-[10px] uppercase tracking-wide text-ink/35">Derived from website analytics</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {#each intel?.categoryScores ?? [] as cat (cat.key)}
-              <div class="flex flex-col items-center rounded-xl border border-ink/[0.07] bg-surface p-3 text-center">
-                <ScoreRing score={cat.score} size={68} stroke={7} />
-                <p class="mt-1.5 text-[12px] font-bold text-ink/75">{cat.label}</p>
-                <p class="mt-0.5 line-clamp-2 text-[10px] leading-3 text-ink/40">{cat.reason}</p>
-              </div>
-            {/each}
-          </div>
-        </div>
-
-        <!-- Executive summary — real KPIs + previous-period benchmarks -->
-        <div>
-          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40">Executive summary · {intel?.range.label ?? `${range}`} vs previous period</p>
-            {#if lastUpdatedLabel}<span class="text-[11px] text-ink/40">{lastUpdatedLabel}</span>{/if}
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {#each execCards as x (x.cfg.key)}
-              <MetricCard
-                label={x.cfg.label} value={x.ref.value} format={x.cfg.format ?? 'number'} source={x.ref.source}
-                available={x.ref.status !== 'na'} emptyText={x.ref.note ?? ''} changePct={x.ref.changePct}
-                series={x.cfg.series ? x.cfg.series() : []} icon={x.cfg.icon} accent={x.cfg.accent} loading={uxLoading && !intel} />
-            {/each}
-          </div>
-          {#if intel && (intel.executive.biggestDropOff || intel.executive.topIssue)}
-            <div class="mt-3 grid gap-3 sm:grid-cols-2">
-              {#if intel.executive.biggestDropOff}
-                <div class="flex items-center gap-2.5 rounded-xl border border-amber-300/60 bg-amber-50/40 px-4 py-3">
-                  <ArrowDownRight size={18} class="shrink-0 text-amber-600" />
-                  <div><p class="text-[10px] font-bold uppercase tracking-wide text-amber-700/80">Biggest drop-off</p><p class="text-[13px] font-bold text-ink/80">{intel.executive.biggestDropOff}</p></div>
-                </div>
-              {/if}
-              {#if intel.executive.topIssue}
-                <div class="flex items-center gap-2.5 rounded-xl border border-red-300/60 bg-red-50/40 px-4 py-3">
-                  <AlertTriangle size={18} class="shrink-0 text-red-500" />
-                  <div><p class="text-[10px] font-bold uppercase tracking-wide text-red-700/80">Most important issue</p><p class="text-[13px] font-bold text-ink/80">{intel.executive.topIssue}</p></div>
-                </div>
-              {/if}
-            </div>
-          {/if}
-        </div>
-
-        <!-- Alerts — rule-based on real conditions -->
-        {#if intel?.alerts.length}
-          <div>
-            <p class="mb-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40">Alerts · {intel.alerts.length}</p>
-            <div class="grid gap-2">
-              {#each intel.alerts as a (a.id)}
-                {@const st = ALERT_STYLE[a.severity]}
-                <div class={`flex items-start gap-3 rounded-xl border px-4 py-3 ${st.cls}`}>
-                  <svelte:component this={st.icon} size={16} class={`mt-0.5 shrink-0 ${st.text}`} />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <p class="text-[13px] font-bold text-ink/85">{a.title}</p>
-                      <span class="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-ink/50">{a.category}</span>
-                      {#if a.metric}<span class={`text-[11px] font-bold ${st.text}`}>{a.metric}</span>{/if}
-                    </div>
-                    <p class="mt-0.5 text-[12px] leading-5 text-ink/60">{a.detail}</p>
-                  </div>
-                  {#if a.deepLink}<a class="shrink-0 text-[11px] font-bold text-forest hover:underline" href={clarityLink(a.deepLink)} target="_blank" rel="noopener noreferrer">View →</a>{/if}
-                </div>
-              {/each}
-            </div>
-          </div>
-        {/if}
-
-        <!-- Recommended action plan — deterministic, priority-ordered -->
-        {#if intel?.actions.length}
-          <div>
-            <p class="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40"><ListChecks size={13} /> Recommended action plan · priority order</p>
-            <div class="grid gap-2.5">
-              {#each intel.actions as a, i (a.id)}
-                {@const p = PRIO_STYLE[a.priority]}
-                <div class="relative flex gap-3 overflow-hidden rounded-2xl border border-ink/10 bg-surface p-4 shadow-[0_1px_2px_rgba(28,26,22,0.04)]">
-                  <span class={`absolute inset-y-0 left-0 w-1 ${p.bar}`} aria-hidden="true"></span>
-                  <span class="ml-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink/[0.05] text-[13px] font-extrabold text-ink/60">{i + 1}</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${p.cls}`}>{p.label}</span>
-                      <span class="rounded-full bg-ink/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-ink/50">{a.category}</span>
-                      <span class="text-[11px] font-bold text-ink/45">{a.supportingMetric}</span>
-                    </div>
-                    <p class="mt-1 text-[14px] font-bold text-heading">{a.issue}</p>
-                    <p class="mt-0.5 text-[12px] leading-5 text-ink/60"><span class="font-semibold text-ink/70">Why:</span> {a.why}</p>
-                    <p class="mt-0.5 text-[12px] leading-5 text-ink/60"><span class="font-semibold text-ink/70">Fix:</span> {a.fix}</p>
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                      <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-500/[0.08] px-2 py-1 text-[11px] font-bold text-emerald-700"><TrendingUp size={12} /> {a.expectedOutcome}</span>
-                      <span class="inline-flex items-center gap-1 rounded-lg bg-sand/50 px-2 py-1 text-[11px] font-semibold text-ink/65">Effort: {a.effort}</span>
-                      <span class="inline-flex items-center gap-1 rounded-lg bg-sand/50 px-2 py-1 text-[11px] font-semibold text-ink/65">Confidence: {a.confidence}</span>
-                      {#if a.deepLink}<a class="ml-auto text-[11px] font-bold text-forest hover:underline" href={clarityLink(a.deepLink)} target="_blank" rel="noopener noreferrer">View supporting data →</a>{/if}
-                    </div>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          </div>
-        {:else if intel}
-          <div class="flex items-center gap-2.5 rounded-xl border border-emerald-300/50 bg-emerald-50/40 px-4 py-3">
-            <CheckCircle2 size={18} class="shrink-0 text-emerald-600" />
-            <p class="text-[13px] text-ink/70">No priority issues detected in this period. Keep an eye on the alerts above as traffic grows.</p>
-          </div>
-        {/if}
-
-        <!-- AI analyst summary — supporting, grounded in real data (not a chatbot) -->
-        <div class="rounded-2xl border border-brand-gold/25 bg-gradient-to-br from-brand-gold/[0.06] to-transparent p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="flex items-center gap-1.5 text-[13px] font-bold text-clay">
-              <Sparkles size={15} /> AI analyst summary
-              <span class="rounded bg-clay/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-clay/70">Supporting · grounded in real data</span>
-            </p>
-            {#if ux?.generatedAt}
-              <span class="text-[11px] text-ink/40">Generated {new Date(ux.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-            {/if}
-          </div>
-          {#if uxLoading && !ux}
-            <div class="mt-3 grid gap-2" aria-hidden="true">
-              <div class="h-4 w-3/4 animate-pulse rounded bg-ink/[0.07]"></div>
-              <div class="h-4 w-2/3 animate-pulse rounded bg-ink/[0.05]"></div>
-            </div>
-          {:else if ux?.available}
-            {#if ux.summary}<p class="mt-2 text-sm leading-6 text-ink/70">{ux.summary}</p>{/if}
-            {#if ux.insights.length}
-              <div class="mt-3 grid gap-3 lg:grid-cols-2">
-                {#each ux.insights as ins (ins.id)}<InsightCard insight={ins} />{/each}
+        {#if intel && (intel.executive.biggestDropOff || intel.executive.topIssue)}
+          <div class="grid gap-3 sm:grid-cols-2">
+            {#if intel.executive.biggestDropOff}
+              <div class={`flex items-start gap-3 p-4 ${CARD}`}>
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-500/12 text-amber-700"><ArrowDownRight size={16} /></span>
+                <div class="min-w-0"><p class="text-xs font-medium text-ink/55">Where most people stop</p><p class="mt-0.5 text-[13px] font-semibold leading-5 text-ink/85">{intel.executive.biggestDropOff}</p></div>
               </div>
             {/if}
-            {#if ux.dataSources.length}<p class="mt-3 text-[11px] text-ink/40">Grounded in: {ux.dataSources.join(' · ')}</p>{/if}
-          {:else}
-            <div class="mt-2 flex items-start gap-2.5 rounded-xl border border-dashed border-ink/12 bg-sand/20 p-3.5">
-              <Lightbulb size={16} class="mt-0.5 shrink-0 text-clay/60" />
-              <p class="text-[13px] leading-6 text-ink/55">{ux?.reason ?? 'The AI summary fills in once there is enough traffic — the deterministic metrics above are unaffected.'}</p>
-            </div>
-          {/if}
-        </div>
-
-        <!-- UX friction signals (Clarity) -->
-        <div>
-          <p class="mb-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40">UX friction signals · Microsoft Clarity</p>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {#each clarityMetrics as m (m.key)}
-              <MetricCard
-                label={m.label} value={m.value} format={m.format ?? 'number'} source={m.source}
-                available={m.available} deepLink={m.deepLink} deepLinkLabel={m.deepLinkLabel ?? 'Open in Clarity'}
-                emptyText={m.emptyText ?? ''} icon={m.icon} accent={m.accent ?? '#977a35'} loading={uxLoading && !clarity} />
-            {/each}
+            {#if intel.executive.topIssue}
+              <div class={`flex items-start gap-3 p-4 ${CARD}`}>
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-red-500/10 text-red-600"><AlertTriangle size={16} /></span>
+                <div class="min-w-0"><p class="text-xs font-medium text-ink/55">Most important to fix</p><p class="mt-0.5 text-[13px] font-semibold leading-5 text-ink/85">{intel.executive.topIssue}</p></div>
+              </div>
+            {/if}
           </div>
-        </div>
-
-        <!-- breakdowns (GA4 preferred, Clarity fallback — each stays labeled) -->
-        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <BreakdownBars title="Devices" source={deviceSource} rows={deviceRows} icon={Monitor} accent="#153733" emptyText="Device split appears once GA4 or Clarity export is live." />
-          <BreakdownBars title="Top countries" source={countrySource} rows={countryRows} icon={Globe} accent="#4A3728" emptyText="Country data appears with GA4 or Clarity export." />
-          <BreakdownBars title="Top pages" source={pageSource} rows={pageRows} icon={AppWindow} accent="#977a35" emptyText="Top pages appear with GA4 or Clarity export." />
-          <BreakdownBars title="Browsers" source="clarity" rows={browserRows} icon={AppWindow} accent="#977a35" emptyText="Browser split comes from Clarity data export." />
-        </div>
-
-        <!-- Event timeline — real detected changes only -->
-        {#if intel?.timeline.length}
-          <div>
-            <p class="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40"><History size={13} /> Event timeline · detected changes</p>
-            <div class="ml-2 grid gap-4 border-l border-ink/10 pl-5">
-              {#each intel.timeline as ev (ev.date + ev.label)}
-                <div class="relative">
-                  <span class={`absolute -left-[27px] top-0.5 grid h-4 w-4 place-items-center rounded-full ring-4 ring-surface ${ev.direction === 'up' ? 'bg-emerald-500' : ev.direction === 'down' ? 'bg-red-500' : 'bg-ink/30'}`}>
-                    <svelte:component this={ev.direction === 'up' ? ArrowUpRight : ev.direction === 'down' ? ArrowDownRight : ArrowRight} size={10} class="text-white" strokeWidth={3} />
-                  </span>
-                  <p class="text-[10px] font-bold uppercase tracking-wide text-ink/40">{ev.when}</p>
-                  <p class="text-[13px] font-bold text-ink/80">{ev.label}</p>
-                  <p class="text-[11px] text-ink/50">{ev.detail}</p>
-                </div>
-              {/each}
-            </div>
-          </div>
-        {/if}
-
-        <!-- deep-link launchers — recordings & heatmaps live in Clarity, never rebuilt -->
-        <div>
-          <p class="mb-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-ink/40">
-            Explore in Microsoft Clarity <span class="font-medium normal-case tracking-normal text-ink/30">— recordings &amp; heatmaps open in Clarity</span>
-          </p>
-          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <DeepLinkCard title="Session recordings" desc="Watch real visitor sessions" href={clarityLink('impressions')} icon={PlayCircle} enabled={clarityConnected} />
-            <DeepLinkCard title="Click & scroll heatmaps" desc="Where attention actually goes" href={clarityLink('heatmaps')} icon={Flame} enabled={clarityConnected} />
-            <DeepLinkCard title="Rage & dead clicks" desc="Frustration & friction signals" href={clarityLink('impressions')} icon={Hand} enabled={clarityConnected} />
-            <DeepLinkCard title="Clarity dashboard" desc="Full UX analytics workspace" href={clarityUrl} icon={Activity} enabled={clarityConnected} />
-          </div>
-        </div>
-
-        {#if !clarityConnected}
-          <AnalyticsEmpty icon={ScanEye} title="Connect Microsoft Clarity" minHeight={140}
-            description="Set PUBLIC_CLARITY_PROJECT_ID on the site and CLARITY_API_TOKEN on the backend to unlock live recordings, heatmaps and real rage/dead-click metrics here — the panels above light up automatically."
-            hint="Clarity masks all form inputs by default — keep dashboard masking on 'Mask' or 'Balanced' for privacy." />
         {/if}
       </div>
+
+      <!-- Alerts — rule-based on real conditions -->
+      {#if intel?.alerts.length}
+        <div class={CARD}>
+          <div class="flex items-baseline justify-between gap-3 px-5 pt-5">
+            <h4 class="text-[15px] font-semibold text-heading">Things to know</h4>
+            <p class="text-xs text-ink/50">{intel.alerts.length} this period</p>
+          </div>
+          <ul class="mt-2 divide-y divide-ink/[0.07] px-5 pb-1">
+            {#each intel.alerts as a (a.id)}
+              {@const st = ALERT_STYLE[a.severity] ?? ALERT_STYLE.info}
+              <li class="flex items-start gap-3 py-3.5">
+                <span class={`grid size-8 shrink-0 place-items-center rounded-lg ${st.tile}`}><svelte:component this={st.icon} size={15} /></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p class="text-[13px] font-semibold text-ink/85">{a.title}</p>
+                    <span class="rounded-md bg-sand px-1.5 py-0.5 text-[11px] font-medium capitalize text-ink/55">{a.category}</span>
+                    {#if a.metric}<span class={`text-xs font-semibold tabular-nums ${st.text}`}>{a.metric}</span>{/if}
+                  </div>
+                  <p class="mt-0.5 text-[13px] leading-5 text-ink/60">{a.detail}</p>
+                </div>
+                {#if a.deepLink}<a class={`inline-flex shrink-0 items-center gap-0.5 rounded-md text-xs font-semibold text-ink/60 transition-colors hover:text-ink ${FOCUS}`} href={clarityLink(a.deepLink)} target="_blank" rel="noopener noreferrer">View<ArrowUpRight size={13} /></a>{/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      <!-- Recommended action plan — deterministic, priority-ordered -->
+      {#if intel?.actions.length}
+        <div class={CARD}>
+          <div class="flex items-baseline justify-between gap-3 px-5 pt-5">
+            <h4 class="text-[15px] font-semibold text-heading">What to do next</h4>
+            <p class="text-xs text-ink/50">Most important first</p>
+          </div>
+          <ul class="mt-2 divide-y divide-ink/[0.07] px-5 pb-1">
+            {#each intel.actions as a (a.id)}
+              {@const p = PRIO_STYLE[a.priority] ?? PRIO_STYLE.medium}
+              <li class="py-4">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${p.cls}`}>{p.label}</span>
+                  <span class="rounded-md bg-sand px-1.5 py-0.5 text-[11px] font-medium capitalize text-ink/55">{a.category}</span>
+                  <span class="text-xs font-medium tabular-nums text-ink/50">{a.supportingMetric}</span>
+                </div>
+                <p class="mt-1.5 text-[14px] font-semibold text-heading">{a.issue}</p>
+                <p class="mt-1 max-w-[75ch] text-[13px] leading-5 text-ink/60"><span class="font-medium text-ink/75">Why it matters:</span> {a.why}</p>
+                <p class="mt-0.5 max-w-[75ch] text-[13px] leading-5 text-ink/60"><span class="font-medium text-ink/75">What to do:</span> {a.fix}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                  <span class="inline-flex items-center gap-1 font-semibold text-emerald-700"><TrendingUp size={13} /> {a.expectedOutcome}</span>
+                  <span class="text-ink/55">Work: <span class="font-medium capitalize text-ink/70">{a.effort}</span></span>
+                  <span class="text-ink/55">How sure: <span class="font-medium capitalize text-ink/70">{a.confidence}</span></span>
+                  {#if a.deepLink}<a class={`ml-auto inline-flex items-center gap-0.5 rounded-md font-semibold text-ink/60 transition-colors hover:text-ink ${FOCUS}`} href={clarityLink(a.deepLink)} target="_blank" rel="noopener noreferrer">See the details<ArrowUpRight size={13} /></a>{/if}
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {:else if intel}
+        <div class={`flex items-center gap-3 p-4 ${CARD}`}>
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-700"><CheckCircle2 size={16} /></span>
+          <p class="text-[13px] text-ink/70">Nothing needs fixing in this period. The site is doing what it should.</p>
+        </div>
+      {/if}
+
+      <!-- AI analyst summary — supporting, grounded in real data (not a chatbot) -->
+      <div class={`p-5 ${CARD}`}>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-gold/25 text-ink"><Sparkles size={17} /></span>
+            <div class="min-w-0">
+              <h4 class="text-[15px] font-semibold text-heading">AI summary</h4>
+              <p class="mt-0.5 text-xs text-ink/50">A short read of the numbers above</p>
+            </div>
+          </div>
+          {#if ux?.generatedAt}
+            <span class="text-xs text-ink/40">Generated {new Date(ux.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          {/if}
+        </div>
+        {#if uxLoading && !ux}
+          <div class="mt-4 grid gap-2" aria-hidden="true">
+            <div class="h-4 w-3/4 animate-pulse rounded bg-ink/[0.07]"></div>
+            <div class="h-4 w-2/3 animate-pulse rounded bg-ink/[0.05]"></div>
+          </div>
+        {:else if ux?.available}
+          {#if ux.summary}<p class="mt-4 max-w-[75ch] text-sm leading-6 text-ink/70">{ux.summary}</p>{/if}
+          {#if ux.insights.length}
+            <ul class="mt-4 grid gap-x-8 border-t border-ink/[0.07] lg:grid-cols-2">
+              {#each ux.insights as ins (ins.id)}<li class="border-b border-ink/[0.07] py-4 last:border-b-0 lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0"><InsightCard insight={ins} /></li>{/each}
+            </ul>
+          {/if}
+          {#if ux.dataSources.length}<p class="mt-3 text-xs text-ink/45">Based on: {ux.dataSources.join(' · ')}</p>{/if}
+        {:else}
+          <p class="mt-4 flex items-start gap-2.5 text-[13px] leading-6 text-ink/55">
+            <Lightbulb size={16} class="mt-1 shrink-0 text-ink/35" />
+            {ux?.reason ?? 'The summary appears once there are enough visits to say something useful.'}
+          </p>
+        {/if}
+      </div>
+
+      <!-- UX friction signals (Clarity) -->
+      <div class="grid gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h4 class="text-[15px] font-semibold text-heading">How easy the site is to use</h4>
+          <p class="text-xs text-ink/50">From Microsoft Clarity</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {#each clarityMetrics as m (m.key)}
+            <MetricCard
+              label={m.label} value={m.value} format={m.format ?? 'number'} source={m.source}
+              available={m.available} deepLink={m.deepLink} deepLinkLabel={m.deepLinkLabel ?? 'Open in Clarity'}
+              emptyText={m.emptyText ?? ''} icon={m.icon} accent={m.accent ?? '#977a35'} loading={uxLoading && !clarity} />
+          {/each}
+        </div>
+      </div>
+
+      <!-- breakdowns (GA4 preferred, Clarity fallback — each stays labeled) -->
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <BreakdownBars title="Devices" source={deviceSource} rows={deviceRows} icon={Monitor} emptyText="Shows phones, tablets and computers once Google Analytics or Clarity is connected." />
+        <BreakdownBars title="Countries" source={countrySource} rows={countryRows} icon={Globe} emptyText="Shows where visitors are from once Google Analytics or Clarity is connected." />
+        <BreakdownBars title="Most visited pages" source={pageSource} rows={pageRows} icon={AppWindow} emptyText="Shows the most visited pages once Google Analytics or Clarity is connected." />
+        <BreakdownBars title="Browsers" source="clarity" rows={browserRows} icon={AppWindow} emptyText="Shows which browsers people use once Clarity is fully connected." />
+      </div>
+
+      <!-- Event timeline — real detected changes only -->
+      {#if intel?.timeline.length}
+        <div class={`p-5 ${CARD}`}>
+          <div class="flex items-baseline justify-between gap-3">
+            <h4 class="text-[15px] font-semibold text-heading">Notable changes</h4>
+            <p class="text-xs text-ink/50">Found in your numbers</p>
+          </div>
+          <ol class="ml-2 mt-4 grid gap-4 border-l border-ink/10 pl-5">
+            {#each intel.timeline as ev (ev.date + ev.label)}
+              <li class="relative">
+                <span class={`absolute -left-[27px] top-0.5 grid size-4 place-items-center rounded-full ring-4 ring-surface ${ev.direction === 'up' ? 'bg-emerald-500' : ev.direction === 'down' ? 'bg-red-500' : 'bg-ink/30'}`} aria-hidden="true">
+                  <svelte:component this={ev.direction === 'up' ? ArrowUpRight : ev.direction === 'down' ? ArrowDownRight : ArrowRight} size={10} class="text-white" strokeWidth={3} />
+                </span>
+                <p class="text-xs font-medium text-ink/45">{ev.when}</p>
+                <p class="text-[13px] font-semibold text-ink/80">{ev.label}</p>
+                <p class="text-xs text-ink/55">{ev.detail}</p>
+              </li>
+            {/each}
+          </ol>
+        </div>
+      {/if}
+
+      <!-- deep-link launchers — recordings & heatmaps live in Clarity, never rebuilt -->
+      <div class="grid gap-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h4 class="text-[15px] font-semibold text-heading">Explore in Microsoft Clarity</h4>
+          <p class="text-xs text-ink/50">Watch how people use the site</p>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DeepLinkCard title="Session recordings" desc="Replays of real visits" href={clarityLink('impressions')} icon={PlayCircle} enabled={clarityConnected} />
+          <DeepLinkCard title="Heatmaps" desc="Where people click and how far they scroll" href={clarityLink('heatmaps')} icon={Flame} enabled={clarityConnected} />
+          <DeepLinkCard title="Frustrated clicks" desc="Spots where people get stuck" href={clarityLink('impressions')} icon={Hand} enabled={clarityConnected} />
+          <DeepLinkCard title="Clarity dashboard" desc="Everything Clarity has recorded" href={clarityUrl} icon={Activity} enabled={clarityConnected} />
+        </div>
+      </div>
+
+      {#if !clarityConnected}
+        <div class={`p-5 ${CARD}`}>
+          <AnalyticsEmpty icon={ScanEye} title="Connect Microsoft Clarity" minHeight={140}
+            description="Clarity shows replays of visits and where people click, so you can see what confuses them. Your web team connects it once and the panels above fill in on their own."
+            hint="Clarity hides what visitors type, such as names and emails." />
+        </div>
+      {/if}
     </section>
 
     <!-- ── funnel (interactive: click a step; bottleneck auto-flagged) ───── -->
     {#if funnel}
-      <div id="sec-funnel" class="scroll-mt-24 rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Conversion funnel</p>
-            <h3 class="mt-1 text-xl font-bold text-ink">Visitor → Booked</h3>
+      <section id="sec-funnel" class={`scroll-mt-24 p-5 ${CARD}`} aria-labelledby="funnel-title">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="funnel-title" class="text-[15px] font-semibold text-heading">From visit to booking</h3>
+            <p class="mt-0.5 text-xs text-ink/50">How many people reach each step</p>
           </div>
           {#if bottleneck}
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-3 py-1 text-xs font-bold text-amber-600">
-              <AlertTriangle size={13} /> Bottleneck: {bottleneck.label}
-            </span>
+            <p class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+              <AlertTriangle size={14} /> Most people stop at: {bottleneck.label}
+            </p>
           {/if}
         </div>
         {#if funnelCfg}<ChartCanvas {...funnelCfg} height={300} />{/if}
-        <div class="mt-5 grid gap-3 sm:grid-cols-4">
+        <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {#each funnelSteps as step, i}
-            <CmsButton variant="ghost"
+            <button
               type="button"
-              class={`rounded-xl border p-3 text-center transition ${activeStep === i ? 'border-forest bg-forest/[0.06]' : step.key === bottleneck?.key ? 'border-amber-400/60 bg-amber-50/40' : 'border-ink/10 bg-sand/25 hover:border-brand-gold/40'}`}
+              aria-pressed={activeStep === i}
+              class={`rounded-lg border p-3 text-center transition-colors ${FOCUS} ${activeStep === i ? 'border-forest bg-forest/[0.05]' : step.key === bottleneck?.key ? 'border-amber-400/70 bg-amber-50/60 hover:border-amber-500' : 'border-ink/10 bg-surface hover:border-ink/25'}`}
               onclick={() => (activeStep = activeStep === i ? -1 : i)}
             >
-              <p class="text-2xl font-extrabold text-heading">{step.rate}%</p>
-              <p class="mt-0.5 text-[11px] font-semibold text-ink/55">{step.label}</p>
-            </CmsButton>
+              <span class="block text-2xl font-semibold tabular-nums text-heading">{step.rate}%</span>
+              <span class="mt-0.5 block text-xs font-medium text-ink/55">{step.label}</span>
+            </button>
           {/each}
         </div>
         {#if activeStep >= 0 && funnelSteps[activeStep]}
-          <div class="mt-3 flex gap-3 rounded-xl border border-ink/[0.07] bg-sand/25 p-4">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-gold/15 text-clay"><Lightbulb size={17} /></span>
-            <div>
-              <p class="text-sm font-bold text-ink">{funnelSteps[activeStep].dropoff}% drop off at “{funnelSteps[activeStep].label}”</p>
-              <p class="mt-0.5 text-xs leading-5 text-ink/60">{funnelSteps[activeStep].tip}</p>
+          <div class="mt-4 flex gap-3 border-t border-ink/[0.07] pt-4">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-gold/25 text-ink"><Lightbulb size={16} /></span>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-ink">{funnelSteps[activeStep].dropoff}% stop at “{funnelSteps[activeStep].label}”</p>
+              <p class="mt-0.5 max-w-[75ch] text-[13px] leading-5 text-ink/60">{funnelSteps[activeStep].tip}</p>
             </div>
           </div>
         {:else}
-          <p class="mt-3 text-center text-xs text-ink/45">Tap a step to see its drop-off and how to improve it. Per-step device &amp; source splits need GA4 event scopes (backend).</p>
+          <p class="mt-3 text-center text-xs text-ink/45">Tap a step to see how many people stop there and what may help.</p>
         {/if}
-      </div>
+      </section>
     {/if}
 
     <!-- ── GA4 traffic quality ──────────────────────────────────────────── -->
     {#if ga4}
-      <div id="sec-traffic" class="scroll-mt-24 rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <div class="mb-4 flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Website traffic · GA4</p>
-            <h3 class="mt-1 text-xl font-bold text-ink">Visitors, sources &amp; quality</h3>
+      <section id="sec-traffic" class={`scroll-mt-24 p-5 ${CARD}`} aria-labelledby="traffic-title">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="traffic-title" class="text-[15px] font-semibold text-heading">Website visits</h3>
+            <p class="mt-0.5 text-xs text-ink/50">From Google Analytics</p>
           </div>
           {#if ga4.configured && !ga4.error}
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600">
-              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>{ga4.activeUsers} active now
-            </span>
+            <p class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>{ga4.activeUsers} on the site now
+            </p>
           {/if}
         </div>
 
         {#if !ga4.configured}
-          <AnalyticsEmpty icon={Users} title="Connect GA4 for full traffic quality" minHeight={200}
-            description="Add GA4_PROPERTY_ID, GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY on the backend to unlock visitors, sessions, page views, sources, countries, devices and most-viewed tours. Your lead & funnel analytics above already work without it."
-            hint="Open Settings → Integrations to check the connection status." />
+          <AnalyticsEmpty icon={Users} title="Connect Google Analytics" minHeight={200}
+            description="Google Analytics adds visits, the most viewed pages and tours, where visitors come from and which devices they use. Your web team connects it once. Everything else on this page already works without it." />
         {:else if ga4.error}
-          <p class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">GA4 error: {ga4.error}</p>
+          <div class="flex items-start gap-3">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-red-500/10 text-red-600"><AlertTriangle size={16} /></span>
+            <div class="min-w-0">
+              <p class="text-[13px] font-semibold text-ink/85">{ga4NeedsAccess ? 'Google Analytics is almost connected' : 'Google Analytics isn’t answering right now'}</p>
+              <p class="mt-0.5 text-[13px] leading-5 text-ink/60">{ga4NeedsAccess ? 'Someone with admin rights in Google Analytics needs to give the dashboard read access. Nothing is wrong with the site.' : 'Visits are still being recorded. The numbers will show here once Google answers again.'}</p>
+              <details class="mt-2 text-xs text-ink/50">
+                <summary class={`cursor-pointer rounded-sm font-medium text-ink/60 hover:text-ink ${FOCUS}`}>Details for your web team</summary>
+                <p class="mt-1 break-words leading-5">{ga4.error}</p>
+              </details>
+            </div>
+          </div>
         {:else}
-          <div class="grid gap-4 sm:grid-cols-4">
-            {#each [['Users', ga4.totalUsers], ['Sessions', ga4.sessions], ['Page views', ga4.pageViews], ['Active now', ga4.activeUsers]] as [label, value]}
-              <div class="rounded-xl border border-ink/10 bg-sand/25 p-4">
-                <p class="text-2xl font-extrabold text-ink"><Counter value={Number(value)} /></p>
-                <p class="mt-0.5 text-xs font-semibold text-ink/55">{label}</p>
+          <dl class="grid grid-cols-2 gap-y-4 sm:grid-cols-4">
+            {#each [['Visitors', ga4.totalUsers], ['Visits', ga4.sessions], ['Page views', ga4.pageViews], ['On the site now', ga4.activeUsers]] as [label, value], i}
+              <div class={`min-w-0 ${i % 2 === 1 ? 'border-l border-ink/[0.07] pl-4' : ''} ${i > 0 ? 'sm:border-l sm:border-ink/[0.07] sm:pl-5' : ''}`}>
+                <dt class="text-xs font-medium text-ink/55">{label}</dt>
+                <dd class="mt-1 text-2xl font-semibold tabular-nums text-heading"><Counter value={Number(value)} /></dd>
               </div>
             {/each}
-          </div>
+          </dl>
           {#if ga4ListBlocks.length}
-            <div class="mt-4 grid gap-5 lg:grid-cols-2 xl:grid-cols-4">
+            <div class="mt-5 grid gap-6 border-t border-ink/[0.07] pt-5 lg:grid-cols-2 xl:grid-cols-4">
               {#each ga4ListBlocks as block}
-                <div>
-                  <p class="text-xs font-bold text-ink/70">{block.title}</p>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-semibold text-ink/75">{block.title}</p>
                   {#if block.list.rows.length}
-                    <div class="mt-2 grid gap-2">
+                    <div class="mt-2.5 grid gap-2.5">
                       {#each block.list.rows as row}
                         <div>
-                          <div class="flex items-center justify-between text-[11px]">
-                            <span class="truncate font-semibold text-ink/70" title={row.label}>{row.label}</span>
-                            <span class="font-bold text-ink/50">{row.value}</span>
+                          <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="min-w-0 truncate text-ink/70" title={row.label}>{row.label}</span>
+                            <span class="shrink-0 font-semibold tabular-nums text-ink/60">{row.value}</span>
                           </div>
-                          <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sand/50">
-                            <div class="h-full rounded-full bg-gradient-to-r from-forest to-brand-gold" style={`width: ${(row.value / block.list.max) * 100}%`}></div>
+                          <div class="mt-1 h-1.5 overflow-hidden rounded-sm bg-ink/[0.06]">
+                            <div class="h-full rounded-sm bg-forest/80" style={`width: ${(row.value / block.list.max) * 100}%`}></div>
                           </div>
                         </div>
                       {/each}
                     </div>
                   {:else}
-                    <p class="mt-2 text-xs text-ink/45">No data.</p>
+                    <p class="mt-2 text-xs text-ink/45">Nothing yet.</p>
                   {/if}
                 </div>
               {/each}
             </div>
             {#if topTourPages.rows.length || topDestPages.rows.length}
-              <div class="mt-5 grid gap-5 md:grid-cols-2">
+              <div class="mt-5 grid gap-6 border-t border-ink/[0.07] pt-5 md:grid-cols-2">
                 {#each [{ t: 'Most viewed tours', d: topTourPages, i: Trophy }, { t: 'Most viewed destinations', d: topDestPages, i: MapPin }] as blk}
                   {@const BI = blk.i}
-                  <div class="rounded-xl border border-ink/[0.07] bg-sand/20 p-4">
-                    <p class="flex items-center gap-1.5 text-xs font-bold text-ink/70"><BI size={14} /> {blk.t}</p>
+                  <div class="min-w-0">
+                    <p class="flex items-center gap-1.5 text-[13px] font-semibold text-ink/75"><BI size={14} class="text-ink/45" /> {blk.t}</p>
                     {#if blk.d.rows.length}
-                      <div class="mt-2 grid gap-2">
+                      <ul class="mt-2 divide-y divide-ink/[0.06]">
                         {#each blk.d.rows as row}
-                          <div class="flex items-center justify-between text-[11px]">
-                            <span class="truncate font-semibold text-ink/70" title={row.label}>{row.label}</span>
-                            <span class="font-bold text-ink/50">{row.value}</span>
-                          </div>
+                          <li class="flex items-center justify-between gap-3 py-2 text-xs">
+                            <span class="min-w-0 truncate text-ink/70" title={row.label}>{row.label}</span>
+                            <span class="shrink-0 font-semibold tabular-nums text-ink/60">{row.value}</span>
+                          </li>
                         {/each}
-                      </div>
+                      </ul>
                     {:else}
                       <p class="mt-2 text-xs text-ink/45">No page views yet.</p>
                     {/if}
@@ -864,138 +886,137 @@
             {/if}
           {/if}
         {/if}
-      </div>
+      </section>
     {/if}
 
     <!-- ── leads over time + source ─────────────────────────────────────── -->
     <div id="sec-leads" class="grid scroll-mt-24 gap-6 xl:grid-cols-[1.3fr_0.7fr]">
-      <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Leads over time</p>
-        <h3 class="mt-1 text-xl font-bold text-ink">Leads by day</h3>
-        <div class="mt-3">
+      <section class={`min-w-0 p-5 ${CARD}`}>
+        <h3 class="text-[15px] font-semibold text-heading">Enquiries by day</h3>
+        <p class="mt-0.5 text-xs text-ink/50">How many enquiries came in each day</p>
+        <div class="mt-4">
           {#if (leads?.leadsByDay ?? []).some((d) => d.value > 0)}<ChartCanvas {...leadsLineCfg} height={280} />
-          {:else}<AnalyticsEmpty icon={ClipboardList} title="No leads in this range yet" minHeight={280}
-            description="Every 'Plan my safari', 'Request this trip' and AI advisor enquiry appears here so you can see which days and campaigns drive demand."
-            hint="Run a WhatsApp or Instagram campaign, then check back." />{/if}
+          {:else}<AnalyticsEmpty icon={ClipboardList} title="No enquiries in these dates" minHeight={280}
+            description="Every enquiry from the safari planner, a tour page or the AI advisor shows here by day."
+            hint="Try a longer date range above." />{/if}
         </div>
-      </div>
-      <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Where leads come from</p>
-        <h3 class="mt-1 text-xl font-bold text-ink">Lead source</h3>
-        <div class="mt-3">
+      </section>
+      <section class={`min-w-0 p-5 ${CARD}`}>
+        <h3 class="text-[15px] font-semibold text-heading">Where enquiries start</h3>
+        <p class="mt-0.5 text-xs text-ink/50">Planner, tour page or AI advisor</p>
+        <div class="mt-4">
           {#if (leads?.bySource ?? []).some((x) => x.value > 0)}<ChartCanvas {...sourceDonutCfg} height={280} />
-          {:else}<AnalyticsEmpty icon={Compass} title="No source data yet" minHeight={280}
+          {:else}<AnalyticsEmpty icon={Compass} title="Nothing to show yet" minHeight={280}
             description="Once enquiries come in, you'll see whether they start from the planner, a tour page or the AI advisor." />{/if}
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- ── lead status pipeline ─────────────────────────────────────────── -->
     {#if statusRows.rows.length}
-      <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Pipeline</p>
-        <h3 class="mt-1 text-xl font-bold text-ink">Lead status</h3>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+      <section class={`p-5 ${CARD}`}>
+        <h3 class="text-[15px] font-semibold text-heading">Enquiry status</h3>
+        <p class="mt-0.5 text-xs text-ink/50">Where each enquiry is now</p>
+        <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
           {#each statusRows.rows as s}
-            <div class="rounded-xl border border-ink/10 bg-sand/25 p-4">
-              <p class="text-2xl font-extrabold text-heading">{s.value}</p>
-              <p class="mt-0.5 text-xs font-semibold capitalize text-ink/60">{s.label.replace(/_/g, ' ')}</p>
-              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-sand/50">
-                <div class="h-full rounded-full bg-gradient-to-r from-forest to-brand-gold" style={`width: ${(s.value / statusRows.max) * 100}%`}></div>
+            <div class="min-w-0">
+              <p class="text-2xl font-semibold tabular-nums text-heading">{s.value}</p>
+              <p class="mt-0.5 truncate text-xs font-medium capitalize text-ink/60">{s.label.replace(/_/g, ' ')}</p>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-sm bg-ink/[0.06]">
+                <div class="h-full rounded-sm bg-forest/80" style={`width: ${(s.value / statusRows.max) * 100}%`}></div>
               </div>
             </div>
           {/each}
         </div>
-      </div>
+      </section>
     {/if}
 
     <!-- ── demand + budget ──────────────────────────────────────────────── -->
     <div class="grid gap-6 xl:grid-cols-2">
-      <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Demand</p>
-        <h3 class="mt-1 text-xl font-bold text-ink">Most requested destinations</h3>
-        <div class="mt-3">
+      <section class={`min-w-0 p-5 ${CARD}`}>
+        <h3 class="text-[15px] font-semibold text-heading">Most asked-about places</h3>
+        <p class="mt-0.5 text-xs text-ink/50">Named in enquiries</p>
+        <div class="mt-4">
           {#if (leads?.byDestination ?? []).some((x) => x.label !== 'Not specified' && x.value > 0)}<ChartCanvas {...destBarCfg} height={280} />
-          {:else}<AnalyticsEmpty icon={MapPin} title="No destination demand yet" minHeight={280}
-            description="When enquiries name a destination, this ranks which parks and regions travellers want most — useful for planning offers and content." />{/if}
+          {:else}<AnalyticsEmpty icon={MapPin} title="Nothing to show yet" minHeight={280}
+            description="When enquiries name a park or region, this shows which ones people ask about most." />{/if}
         </div>
-      </div>
-      <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-        <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Budget</p>
-        <h3 class="mt-1 text-xl font-bold text-ink">Budget range mix</h3>
-        <div class="mt-3">
+      </section>
+      <section class={`min-w-0 p-5 ${CARD}`}>
+        <h3 class="text-[15px] font-semibold text-heading">Budgets</h3>
+        <p class="mt-0.5 text-xs text-ink/50">What people plan to spend</p>
+        <div class="mt-4">
           {#if (leads?.byBudget ?? []).some((x) => x.value > 0)}<ChartCanvas {...budgetDonutCfg} height={280} />
-          {:else}<AnalyticsEmpty icon={Target} title="No budget data yet" minHeight={280}
-            description="See how enquiries split across budget tiers so you can weight your itineraries and pricing accordingly." />{/if}
+          {:else}<AnalyticsEmpty icon={Target} title="Nothing to show yet" minHeight={280}
+            description="When enquiries include a budget, this shows how they split, which helps when pricing trips." />{/if}
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- ── ranked lead breakdowns ───────────────────────────────────────── -->
     <div class="grid gap-6 lg:grid-cols-3">
       {#each breakdownBlocks as block}
-        <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-          <h3 class="text-sm font-bold text-ink">{block.t}</h3>
+        <section class={`min-w-0 p-5 ${CARD}`}>
+          <h3 class="text-[15px] font-semibold text-heading">{block.t}</h3>
           {#if block.rows.length}
-            <div class="mt-3 grid gap-2.5">
+            <div class="mt-4 grid gap-3">
               {#each block.rows as row}
                 <div>
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-ink/75">{row.label}</span>
-                    <span class="font-bold text-ink/55">{row.value}</span>
+                  <div class="flex items-center justify-between gap-2 text-[13px]">
+                    <span class="min-w-0 truncate text-ink/75" title={row.label}>{row.label}</span>
+                    <span class="shrink-0 font-semibold tabular-nums text-ink/60">{row.value}</span>
                   </div>
-                  <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sand/50">
-                    <div class="h-full rounded-full bg-gradient-to-r from-forest to-brand-gold" style={`width: ${(row.value / block.max) * 100}%`}></div>
+                  <div class="mt-1 h-1.5 overflow-hidden rounded-sm bg-ink/[0.06]">
+                    <div class="h-full rounded-sm bg-forest/80" style={`width: ${(row.value / block.max) * 100}%`}></div>
                   </div>
                 </div>
               {/each}
             </div>
           {:else}
-            <p class="mt-3 text-sm text-ink/45">No {block.t.toLowerCase()} captured yet.</p>
+            <p class="mt-3 text-[13px] text-ink/45">Nothing yet in these dates.</p>
           {/if}
-        </div>
+        </section>
       {/each}
     </div>
 
     <!-- ── events (business/dev toggle) + devices ───────────────────────── -->
     {#if traffic}
       <div id="sec-events" class="grid scroll-mt-24 gap-6 lg:grid-cols-[0.55fr_0.45fr]">
-        <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-ink">Top interactions</h3>
-            <div class="inline-flex rounded-lg border border-ink/10 bg-sand/40 p-0.5 text-[11px] font-bold">
-              <CmsButton variant="ghost" type="button" class={`rounded-md px-2.5 py-1 transition ${eventView === 'business' ? 'bg-forest text-white' : 'text-ink/55'}`} onclick={() => (eventView = 'business')}>Business</CmsButton>
-              <CmsButton variant="ghost" type="button" class={`rounded-md px-2.5 py-1 transition ${eventView === 'dev' ? 'bg-forest text-white' : 'text-ink/55'}`} onclick={() => (eventView = 'dev')}>Developer</CmsButton>
+        <section class={`min-w-0 p-5 ${CARD}`}>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-[15px] font-semibold text-heading">What visitors do most</h3>
+            <div class="inline-flex rounded-lg border border-ink/10 bg-surface p-0.5" role="group" aria-label="Name style">
+              <button type="button" aria-pressed={eventView === 'business'} class={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors ${FOCUS} ${eventView === 'business' ? 'bg-forest text-white' : 'text-ink/60 hover:bg-sand hover:text-ink'}`} onclick={() => (eventView = 'business')}>Simple</button>
+              <button type="button" aria-pressed={eventView === 'dev'} class={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors ${FOCUS} ${eventView === 'dev' ? 'bg-forest text-white' : 'text-ink/60 hover:bg-sand hover:text-ink'}`} onclick={() => (eventView = 'dev')}>Technical</button>
             </div>
           </div>
           {#if topEventRows.rows.length}
-            <div class="mt-3 grid gap-2.5">
+            <div class="mt-4 grid gap-3">
               {#each topEventRows.rows as ev}
                 <div>
-                  <div class="flex items-center justify-between text-xs">
-                    <span class={`font-semibold text-ink/75 ${eventView === 'dev' ? 'font-mono' : ''}`}>{eventView === 'dev' ? ev.label : prettyEvent(ev.label)}</span>
-                    <span class="font-bold text-ink/55">{ev.value}</span>
+                  <div class="flex items-center justify-between gap-2 text-[13px]">
+                    <span class={`min-w-0 truncate text-ink/75 ${eventView === 'dev' ? 'font-mono text-xs' : ''}`}>{eventView === 'dev' ? ev.label : prettyEvent(ev.label)}</span>
+                    <span class="shrink-0 font-semibold tabular-nums text-ink/60">{ev.value}</span>
                   </div>
-                  <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sand/50">
-                    <div class="h-full rounded-full bg-gradient-to-r from-forest to-brand-gold" style={`width: ${(ev.value / topEventRows.max) * 100}%`}></div>
+                  <div class="mt-1 h-1.5 overflow-hidden rounded-sm bg-ink/[0.06]">
+                    <div class="h-full rounded-sm bg-forest/80" style={`width: ${(ev.value / topEventRows.max) * 100}%`}></div>
                   </div>
                 </div>
               {/each}
             </div>
           {:else}
-            <AnalyticsEmpty icon={MousePointerClick} title="No interactions captured yet" minHeight={200}
-              description="Tour views, searches, CTA clicks and form opens appear here as visitors explore — switch to Developer view for the raw GA4 event names."
-              hint="Interactions start recording the moment someone lands on the site." />
+            <AnalyticsEmpty icon={MousePointerClick} title="Nothing yet in these dates" minHeight={200}
+              description="Tour views, searches, button clicks and opened forms show here as people use the site." />
           {/if}
-        </div>
-        <div class="rounded-none border border-ink/10 bg-surface p-5 shadow-card">
-          <h3 class="text-sm font-bold text-ink">Devices</h3>
-          <div class="mt-3">
+        </section>
+        <section class={`min-w-0 p-5 ${CARD}`}>
+          <h3 class="text-[15px] font-semibold text-heading">Devices</h3>
+          <div class="mt-4">
             {#if traffic.byDevice.some((x) => x.value > 0)}<ChartCanvas {...deviceDonutCfg} height={200} />
-            {:else}<AnalyticsEmpty icon={Users} title="No device data yet" minHeight={200}
-              description="See the mobile / tablet / desktop split so you know where to optimise the booking experience first." />{/if}
+            {:else}<AnalyticsEmpty icon={Users} title="Nothing yet in these dates" minHeight={200}
+              description="Shows how many people use a phone, tablet or computer." />{/if}
           </div>
-        </div>
+        </section>
       </div>
     {/if}
   {/if}
