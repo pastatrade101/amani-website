@@ -1,6 +1,7 @@
 import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { findLegacyRedirect, GONE_PAGE, isSafeInternalPath } from '$lib/legacy-redirects';
+import { keepPageFresh } from '$lib/page-cache';
 
 const apiBase = () => (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
 
@@ -104,6 +105,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event);
+	// Translated copies must not outlive a deploy (lib/page-cache).
+	keepPageFresh(response.headers);
 	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
 
 	const cms = await cmsRedirect(url.pathname, url.host, visitorAddress(event));
