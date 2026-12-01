@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { destinationListOrder, itemListNode } from '$lib/site-pages-seo';
 	import { PHOTO } from '$lib/media-photos';
@@ -157,7 +158,7 @@
 			<div class="route-grid">
 				{#each data.routes as route (route.id)}
 					<article class="route">
-						<div class="route-photo"><img src={route.photo} alt="" loading="lazy" decoding="async" /></div>
+						<div class="route-photo"><img src={route.photo} {...ladder(route.photo, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" decoding="async" /></div>
 						<div class="route-body">
 							<p class="route-meta">{[tourDuration(route.days), `${route.stops.length} places`].filter(Boolean).join(' · ')}</p>
 							<h3><a href={`/tours/${encodeURIComponent(route.slug)}`}>{route.title}</a></h3>

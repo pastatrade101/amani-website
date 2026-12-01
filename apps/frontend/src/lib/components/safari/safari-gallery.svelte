@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import type { TourPhoto } from '$lib/safari-page';
 
 	// Five photos under the hero that drive it. The lit one is on screen; its
@@ -18,7 +19,7 @@
 			{#each photos as photo, i (photo.src)}
 				<li>
 					<button type="button" class="thumb" class:on={i === slide} aria-pressed={i === slide} aria-label={`Show photo ${i + 1} of ${photos.length}: ${photo.alt}`} onclick={() => (slide = i)} onmouseenter={hold} onmouseleave={release} onfocus={hold} onblur={release}>
-						<img src={photo.thumb} alt="" loading="lazy" width="320" height="214" />
+						<img src={photo.thumb} {...ladder(photo.src, '(min-width: 768px) 14vw, 25vw')} alt="" loading="lazy" width="320" height="214" />
 						{#if i === slide}<span class="bar" class:paused onanimationend={next} aria-hidden="true"></span>{/if}
 					</button>
 				</li>

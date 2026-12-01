@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, MessageCircle } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { WHATSAPP_URL } from '$lib/homepage-refresh';
@@ -18,7 +19,7 @@
 </script>
 
 <section class="tailor" aria-labelledby="tailor-title" data-motion="reveal">
-	<img src={PHOTO.vehiclesAcacia} alt="" loading="lazy" class="photo" />
+	<img src={PHOTO.vehiclesAcacia} {...ladder(PHOTO.vehiclesAcacia, '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" class="photo" />
 	<div class="copy">
 		<h2 id="tailor-title">{title}</h2>
 		<p>{copy}</p>

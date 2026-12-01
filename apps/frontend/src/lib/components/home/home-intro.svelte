@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, Check } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { PHOTO } from '$lib/media-photos';
@@ -32,9 +33,9 @@
 <section id="about-key2africa" class="home-band" use:scrollcraft={{ query: '(min-width: 768px) and (prefers-reduced-motion: no-preference)' }}>
 	<div class="home-container intro" data-sc-act="flow">
 		<figure class="intro-figure" data-motion="image">
-			<img src={image} alt={tagged ? `${tagged.name} with guests beside their safari vehicles` : image === PHOTO.teamWithGuests ? 'The Key2africa team with guests beside their safari vehicles' : 'Our team on safari in Tanzania'} loading="lazy" width="1200" height="800" />
+			<img src={image} {...ladder(image, '(min-width: 1024px) 50vw, 100vw')} alt={tagged ? `${tagged.name} with guests beside their safari vehicles` : image === PHOTO.teamWithGuests ? 'The Key2africa team with guests beside their safari vehicles' : 'Our team on safari in Tanzania'} loading="lazy" width="1200" height="800" />
 			{#if tagged}<figcaption class="intro-tag"><strong>{tagged.name}</strong>{#if tagged.role}<span>{tagged.role}</span>{/if}</figcaption>{/if}
-			<div class="intro-inset" data-sc-parallax="-1.1"><img src={inset} alt={inset === PHOTO.guestPopUpRoof ? 'A guest standing up through the pop-up roof of a safari vehicle' : 'Guests at a picnic table with their guide'} loading="lazy" width="600" height="750" /></div>
+			<div class="intro-inset" data-sc-parallax="-1.1"><img src={inset} {...ladder(inset, '(min-width: 1024px) 20vw, 40vw')} alt={inset === PHOTO.guestPopUpRoof ? 'A guest standing up through the pop-up roof of a safari vehicle' : 'Guests at a picnic table with their guide'} loading="lazy" width="600" height="750" /></div>
 		</figure>
 		<div class="intro-copy" data-motion="reveal">
 			<h2 class="home-heading">{section.title}</h2>

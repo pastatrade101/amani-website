@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight } from '@lucide/svelte';
 	import { cdnUrl } from '$lib/admin/img';
 	import { PHOTO } from '$lib/media-photos';
@@ -18,7 +19,7 @@
 </script>
 
 <article class="post-card" data-motion="card" data-motion-hover="card">
-	<div class="photo"><img src={photo} alt="" loading="lazy" decoding="async" width="760" height="475" /></div>
+	<div class="photo"><img src={photo} {...ladder(photo, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" decoding="async" width="760" height="475" /></div>
 	<div class="body">
 		{#if topic || date}<p class="meta">{[topic, date].filter(Boolean).join(' · ')}</p>{/if}
 		<h3><a {href}>{post.title}</a></h3>

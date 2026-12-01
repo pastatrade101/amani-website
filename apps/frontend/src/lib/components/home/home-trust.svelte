@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowDown } from '@lucide/svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import { safeUrl, textContent } from '$lib/home-content';
@@ -30,7 +31,7 @@
 				</div>
 			</div>
 			<figure class="trust-photo" data-motion="image">
-				<img src={image} alt={image === PHOTO.vehicleAbovePlains ? 'A Key2africa safari vehicle on the road above the plains' : ''} loading="lazy" width="1600" height="900" data-sc-parallax="1" />
+				<img src={image} {...ladder(image, '100vw')} alt={image === PHOTO.vehicleAbovePlains ? 'A Key2africa safari vehicle on the road above the plains' : ''} loading="lazy" width="1600" height="900" data-sc-parallax="1" />
 			</figure>
 			<ul class="trust-points">
 				{#each rows as row}

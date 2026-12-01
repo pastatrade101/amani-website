@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, List, Map as MapIcon, Search, X } from '@lucide/svelte';
 	import { glide } from '$lib/motion/glide';
 	import DestinationMap from './destination-map.svelte';
@@ -108,7 +109,7 @@
 				{#if current}
 					<div class="map-card">
 						<div class="map-card-media">
-							{#if current.photos[0]}<img src={current.photos[0]} alt="" />{:else}<LocatorMap lat={current.lat} lng={current.lng} {others} name={current.name} country={current.country} />{/if}
+							{#if current.photos[0]}<img src={current.photos[0]} {...ladder(current.photos[0], '(min-width: 1024px) 50vw, 100vw')} alt="" />{:else}<LocatorMap lat={current.lat} lng={current.lng} {others} name={current.name} country={current.country} />{/if}
 						</div>
 						<div class="map-card-body">
 							{#if where(current)}<p>{where(current)}</p>{/if}

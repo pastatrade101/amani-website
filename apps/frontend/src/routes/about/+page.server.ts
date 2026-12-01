@@ -1,3 +1,4 @@
+import { imageVariantsFor } from '$lib/server/image-variants';
 import { apiGet } from '$lib/server/api';
 import { loadSiteChrome } from '$lib/server/site-chrome';
 import { loadContactDetails } from '$lib/server/company';
@@ -35,7 +36,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		return { name: group.name, href: group.href, count: group.count, photo, highlights: own.slice(0, 3).map((d) => d.name) };
 	});
 
-	return {
+	const page = {
 		siteOrigin: url.origin,
 		chrome,
 		contact,
@@ -45,4 +46,6 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		reviewTotal: reviews?.pagination.total ?? 0,
 		reviewAverage: reviews ? averageRating(reviews.items) : null
 	};
+	// Smaller copies of photos whose records came without them.
+	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
 };

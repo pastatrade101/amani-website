@@ -1,3 +1,4 @@
+import { imageVariantsFor } from '$lib/server/image-variants';
 import { apiGet } from '$lib/server/api';
 import { allPublishedStays, cardStay } from '$lib/server/stays';
 import { destinationCatalogue } from '$lib/server/destinations';
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 	const stays = [...items].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)).map(cardStay);
 	const places = stayPlaces(stays.map(toStayItem), catalogue);
 	const inUse = new Set(places.map((place) => place.id));
-	return {
+	const page = {
 		siteOrigin: url.origin,
 		...chrome,
 		stays,
@@ -37,6 +38,8 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 		// Before anything is featured, the menu shows the first stays instead.
 		navStays: featured.length ? featured : stays.slice(0, 4)
 	};
+	// Smaller copies of photos whose records came without them.
+	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
 };
 
 export const actions: Actions = { enquire };

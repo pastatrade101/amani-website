@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowUpRight, CalendarDays, Compass, MapPin, MessageCircle, Tag } from '@lucide/svelte';
 	import RichText from '$lib/components/tours/rich-text.svelte';
 	import { safeUrl, textContent } from '$lib/home-content';
@@ -84,7 +85,7 @@
 			</div>
 			<p class="booking-note">An enquiry, with no obligation to book.</p>
 		</div>
-		{#if image}<div class="booking-photo"><img src={image} alt="" loading="lazy" width="900" height="700" /></div>{/if}
+		{#if image}<div class="booking-photo"><img src={image} {...ladder(image, '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" width="900" height="700" /></div>{/if}
 	</div>
 
 	{#if questions.length}

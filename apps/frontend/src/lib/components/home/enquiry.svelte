@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	/**
 	 * The enquiry block at the end of a page: a photograph, the heading on the
 	 * left, a white card on the right with name, email, phone, when, and a
@@ -142,7 +143,7 @@
 </script>
 
 <section id="request-quote" class="enquiry">
-	<img class="enquiry-photo" src={photo} alt="" loading="lazy" decoding="async" width="1920" height="1080" />
+	<img class="enquiry-photo" src={photo} {...ladder(photo, '100vw')} alt="" loading="lazy" decoding="async" width="1920" height="1080" />
 	<div class="enquiry-shade" aria-hidden="true"></div>
 	<div class="page-container enquiry-grid">
 		<div class="enquiry-copy" data-motion="reveal">

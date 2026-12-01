@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, Compass, FileText, MessageCircle } from '@lucide/svelte';
 	import { PHOTO } from '$lib/media-photos';
 	import { safeUrl, textContent } from '$lib/home-content';
@@ -31,7 +32,7 @@
 <section class="home-band consultant-band" aria-labelledby="consultant-title">
 	<div class="home-container">
 		<div class="consultant" data-motion="reveal">
-			<div class="consultant-photo"><img src={image} alt="" loading="lazy" width="1200" height="800" /></div>
+			<div class="consultant-photo"><img src={image} {...ladder(image, '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" width="1200" height="800" /></div>
 			<div class="consultant-copy">
 				<h2 id="consultant-title">{title.before}{#if title.mark}<span class="mark">{title.mark}</span>{/if}{title.after}</h2>
 				{#if textContent(section.content)}<p class="consultant-intro">{textContent(section.content)}</p>{/if}

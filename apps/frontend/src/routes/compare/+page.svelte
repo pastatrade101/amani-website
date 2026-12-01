@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { onMount } from 'svelte';
 	import { ArrowRight, Check, ChevronDown, ChevronRight, Link2, MessageCircle, Plus, Star, X } from '@lucide/svelte';
@@ -209,7 +210,7 @@
 					{#each pair as index, slot (slot)}
 						{@const rating = data.ratings[tours[index].id]}
 						<a class="phone-photo" href={`/tours/${encodeURIComponent(tours[index].slug)}`} aria-hidden="true" tabindex="-1">
-							<img src={photos[index]} alt="" width="320" height="200" loading="lazy" />
+							<img src={photos[index]} {...ladder(photos[index], '320px')} alt="" width="320" height="200" loading="lazy" />
 							{#if rating}<span class="phone-rating"><Star class="size-3" aria-hidden="true" />{rating.average.toFixed(1)} · {plural(rating.count, 'review')}</span>{/if}
 						</a>
 					{/each}
@@ -267,7 +268,7 @@
 								{@const rating = data.ratings[tour.id]}
 								<th scope="col">
 									<div class="col">
-										<a class="shot" href={`/tours/${encodeURIComponent(tour.slug)}`} tabindex="-1" aria-hidden="true"><img src={photos[i]} alt="" width="320" height="200" loading="lazy" /></a>
+										<a class="shot" href={`/tours/${encodeURIComponent(tour.slug)}`} tabindex="-1" aria-hidden="true"><img src={photos[i]} {...ladder(photos[i], '320px')} alt="" width="320" height="200" loading="lazy" /></a>
 										<a class="name" href={`/tours/${encodeURIComponent(tour.slug)}`}>{tour.title}</a>
 										{#if rating}
 											<p class="rating"><Star class="size-3.5" aria-hidden="true" /><strong>{rating.average.toFixed(1)}</strong><span>{plural(rating.count, 'guest review')}</span></p>

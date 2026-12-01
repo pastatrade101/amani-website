@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
  import { ArrowRight, Compass, HeartHandshake, Route, ShieldCheck, Map, Sparkles } from '@lucide/svelte';
  import { Button } from '$lib/components/ui/button';
  import { safeUrl, textContent } from '$lib/home-content';
@@ -18,7 +19,7 @@
  <div class="page-container why-grid">
   <div class="why-copy"><h2 class="section-heading">{brandText(section.title)}</h2><p class="section-description mt-5">{brandText(textContent(section.content))}</p>
    <div class="why-actions">{#if canEnquire}<Button variant="safari" href={safeUrl(section.button_url === '#lead-form' ? '#request-quote' : section.button_url)} class="h-12 px-7">{section.button_text || 'Plan my safari'} <ArrowRight class="size-4" /></Button>{/if}<a class="home-see-all" href="/about">More about Key2africa <ArrowRight /></a></div>
-   {#if section.image_url}<img class="intro-image" src={safeUrl(section.image_url, '')} alt="Discover Tanzania with our local team" loading="lazy" />{/if}
+   {#if section.image_url}<img class="intro-image" src={safeUrl(section.image_url, '')} {...ladder(safeUrl(section.image_url, ''), '(min-width: 1024px) 50vw, 100vw')} alt="Discover Tanzania with our local team" loading="lazy" />{/if}
   </div>
   <div class="reason-list">{#each reasons.filter(reason => reason.title?.trim()) as reason, i}{@const Icon = icons[i % icons.length]}<article class="reason" style={`--card-index:${i}`}><div><span class="reason-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><h3>{reason.title}</h3><p>{textContent(reason.text)}</p></div><span class="reason-art">{#if reason.icon_url && !failedIcons.includes(reason.icon_url)}<img src={safeUrl(reason.icon_url, '')} alt="" loading="lazy" onerror={() => failedIcons = [...failedIcons, reason.icon_url]} />{:else}<Icon size={60} strokeWidth={1} />{/if}</span></article>{/each}</div>
  </div>

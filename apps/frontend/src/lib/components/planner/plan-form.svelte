@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	/**
 	 * The main safari form, in three steps (your trip, your preferences, contact
 	 * details). It opens as a popup from every "Plan my safari" link
@@ -312,9 +313,9 @@
 
 <div bind:this={root} class="pf" class:dialog={variant === 'dialog'}>
 	<div class="strip" aria-hidden="true">
-		<img src={PHOTO.elephant} alt="" fetchpriority={variant === 'page' ? 'high' : undefined} />
-		<img src={PHOTO.campTent} alt="" />
-		<img src={PHOTO.teamWithGuests} alt="" />
+		<img src={PHOTO.elephant} {...ladder(PHOTO.elephant, '(min-width: 1024px) 50vw, 100vw')} alt="" fetchpriority={variant === 'page' ? 'high' : undefined} />
+		<img src={PHOTO.campTent} {...ladder(PHOTO.campTent, '(min-width: 1024px) 50vw, 100vw')} alt="" />
+		<img src={PHOTO.teamWithGuests} {...ladder(PHOTO.teamWithGuests, '(min-width: 1024px) 50vw, 100vw')} alt="" />
 	</div>
 
 	{#if submitted}

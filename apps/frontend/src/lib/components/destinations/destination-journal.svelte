@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { cdnUrl } from '$lib/admin/img';
 	import { PHOTO } from '$lib/media-photos';
 
@@ -14,7 +15,7 @@
 		{#each articles as article (article.href)}
 			<li>
 				<a href={article.href}>
-					<img src={cdnUrl(article.image || PHOTO.openPlains)} alt="" loading="lazy" decoding="async" width="192" height="144" />
+					<img src={cdnUrl(article.image || PHOTO.openPlains)} {...ladder(article.image || PHOTO.openPlains, '192px')} alt="" loading="lazy" decoding="async" width="192" height="144" />
 					<span class="text">
 						<strong>{article.title}</strong>
 						{#if article.excerpt}<span class="excerpt">{article.excerpt}</span>{/if}

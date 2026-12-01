@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, MapPin } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { PHOTO } from '$lib/media-photos';
@@ -114,7 +115,7 @@
 					<div class="offers-photos" aria-hidden="true">
 						<div class="offers-drift" data-sc-parallax="0.9">
 							{#each rows as row, i (row.title)}
-								<img src={safeUrl(row.image, PHOTO.popUpRoofView)} alt="" loading="lazy" width="1600" height="1000" data-sc-reveal={i ? 'down' : undefined} data-sc-reveal-at={i ? wipe(i) : undefined} />
+								<img src={safeUrl(row.image, PHOTO.popUpRoofView)} {...ladder(safeUrl(row.image, PHOTO.popUpRoofView), '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" width="1600" height="1000" data-sc-reveal={i ? 'down' : undefined} data-sc-reveal-at={i ? wipe(i) : undefined} />
 							{/each}
 						</div>
 						<span class="offers-scrim"></span>
@@ -132,7 +133,7 @@
 						{#each rows as row, i (row.title)}
 							{@const href = offerHref(row, categories, destinations)}
 							<li id={`journey-${i}`} class="journey" data-sc-cue={cue(i)}>
-								<a class="journey-photo" {href} tabindex="-1" aria-hidden="true"><img src={safeUrl(row.image, PHOTO.popUpRoofView)} alt="" loading="lazy" width="1200" height="900" /></a>
+								<a class="journey-photo" {href} tabindex="-1" aria-hidden="true"><img src={safeUrl(row.image, PHOTO.popUpRoofView)} {...ladder(safeUrl(row.image, PHOTO.popUpRoofView), '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" width="1200" height="900" /></a>
 								<div class="journey-copy">
 									{#if where(row)}<p class="journey-where"><MapPin aria-hidden="true" />{where(row)}</p>{/if}
 									<h3>{row.title}</h3>

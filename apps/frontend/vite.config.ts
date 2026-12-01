@@ -14,7 +14,11 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') || /[/\\](?:routes|lib)[/\\]admin[/\\]/.test(filename) ? undefined : true
 			},
 
-			adapter: adapter()
+			adapter: adapter(),
+			// Small stylesheets go in the page itself: each one was a render-blocking
+			// request before the first paint (a dozen on a tour page). The shared
+			// sheet (about 34 KB) stays a cached file.
+			inlineStyleThreshold: 8192
 		})
 	]
 });

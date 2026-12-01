@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { flushSync } from 'svelte';
 	import { ArrowUpRight, BedDouble, Binoculars, Car, Images, MapPin, Moon, Plane, Ship, Sun, UtensilsCrossed } from '@lucide/svelte';
 	import StayLightbox from '$lib/components/stays/detail/stay-lightbox.svelte';
@@ -137,7 +138,7 @@
 										<div class="mosaic" data-count={tiles.length}>
 											{#each tiles as shot, k (shot.src)}
 												<button type="button" aria-label={`Open photo ${k + 1} of ${shots.length} of ${name}`} onclick={(event) => openPhotos(lodge, name, k, event)}>
-													<img src={shot.src} alt="" loading="lazy" width="640" height="420" />
+													<img src={shot.src} {...ladder(shot.src, '(min-width: 768px) 240px, 45vw')} alt="" loading="lazy" width="640" height="420" />
 													{#if k === 2 && shots.length > 3}<span class="more">+{shots.length - 3}</span>{/if}
 												</button>
 											{/each}

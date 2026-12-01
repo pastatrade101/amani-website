@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, ChevronRight, Images, MapPin } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { planHref } from '$lib/planner/plan-href';
@@ -73,7 +74,7 @@
 		<picture>
 			{#if avif}<source type="image/avif" srcset={avif} sizes="100vw" />{/if}
 			{#if webp}<source type="image/webp" srcset={webp} sizes="100vw" />{/if}
-			<img src={cover.src} alt={cover.alt} width="1920" height="1080" loading="eager" fetchpriority="high" decoding="async" data-motion="hero-image" data-active="true" class="absolute inset-0 -z-20 size-full object-cover" />
+			<img src={cover.src} {...ladder(cover.src, '100vw')} alt={cover.alt} width="1920" height="1080" loading="eager" fetchpriority="high" decoding="async" data-motion="hero-image" data-active="true" class="absolute inset-0 -z-20 size-full object-cover" />
 		</picture>
 		<div class="absolute inset-0 -z-10 bg-linear-to-t from-black/80 via-black/35 to-black/10" aria-hidden="true"></div>
 		<!-- A bright sky behind the breadcrumb still leaves it readable. -->

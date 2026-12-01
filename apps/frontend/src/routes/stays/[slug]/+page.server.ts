@@ -1,3 +1,4 @@
+import { imageVariantsFor } from '$lib/server/image-variants';
 import { error } from '@sveltejs/kit';
 import { apiGet, ApiError } from '$lib/server/api';
 import { enquire } from '$lib/server/enquiry';
@@ -27,7 +28,9 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders }) =
 	// Every other published stay at the same place, A to Z, less the cards above it.
 	const placeId = stay.destination_id ?? stay.destination?.id ?? null;
 	const moreStays = staysAtPlace(stayIndex, placeId, [stay.id, ...shownNearbyStays(stay).map((other) => other.id)]);
-	return { siteOrigin: url.origin, stay, chrome, navStays, safariCounts, moreStays };
+	const page = { siteOrigin: url.origin, stay, chrome, navStays, safariCounts, moreStays };
+	// Smaller copies of photos whose records came without them.
+	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
 };
 
 export const actions: Actions = {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight, BedDouble, UtensilsCrossed } from '@lucide/svelte';
 	import { safeUrl, textContent } from '$lib/home-content';
 	import { stayTypeLabel } from '$lib/stay-content';
@@ -42,7 +43,7 @@
 <div class="overnight">
 	{#if name && lodge && href}
 		<div class={`night-card ${photo ? 'has-photo' : ''}`}>
-			{#if photo}<div class="night-photo"><img src={photo} alt="" loading="lazy" decoding="async" /></div>{/if}
+			{#if photo}<div class="night-photo"><img src={photo} {...ladder(photo, '(min-width: 768px) 240px, 45vw')} alt="" loading="lazy" decoding="async" /></div>{/if}
 			<div class="night-body">
 				{@render label()}
 				<p class="night-name"><a {href} class="night-link">{name}</a><span class="night-similar">or similar</span></p>

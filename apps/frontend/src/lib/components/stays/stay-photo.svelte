@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
+	const CARD_SIZES = '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw';
 	import { BedDouble, MapPin } from '@lucide/svelte';
 	import { stayPhoto } from '$lib/stay-content';
 	import type { Destination, Stay } from '$lib/types/api';
@@ -20,10 +22,10 @@
 
 {#if photo.kind === 'own'}
 	<!-- srcset describes the stay's own photo, so stand-ins never get it. -->
-	<img src={photo.src} srcset={srcset || undefined} sizes={srcset && sizes ? sizes : undefined} alt={stay.name} {loading} decoding="async" fetchpriority={priority ? 'high' : undefined} width="640" height="400" class={`size-full object-cover ${className}`} />
+	<img src={photo.src} srcset={srcset || undefined} sizes={srcset && sizes ? sizes : undefined} {...(srcset ? {} : ladder(photo.src, sizes || CARD_SIZES))} alt={stay.name} {loading} decoding="async" fetchpriority={priority ? 'high' : undefined} width="640" height="400" class={`size-full object-cover ${className}`} />
 {:else if photo.kind === 'place'}
 	<!-- Described by the label below, which names the place. -->
-	<img src={photo.src} alt="" {loading} decoding="async" fetchpriority={priority ? 'high' : undefined} width="640" height="400" class={`size-full object-cover ${className}`} />
+	<img src={photo.src} {...ladder(photo.src, sizes || CARD_SIZES)} alt="" {loading} decoding="async" fetchpriority={priority ? 'high' : undefined} width="640" height="400" class={`size-full object-cover ${className}`} />
 	<span class="place-label"><MapPin class="size-3.5 shrink-0" aria-hidden="true" /><span><span class="sr-only">{'Photo of the area: '}</span>{photo.place}{#if note}<span class="place-note">{` · ${note}`}</span>{/if}</span></span>
 {:else}
 	<span class="stay-placeholder" role="img" aria-label={`${stay.name}: photos coming soon`}>

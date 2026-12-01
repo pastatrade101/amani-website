@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, ArrowUpRight, Check, Star } from '@lucide/svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
@@ -110,7 +111,7 @@
 				{/if}
 			</div>
 			<figure class="who-photo" data-motion="image">
-				<img src={teamPhoto} alt="The Key2africa team with guests beside their safari vehicles" width="1024" height="683" loading="lazy" decoding="async" />
+				<img src={teamPhoto} {...ladder(teamPhoto, '(min-width: 1024px) 50vw, 100vw')} alt="The Key2africa team with guests beside their safari vehicles" width="1024" height="683" loading="lazy" decoding="async" />
 			</figure>
 		</div>
 	</section>
@@ -142,7 +143,7 @@
 					{#each data.regions as region (region.href)}
 						<li data-motion="reveal">
 							<a href={region.href} class="region">
-								{#if region.photo}<img src={region.photo} alt="" loading="lazy" decoding="async" />{/if}
+								{#if region.photo}<img src={region.photo} {...ladder(region.photo, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" decoding="async" />{/if}
 								<span class="region-text">
 									<strong>{region.name}<ArrowUpRight aria-hidden="true" /></strong>
 									<small>{placeWord(region.count)}{region.highlights.length ? ` · ${region.highlights.join(', ')}` : ''}</small>

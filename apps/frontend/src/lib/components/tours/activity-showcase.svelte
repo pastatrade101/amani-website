@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { Tabs } from 'bits-ui';
 	import { ArrowRight, Check, Sparkles } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -55,7 +56,7 @@
 			{@const chosen = selectedIds.includes(activity.id)}
 			<Tabs.Content value={activity.id} class="mt-5">
 				{#if image && !image.startsWith('#')}
-					<img src={image} alt={activity.name} loading="lazy" class="aspect-[16/7] w-full rounded-2xl object-cover" />
+					<img src={image} {...ladder(image, '(min-width: 1024px) 50vw, 100vw')} alt={activity.name} loading="lazy" class="aspect-[16/7] w-full rounded-2xl object-cover" />
 				{:else}
 					<div class="grid aspect-[16/7] w-full place-items-center rounded-2xl bg-linear-to-br from-sun/25 via-secondary to-secondary text-navy" aria-hidden="true"><Sparkles class="size-10 opacity-70" /></div>
 				{/if}

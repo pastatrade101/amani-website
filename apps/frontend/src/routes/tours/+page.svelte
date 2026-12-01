@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { faqPageSchema } from '$lib/seo';
 	import { itemListSchema } from '$lib/site-pages-seo';
@@ -255,7 +256,7 @@
 						<TourCard tour={item.tour} photo={photoById.get(item.tour.id)} />
 					{:else}
 						<div class="empty">
-							<img src={PHOTO.balloonsDawn} alt="Hot air balloons drifting over the Serengeti at sunrise" loading="lazy" />
+							<img src={PHOTO.balloonsDawn} {...ladder(PHOTO.balloonsDawn, '(min-width: 1024px) 50vw, 100vw')} alt="Hot air balloons drifting over the Serengeti at sunrise" loading="lazy" />
 							<div class="empty-copy">
 								<h3>{data.toursUnavailable ? 'Your safari starts with a conversation' : filtered ? 'No safari matches all of that yet' : 'New itineraries are on their way'}</h3>
 								<p>{data.toursUnavailable ? 'We can’t display our published itineraries right now. Share the places and experiences on your wish list, and let’s plan a personal Tanzania journey.' : filtered ? 'Remove a filter above, or tell us what you have in mind and we’ll build the trip around it.' : 'Tell us the places and experiences on your wish list, and we’ll plan a Tanzania journey around them.'}</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { PHOTO } from '$lib/media-photos';
 	import { ArrowRight } from '@lucide/svelte';
 	import HomeCarousel from './home-carousel.svelte';
@@ -17,7 +18,7 @@
 		{#if cards.length}
 			<div data-motion="reveal"><HomeCarousel items={cards} label="experiences" {head}>{#snippet card(item, i)}
 				<a class="experience-card" href={safeUrl(item.href, '/tours')} aria-label={`${item.cta_label} ${item.name}`}>
-					<img src={safeUrl(photos[i], PHOTO.popUpRoofView)} alt="" loading="lazy" />
+					<img src={safeUrl(photos[i], PHOTO.popUpRoofView)} {...ladder(safeUrl(photos[i], PHOTO.popUpRoofView), '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" />
 					<span class="experience-veil" aria-hidden="true"></span>
 					<div class="experience-heading">{#if item.meta}<p>{textContent(item.meta)}</p>{/if}<h3>{item.name}</h3></div>
 					<span class="experience-cta">{item.cta_label}<ArrowRight class="size-4" /></span>

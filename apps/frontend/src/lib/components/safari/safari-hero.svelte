@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { convertedPrice } from '$lib/currency';
 	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowUpRight, Check, ChevronRight, Heart, Images, Link, Mail, Share2 } from '@lucide/svelte';
@@ -43,15 +44,16 @@
 	// The catalogue files a tour under whole days; link only when that is the length shown.
 	let lengthHref = $derived(lengthLink && lengthLink.days === days ? lengthLink.href : '');
 	let saved = $derived(savedTours.has(tour.slug));
-	let shareOpen = $state(false), copied = $state(false), pageUrl = $state('');
-	onMount(() => { savedTours.load(); pageUrl = window.location.href.split('#')[0]; });
+	let shareOpen = $state(false), copied = $state(false), pageUrl = $state(''), started = $state(false);
+	onMount(() => { started = true; savedTours.load(); pageUrl = window.location.href.split('#')[0]; });
 	const toggleSaved = () => savedTours.toggle({ slug: tour.slug, title: tour.title, image, duration: durationLabel(tour.duration_days, tour.duration_nights) });
 	async function copy() { try { await navigator.clipboard.writeText(pageUrl); copied = true; } catch { copied = false; } }
 </script>
 
 <section id="safari-hero" class="hero" aria-labelledby="safari-title">
 	{#each frames as photo, i (photo.src)}
-		<img class="photo" class:on={i === current} src={photo.src} alt="" fetchpriority={i === 0 ? 'high' : 'auto'} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" width="1600" height="900" />
+		<!-- The first photo paints with the page; the rest of the slideshow loads once it runs. -->
+		{#if i === 0 || i === current || started}<img class="photo" class:on={i === current} src={photo.src} {...ladder(photo.src, '100vw')} alt="" fetchpriority={i === 0 ? 'high' : 'auto'} loading={i === 0 ? 'eager' : 'lazy'} decoding="async" width="1600" height="900" />{/if}
 	{/each}
 	<div class="veil" aria-hidden="true"></div>
 	<div class="bar">

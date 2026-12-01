@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, ChevronDown, Clock } from '@lucide/svelte';
 	import { cdnUrl } from '$lib/admin/img';
@@ -131,7 +132,7 @@
 
 		{#if post.featured_image_url}
 			<figure class="article-photo">
-				<img src={cdnUrl(post.featured_image_url)} alt={post.title} width="1500" height="844" fetchpriority="high" decoding="async" />
+				<img src={cdnUrl(post.featured_image_url)} {...ladder(post.featured_image_url, '100vw')} alt={post.title} width="1500" height="844" fetchpriority="high" decoding="async" />
 			</figure>
 		{/if}
 

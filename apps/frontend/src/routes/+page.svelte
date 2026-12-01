@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { PHOTO } from '$lib/media-photos';
 	import HomeCarousel from '$lib/components/home/home-carousel.svelte';
 	import HomeReviews from '$lib/components/home/home-reviews.svelte';
@@ -76,7 +77,7 @@
 					{:else}
 						<div data-motion="reveal" class="flex flex-wrap items-end justify-between gap-5"><div class="max-w-2xl">{@render toursHead()}</div><div class="flex flex-wrap items-center gap-3">{@render toursActions()}</div></div>
 						<div data-motion="image" class="mt-8 grid overflow-hidden rounded-[var(--radius-surface)] border border-border bg-white md:grid-cols-2">
-							<img src={PHOTO.balloonsDawn} alt="Hot air balloons drifting over the Serengeti at sunrise" loading="lazy" class="h-60 w-full object-cover md:h-full md:min-h-80" />
+							<img src={PHOTO.balloonsDawn} {...ladder(PHOTO.balloonsDawn, '(min-width: 1024px) 50vw, 100vw')} alt="Hot air balloons drifting over the Serengeti at sunrise" loading="lazy" class="h-60 w-full object-cover md:h-full md:min-h-80" />
 							<div class="flex flex-col items-start justify-center p-7 md:p-10"><h3 class="max-w-md text-2xl font-semibold tracking-tight md:text-3xl">{data.toursUnavailable ? 'Your safari starts with a conversation' : 'No safaris match your search yet'}</h3><p class="mt-4 max-w-md text-sm leading-7 text-muted-foreground">{data.toursUnavailable ? 'We can’t display our published itineraries right now. Share the places and experiences on your wish list, and let’s plan a personal Tanzania journey.' : 'Try a different destination or style, or let us create a trip around your interests.'}</p>{#if canEnquire}<Button variant="safari" href={planHref({ from: 'home_tours' })} data-cta="plan_my_trip" data-cta-location="home_tours" class="mt-6 h-12 px-6">Create my safari <ArrowRight class="size-4" /></Button>{/if}</div>
 						</div>
 					{/if}

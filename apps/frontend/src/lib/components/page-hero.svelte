@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import type { Snippet } from 'svelte';
 	import { ChevronRight } from '@lucide/svelte';
 	import { cdnUrl } from '$lib/admin/img';
@@ -53,10 +54,10 @@
 		<picture class="page-hero-media">
 			<source type="image/avif" srcset={sources.avif} sizes={sources.sizes} />
 			<source type="image/webp" srcset={sources.webp} sizes={sources.sizes} />
-			<img src={cdnUrl(image)} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
+			<img src={cdnUrl(image)} {...ladder(image, '100vw')} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
 		</picture>
 	{:else if image}
-		<img class="page-hero-media" src={image} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
+		<img class="page-hero-media" src={image} {...ladder(image, '100vw')} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
 	{/if}
 	<div class="page-hero-veil" aria-hidden="true"></div>
 	<div class="page-container page-hero-inner">

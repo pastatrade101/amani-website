@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { Images } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { glide } from '$lib/motion/glide';
@@ -50,7 +51,7 @@
 				{@const more = i === shown - 1 ? n - shown : 0}
 				<li class:extra={i >= shown}>
 					<button type="button" onclick={(event) => onOpen(filtered, i, event.currentTarget)} aria-label={`Open photo ${i + 1} of ${n}: ${photo.alt}`}>
-						<img src={photo.src} alt="" loading="lazy" decoding="async" />
+						<img src={photo.src} {...ladder(photo.src, '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" decoding="async" />
 						{#if more}<span class="more" aria-hidden="true">+{more} more</span>{/if}
 					</button>
 				</li>

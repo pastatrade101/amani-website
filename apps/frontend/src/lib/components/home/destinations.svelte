@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { destinationHref } from '$lib/destination-content';
 	import { ArrowUpRight } from '@lucide/svelte';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
@@ -21,7 +22,7 @@
 						{@const href = !reference ? destinationHref(item) : canEnquire ? '#request-quote' : '#destinations'}
 						{@const blurb = textContent(item.short_description || item.description)}
 						<a data-motion="card" {href} onclick={() => { if (reference) onInterest(item.name); }} class={`destination-cell cell-${index}`}>
-							<img src={destinationPhoto(item, index)} alt="" loading="lazy" class="dest-photo" />
+							<img src={destinationPhoto(item, index)} {...ladder(destinationPhoto(item, index), '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" class="dest-photo" />
 							<span class="dest-veil" aria-hidden="true"></span>
 							<span class="dest-go" aria-hidden="true"><ArrowUpRight /></span>
 							<div class="dest-copy">

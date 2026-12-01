@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { onMount } from 'svelte';
 	import { ArrowRight, Check, Clock, Heart, Users } from '@lucide/svelte';
 	import { routeSentence, tourDurationTitle, tourFromPrice, tourPhotos } from '$lib/home-content';
@@ -30,7 +31,7 @@
 
 <article data-motion="card" data-motion-hover="card" class="tour-card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgb(39_36_31/.04)] transition-shadow duration-200 hover:shadow-[0_8px_20px_-14px_rgb(39_36_31/.22)]">
 	<div class="relative aspect-[16/10] overflow-hidden bg-navy">
-		<img src={image} alt={tour.title} loading="lazy" width="640" height="400" class="size-full object-cover transition-transform duration-[350ms] ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
+		<img src={image} {...ladder(image, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt={tour.title} loading="lazy" width="640" height="400" class="size-full object-cover transition-transform duration-[350ms] ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
 		<button type="button" class="compare-button" onclick={toggleCompare} aria-pressed={comparing} disabled={compareFull} aria-label={comparing ? `Remove ${tour.title} from the comparison` : `Compare ${tour.title}`} title={compareFull ? `You’re comparing ${MAX_COMPARE} safaris already` : undefined}>
 			<span class="compare-box" aria-hidden="true"><Check class="size-3" strokeWidth={3.2} /></span>{comparing ? 'Comparing' : 'Compare'}
 		</button>

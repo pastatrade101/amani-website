@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { Quote } from '@lucide/svelte';
 	import RichText from '$lib/components/tours/rich-text.svelte';
 	import { textContent } from '$lib/home-content';
@@ -15,7 +16,7 @@
 	<div class={photo ? 'page-container grid items-center gap-10 lg:grid-cols-12 lg:gap-16' : 'page-container'}>
 		{#if photo}
 			<button type="button" data-motion="image" onclick={(event) => onOpen(event.currentTarget)} aria-label={`Open photo: ${photo.alt}`} class="group relative aspect-[4/3] overflow-hidden rounded-[12px] bg-white/5 lg:col-span-5 lg:aspect-[4/5]">
-				<img src={photo.src} alt="" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none" />
+				<img src={photo.src} {...ladder(photo.src, '(min-width: 1024px) 50vw, 100vw')} alt="" loading="lazy" decoding="async" class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none" />
 			</button>
 		{/if}
 		<div data-motion="reveal" class={photo ? 'lg:col-span-7' : 'mx-auto max-w-3xl text-center'}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight } from '@lucide/svelte';
 	import LocatorMap from './locator-map.svelte';
 	import { bestFor, TRAITS, type Place, type SortKey } from '$lib/destination-explorer';
@@ -23,7 +24,7 @@
 
 <article class="place" class:active data-place={place.id} onpointerenter={() => onhover?.(place.id)} onpointerleave={() => onhover?.(null)} onfocusin={() => onhover?.(place.id)} onfocusout={() => onhover?.(null)}>
 	<div class="place-media">
-		{#if photo}<img src={photo} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />
+		{#if photo}<img src={photo} {...ladder(photo, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />
 		{:else}<LocatorMap lat={place.lat} lng={place.lng} {others} name={place.name} country={place.country} />{/if}
 	</div>
 	<div class="place-body">

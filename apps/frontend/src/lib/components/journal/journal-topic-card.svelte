@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ladder } from '$lib/image-ladder';
 	import { ArrowRight } from '@lucide/svelte';
 	import { cdnUrl } from '$lib/admin/img';
 	import { PHOTO } from '$lib/media-photos';
@@ -10,7 +11,7 @@
 </script>
 
 <a class="topic-card" href={categoryHref(topic)} data-motion="card" data-motion-hover="card">
-	<img src={photo} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" width="720" height="900" />
+	<img src={photo} {...ladder(photo, '(min-width: 1280px) 400px, (min-width: 768px) 45vw, 100vw')} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" width="720" height="900" />
 	<span class="veil" aria-hidden="true"></span>
 	<span class="copy">
 		<strong>{topic.name}</strong>
