@@ -43,8 +43,8 @@
 		<svelte:element this={`h${headingLevel}`} class="stay-name"><a {href} class="stay-link">{stay.name}</a></svelte:element>
 		{#if kind}<p class="stay-kind">{kind}</p>{/if}
 		<!-- Phones, compact: the style rides under the name instead of on the photo.
-		     The condition sits outside the <p>: GTranslate rebuilds a line that mixes tags and text and drops Svelte's markers inside it, and the translated page then redraws in English. -->
-		{#if toursLabel}<p class="stay-meta" aria-hidden="true"><span class="dot"></span>{styleLabel}<span class="sep">·</span>{toursLabel}</p>{:else}<p class="stay-meta" aria-hidden="true"><span class="dot"></span>{styleLabel}</p>{/if}
+		     Plain text only, the dot and the separator drawn in CSS: GTranslate rebuilds a line that mixes tags and text, drops empty tags and Svelte's markers, and the translated page then redraws in English. -->
+		{#if toursLabel}<div class="stay-meta" aria-hidden="true"><p>{styleLabel}</p><p class="stay-tours">{toursLabel}</p></div>{:else}<div class="stay-meta" aria-hidden="true"><p>{styleLabel}</p></div>{/if}
 		{#if excerpt}<p class="stay-excerpt">{excerpt}</p>{/if}
 		<div class="stay-foot">
 		{#if showPlace || nights || toursLabel}
@@ -111,7 +111,9 @@
 		.compact .stay-kind { margin-top: 4px; }
 		.compact .stay-name { font-size: var(--text-base); line-height: 1.25; }
 		.compact .stay-meta { display: flex; align-items: center; gap: 6px; margin: 7px 0 0; color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
-		.compact .stay-meta .sep { color: #c9c2b4; }
+		.compact .stay-meta::before { content: ''; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--style-color); }
+		.compact .stay-meta p { margin: 0; }
+		.compact .stay-meta .stay-tours::before { content: '·'; margin-right: 6px; color: #c9c2b4; }
 		.compact .stay-excerpt, .compact .stay-foot { display: none; }
 		.compact .stay-chevron { position: absolute; right: 12px; top: 50%; display: grid; color: #b3ab9c; translate: 0 -50%; }
 	}
