@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { DEFAULT_LANGUAGE, LANGUAGES, languageOf, languagePath, stripLanguage, type SiteLanguage } from '$lib/languages';
 	import { closeOnPageScroll } from './close-on-scroll';
+	import { saveLanguage } from '$lib/language-preference';
 
 	/**
 	 * The language switch: flag and name in the header on desktop, a plain
@@ -37,6 +38,8 @@
 
 	function go(next: string) {
 		open = false;
+		// Remembered, so the next English page opens in this language (root layout).
+		saveLanguage(next);
 		if (next === code) return;
 		const { pathname, search, hash } = window.location;
 		window.location.assign(`${languagePath(next, stripLanguage(pathname))}${search}${hash}`);

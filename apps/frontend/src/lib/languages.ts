@@ -61,6 +61,40 @@ export function languagePath(code: string, englishPath: string): string {
 	return `/${code}${path}`;
 }
 
+/** The CMS, the API, the app's own files and anything with a file extension: not pages GTranslate translates. */
+const NOT_A_PAGE = /^\/(admin|api|_app)(\/|$)|\.[a-z0-9]{2,5}$/i;
+
+/**
+ * Where a link on a page in `code` should lead: the same site page in that
+ * language (/stays from a French page → /fr/stays), or null to leave it as it
+ * is: another site, mail and phone links, an address already in a language,
+ * the CMS, the API, files, or a page that is English itself. GTranslate only
+ * translates the text of a page, so without this every link on /fr/… led back
+ * to English.
+ */
+export function translatedHref(code: string, href: string, pageUrl: string): string | null {
+	if (!TRANSLATED.has(code)) return null;
+	let url: URL;
+	try {
+		url = new URL(href, pageUrl);
+	} catch {
+		return null;
+	}
+	if (url.origin !== new URL(pageUrl).origin) return null;
+	if (languageOf(url.pathname) !== DEFAULT_LANGUAGE || NOT_A_PAGE.test(url.pathname)) return null;
+	return `${languagePath(code, url.pathname)}${url.search}${url.hash}`;
+}
+
+/**
+ * The address to send a visitor to when they open an English page but picked
+ * another language earlier: that page in their language, or null to stay.
+ */
+export function preferredAddress(pathname: string, saved: string | null): string | null {
+	if (!saved || !TRANSLATED.has(saved)) return null;
+	if (languageOf(pathname) !== DEFAULT_LANGUAGE || NOT_A_PAGE.test(pathname)) return null;
+	return languagePath(saved, pathname);
+}
+
 /**
  * The alternate-language links for an English page, for search engines: one
  * per language plus x-default (the English page). Each translated copy carries

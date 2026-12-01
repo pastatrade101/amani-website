@@ -3,7 +3,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { initCurrency } from '$lib/currency';
-	import { afterNavigate, onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { setupSiteMotion } from '$lib/motion/site-motion';
 	import { safeUrl } from '$lib/home-content';
@@ -21,13 +21,31 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import { cdnUrl } from '$lib/admin/img';
 	import { MEDIA_HOST } from '$lib/media-photos';
-	import { languageAlternates, stripLanguage } from '$lib/languages';
+	import { languageAlternates, languageOf, preferredAddress, stripLanguage, translatedHref } from '$lib/languages';
+	import { keepLinksInLanguage, savedLanguage } from '$lib/language-preference';
 	import { keepTranslatedTitle } from '$lib/translated-title';
 
 	let { children, data } = $props();
-	// On /fr/… and the other GTranslate addresses, keep the translated tab title:
-	// set up here, before the routes hydrate and write the English one back.
-	if (browser) onDestroy(keepTranslatedTitle());
+	if (browser) {
+		// A visitor who picked a language in the menu opens English pages in that
+		// language (picking English again clears it).
+		const preferred = preferredAddress(window.location.pathname, savedLanguage());
+		if (preferred) window.location.replace(`${preferred}${window.location.search}${window.location.hash}`);
+		// On /fr/… and the other GTranslate addresses, keep the translated tab title:
+		// set up here, before the routes hydrate and write the English one back.
+		onDestroy(keepTranslatedTitle());
+	}
+	// Links on a translated page lead to the same pages in its language.
+	onMount(() => keepLinksInLanguage());
+	// Searches, filters and other code-driven moves on a translated page: load
+	// the page in that language rather than the English one in place.
+	beforeNavigate((navigation) => {
+		if (!navigation.to || navigation.willUnload) return;
+		const next = translatedHref(languageOf(window.location.pathname), navigation.to.url.href, window.location.href);
+		if (!next) return;
+		navigation.cancel();
+		window.location.assign(next);
+	});
 	// CMS favicon when one is set; the built-in mark otherwise.
 	let icon = $derived(safeUrl(data.branding?.favicon_url, ''));
 	let isPublic = $derived(!isAdminPath(page.url.pathname));
