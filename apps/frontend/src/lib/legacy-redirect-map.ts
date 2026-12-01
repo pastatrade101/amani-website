@@ -124,4 +124,32 @@ export const LEGACY_REDIRECTS: Record<string, string | null> = {
 	"/wp-sitemap.xml": "/sitemap.xml",
 	"/zanzibar-holiday/": "/destinations/zanzibar",
 	"/zanzibar-to-mikumi-national-park/": "/destinations/mikumi-national-park",
+
+	// Pages the old site had already dropped (WooCommerce products, tags, a
+	// duplicate post) that Google still crawls: Search Console's "Not found
+	// (404)" report, 2026-12-01. Their translated copies (/fr/…, /de/…) follow.
+	"/product/5-days-tanzania-safari-tarangire-serengeti-ngorongoro-crater/": "/tours/5-day-tarangire-serengeti-ngorongoro-safari",
+	"/product/2-days-tarangire-ngorongoro-safari-from-zanzibar/": "/tours/2-days-safari-from-zanzibar",
+	"/product/7-days-kenya-and-tanzania-combo-safari/": "/tours/7-day-kenya-tanzania-safari",
+	"/product/12-days-tanzania-and-zanzibar-beach/": "/tours/12-days-tanzania-safari-and-zanzibar-beach-holiday",
+	"/7-days-kenya-tanzania-safari/": "/tours/7-day-kenya-tanzania-safari",
+	"/4-days-3-nights/": "/tours/4-day-tarangire-serengeti-ngorongoro-safari",
+	"/safari-from-zanzibar-to-serengeti/": "/tours/3-days-safari-from-zanzibar-to-serengeti",
+	"/honeymoon-safari/": "/tours/10-day-tanzania-safari-zanzibar-beach-holiday",
+	"/tanzania-balloon-safari/": "/tours",
+	"/tanzania-photographic-safaris/": "/tours",
+	"/tanzania-walking-safari/": "/tours",
+	"/plan-your-safari/": "/plan-my-trip",
+	"/top-safari-destination-in-tanzania/": "/destinations/tanzania",
+	"/nyerere-national-park/": "/destinations/nyerere-national-park",
+	"/kilimanjaro-international-airport/": "/destinations/arusha",
+	"/rongai-route-kilimanjaro/": "/destinations/mount-kilimanjaro",
+	"/umbwe-route-kilimanjaro/": "/destinations/mount-kilimanjaro",
+	"/the-best-time-to-visit-tanzania/": "/blog/safari-planning/when-is-best-time-to-visit-tanzania",
+	"/2026/08/how-to-choose-the-right-mount-kilimanjaro-tour-package-2/": "/blog/kilimanjaro/how-to-choose-the-right-mount-kilimanjaro-tour-package",
+	"/2026/08/08/": "/blog",
+	"/tag/materuni/": "/destinations/materuni-waterfalls",
+	"/tag/materuni-waterfalls/": "/destinations/materuni-waterfalls",
+	"/tag/materuni-caltural-experience/": "/destinations/materuni-waterfalls",
+	"/my-account/lost-password/": null,
 };

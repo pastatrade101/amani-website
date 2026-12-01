@@ -2,6 +2,8 @@ import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { findLegacyRedirect, GONE_PAGE, isSafeInternalPath } from '$lib/legacy-redirects';
 import { keepPageFresh } from '$lib/page-cache';
+import { proxyTranslation } from '$lib/server/gtranslate';
+import { translationRoute } from '$lib/translation-proxy';
 
 const apiBase = () => (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
 
@@ -104,6 +106,20 @@ function setSafetyHeaders(headers: Headers, pathname: string) {
 export const handle: Handle = async ({ event, resolve }) => {
 	const { url, request } = event;
 	const read = READS.has(request.method);
+
+	// /fr/…, /de/…: the page translated by GTranslate (lib/server/gtranslate).
+	// Decided on the address as requested: SvelteKit has already taken
+	// /__data.json and its own query keys off event.url, and GTranslate must
+	// get the same request Caddy used to pass on.
+	const raw = new URL(request.url);
+	const translation = translationRoute(raw.pathname);
+	if (translation) {
+		if ('redirect' in translation) return new Response(null, { status: 301, headers: { location: `${translation.redirect}${raw.search}` } });
+		const translated = await proxyTranslation(request, url, translation.code, translation.path, raw.search, visitorAddress(event));
+		keepPageFresh(translated.headers);
+		setSafetyHeaders(translated.headers, url.pathname);
+		return translated;
+	}
 
 	if (read && !IGNORED.test(url.pathname)) {
 		const legacy = findLegacyRedirect(url.pathname, url.search);

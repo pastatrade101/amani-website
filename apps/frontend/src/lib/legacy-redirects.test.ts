@@ -53,3 +53,10 @@ test('the real map: normalised keys, safe values, no chains, no new-site paths s
 		assert.ok(!Object.hasOwn(LEGACY_REDIRECTS, normaliseLegacyPath(target)), `redirect chain: ${key} -> ${target}`);
 	}
 });
+
+test('pages the old site had already dropped, from Search Console 404s, now redirect', () => {
+	assert.deepEqual(findLegacyRedirect('/product/7-days-kenya-and-tanzania-combo-safari/'), { kind: 'redirect', location: '/tours/7-day-kenya-tanzania-safari' });
+	assert.deepEqual(findLegacyRedirect('/Tanzania-Balloon-Safari'), { kind: 'redirect', location: '/tours' });
+	assert.deepEqual(findLegacyRedirect('/tag/materuni-waterfalls/amp/'), { kind: 'redirect', location: '/destinations/materuni-waterfalls' });
+	assert.deepEqual(findLegacyRedirect('/my-account/lost-password/'), { kind: 'gone' });
+});

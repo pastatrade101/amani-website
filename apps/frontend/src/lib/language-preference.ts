@@ -32,12 +32,15 @@ export function savedLanguage(): string | null {
 /**
  * On a translated page (/fr/…), point every link to a site page at the same
  * page in that language, including links rendered later (menus, cards,
- * results). A /fr/… address has no route in the app, so the router loads it
- * in full through GTranslate and the next page arrives translated too.
+ * results), and have the router load those links in full, so the next page
+ * comes through GTranslate translated. (The built app's base is relative, so
+ * on /fr/… the router would otherwise treat /fr/stays as its own /stays route
+ * and render it from untranslated data.)
  */
 export function keepLinksInLanguage(root: HTMLElement = document.body): () => void {
 	const code = languageOf(window.location.pathname);
 	if (code === DEFAULT_LANGUAGE) return () => {};
+	root.setAttribute('data-sveltekit-reload', '');
 	const fix = (link: Element) => {
 		const href = link.getAttribute('href');
 		const next = href ? translatedHref(code, href, window.location.href) : null;
