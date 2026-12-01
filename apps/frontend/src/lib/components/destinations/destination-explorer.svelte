@@ -7,6 +7,7 @@
 	import { explore, queryString, TRAITS, type ExplorerQuery, type Place, type Region, type SortKey } from '$lib/destination-explorer';
 	import { destinationHref } from '$lib/destination-content';
 	import { formatPrice } from '$lib/safari-pricing';
+	import { placeSafarisLink } from '$lib/safari-collections';
 
 	// The explorer: region tabs, a search and a "best for" sort over the list
 	// of places, with every place on the map beside it. The list and the map
@@ -114,7 +115,7 @@
 							<strong>{current.name}</strong>
 							<div class="map-card-links">
 								<a href={destinationHref(current)}>View place<ArrowRight aria-hidden="true" /></a>
-								{#if safaris(current)}<a href={`/tours?destination_id=${encodeURIComponent(current.id)}#tour-results`} class="quiet">{safaris(current)}</a>{/if}
+								{#if safaris(current)}<a href={placeSafarisLink(current, current.safaris.count)} class="quiet">{safaris(current)}</a>{/if}
 							</div>
 						</div>
 						<button type="button" class="map-card-close" aria-label="Close" onclick={() => (selected = null)}><X aria-hidden="true" /></button>

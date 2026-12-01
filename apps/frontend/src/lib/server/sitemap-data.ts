@@ -19,14 +19,16 @@ export async function sitemapPages(fetch: typeof globalThis.fetch): Promise<Site
 			failed = true;
 			return [];
 		});
-	const [tours, destinations, stays, categories, posts] = await Promise.all([
+	const [tours, destinations, stays, categories, posts, styles] = await Promise.all([
 		list<SitePageLists['tours'][number]>('tours?status=published'),
 		list<SitePageLists['destinations'][number]>('destinations?status=published'),
 		list<SitePageLists['stays'][number]>('lodges?status=published'),
 		list<SitePageLists['categories'][number]>('blog-categories?status=published'),
-		list<SitePageLists['posts'][number]>('blog?status=published&view=card')
+		list<SitePageLists['posts'][number]>('blog?status=published&view=card'),
+		// Safari styles, for their collection pages (/safaris/{slug}).
+		list<NonNullable<SitePageLists['styles']>[number]>('categories?status=published')
 	]);
-	const pages = sitePages({ tours, destinations, stays, categories, posts });
+	const pages = sitePages({ tours, destinations, stays, categories, posts, styles });
 	if (!failed) cached = { pages, until: Date.now() + CACHE_MS };
 	return pages;
 }

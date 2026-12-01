@@ -732,7 +732,8 @@
         slug: String(category.slug ?? ''),
         description: toMetaText(category.short_description ?? category.description ?? category.who_its_for ?? '', 170),
         image_url: String(category.image_url ?? ''),
-        href: `/tours?category_id=${encodeURIComponent(String(category.id ?? ''))}`,
+        // The style's own page; cards without a slug are dropped just below.
+        href: `/safaris/${encodeURIComponent(String(category.slug ?? ''))}`,
         meta: categoryMeta(category),
         tags: categoryHighlights(category.highlights),
         best_for: categoryAudience(category.who_its_for),

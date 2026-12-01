@@ -2,7 +2,8 @@ import { apiGet } from '$lib/server/api';
 import { allPublishedTours } from '$lib/server/tours';
 import { enquire } from '$lib/server/enquiry';
 import { loadSiteChrome } from '$lib/server/site-chrome';
-import { parseTourQuery } from '$lib/tour-filter';
+import { parseTourQuery, tourFacts } from '$lib/tour-filter';
+import { toursCanonical } from '$lib/collection-links';
 import { approvedReviews, averageRating, type GuestReview } from '$lib/homepage-guides';
 import type { Paginated, Tour } from '$lib/types/api';
 import type { FaqItem } from '$lib/components/faq/faq-list.svelte';
@@ -10,10 +11,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 	setHeaders({ 'cache-control': 'no-store' });
-	// Old links (?destination_id=…&category_id=…&search=…, from the menus,
-	// destination pages and the home search) parse into the same query.
+	// Filter links (?destination_id=…&category_id=…&search=…, from older menus
+	// and pages, places with too few safaris for a page of their own, and the
+	// home search) parse into the same query.
 	const query = parseTourQuery(url.searchParams);
-	// A safari style's page is this list filtered to it, so its FAQs show here.
+	// A list filtered to one safari style shows that style's questions too, as its own page (/safaris/{slug}) does.
 	const faqStyleId = query.styles.length === 1 ? query.styles[0] : '';
 	const [chrome, tours, faqs, generalFaqs, reviews] = await Promise.all([
 		loadSiteChrome(fetch),
@@ -26,6 +28,11 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 		apiGet<Paginated<GuestReview>>('reviews?status=approved&limit=100', fetch).catch(() => null)
 	]);
 	return {
+		// A list filtered to just one style, place or length is that collection's
+		// own page once it has one worth indexing; anything else is /tours. Decided
+		// here, from the address served, so the layout's language alternates name
+		// the same page as the canonical link.
+		canonicalPath: toursCanonical(query, (tours ?? []).map(tourFacts), { categories: chrome.categories, destinations: chrome.destinations }),
 		faqs,
 		faqStyleId,
 		generalFaqs,

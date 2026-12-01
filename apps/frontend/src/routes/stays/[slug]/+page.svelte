@@ -24,6 +24,8 @@
 	import { siteInfo } from '$lib/site-info';
 	import { bestForLabels, overnightNote, stayGallery, staysHref, stayStyle, stayTypeLabel, styleLabel, tourCategories, whyPhotoIndex, type StayGalleryPhoto } from '$lib/stay-content';
 	import { staySeo } from '$lib/stay-seo';
+	import { styleLink } from '$lib/collection-links';
+	import { placeSafarisLink } from '$lib/safari-collections';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -73,6 +75,12 @@
 	let tours = $derived(stay.featured_in_tours ?? []);
 	let tourImages = $derived(tourPhotos(tours));
 	let categories = $derived(tourCategories(tours));
+	// A published style links to its own page; one that isn't published has none, so it keeps the filtered list.
+	let publishedStyles = $derived(new Map(chrome.categories.map((category) => [category.id, category])));
+	// A place's own safaris page once it has enough safaris, else the filtered list.
+	const safarisTo = (area: { id: string; slug?: string | null }) => placeSafarisLink(area, data.safariCounts?.[area.id] ?? 0);
+	// No safari link for a place no safari visits; while the counts can't be read, keep it.
+	const hasSafaris = (id: string) => !data.safariCounts || (data.safariCounts[id] ?? 0) > 0;
 	let nearby = $derived((stay.nearby_stays ?? []).filter((other) => other.id !== stay.id).slice(0, 3));
 	// The stay's destination first, then the others it is linked to, once each.
 	let areas = $derived(
@@ -180,7 +188,7 @@
 						<h2 id="safaris-title" class="lux-heading">Safaris that stay here</h2>
 						<p class="section-description mt-4">{tours.length === 1 ? 'One of our safaris includes' : `${tours.length} of our safaris include`} {stay.name}. Under each you’ll see the style and day it stays here.</p>
 					</div>
-					{#if place}<Button href={`/tours?destination_id=${encodeURIComponent(place.id)}#tour-results`} variant="outline" class="h-11 px-5">All safaris to {placeShort} <ArrowRight class="size-4" /></Button>{/if}
+					{#if place && hasSafaris(place.id)}<Button href={safarisTo(place)} variant="outline" class="h-11 px-5">All safaris to {placeShort} <ArrowRight class="size-4" /></Button>{/if}
 				</div>
 				<div class="mt-10">
 					<CardSlider items={tours} label="Safaris that stay here" key={(tour) => tour.id} class="card-grid">
@@ -227,7 +235,7 @@
 						<ul class="explore-links">
 							{#each areas as area (area.id)}
 								<li><a href={staysHref({}, { destination_id: area.id })}>Stays in {area.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>
-								<li><a href={`/tours?destination_id=${encodeURIComponent(area.id)}#tour-results`}>Safaris to {area.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>
+								{#if hasSafaris(area.id)}<li><a href={safarisTo(area)}>Safaris to {area.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>{/if}
 							{/each}
 						</ul>
 					</div>
@@ -237,7 +245,7 @@
 						<h3 class="explore-title"><Route class="size-4" aria-hidden="true" />Safari types that stay here</h3>
 						<ul class="explore-links">
 							{#each categories as category (category.id)}
-								<li><a href={`/tours?category_id=${encodeURIComponent(category.id)}#tour-results`}>{category.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>
+								<li><a href={styleLink(publishedStyles.get(category.id) ?? category, '#tour-results')}>{category.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>
 							{/each}
 						</ul>
 					</div>

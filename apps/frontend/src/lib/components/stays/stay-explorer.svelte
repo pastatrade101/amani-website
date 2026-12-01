@@ -5,6 +5,7 @@
 	import StayCard from './stay-card.svelte';
 	import { filterStays, styleCounts, toStayItem, typeCounts, type StayPlace, type StayQuery } from '$lib/stay-explorer';
 	import { SAFARI_STYLE_THEME } from '$lib/safari-pricing';
+	import { placeSafarisLink } from '$lib/safari-collections';
 	import type { SafariStyle } from '$lib/safari-pricing';
 	import type { Destination, Stay } from '$lib/types/api';
 
@@ -13,7 +14,11 @@
 	// map beside the list. Each pin carries how many stays match there; tap one
 	// to see only that place's stays.
 	type PlaceDetail = Pick<Destination, 'id' | 'name' | 'slug' | 'image_url' | 'main_image_url' | 'banner_image_url'>;
-	let { stays, places, placeDetails, query, onquery }: { stays: Stay[]; places: StayPlace[]; placeDetails: PlaceDetail[]; query: StayQuery; onquery: (next: StayQuery) => void } = $props();
+	let { stays, places, placeDetails, safariCounts = null, query, onquery }: { stays: Stay[]; places: StayPlace[]; placeDetails: PlaceDetail[]; safariCounts?: Record<string, number> | null; query: StayQuery; onquery: (next: StayQuery) => void } = $props();
+	// "Safaris here": the place's own safaris page once it has enough safaris, else the filtered list.
+	const safarisHere = (place: StayPlace) => placeSafarisLink(place, safariCounts?.[place.id] ?? 0);
+	// No "Safaris here" for a place no safari visits; while the counts can't be read, keep the link.
+	const hasSafaris = (place: StayPlace) => safariCounts === null || (safariCounts[place.id] ?? 0) > 0;
 
 	let items = $derived(stays.map(toStayItem));
 	let byId = $derived(new Map(stays.map((stay) => [stay.id, stay])));
@@ -115,7 +120,7 @@
 								<h3 id={`place-${group.place.id}`}>{group.place.name}</h3>
 								<p>{stayWord(group.items.length)}</p>
 							</div>
-							<a href={`/tours?destination_id=${encodeURIComponent(group.place.id)}#tour-results`}>Safaris here<span class="sr-only"> to {group.place.name}</span><ArrowRight aria-hidden="true" /></a>
+							{#if hasSafaris(group.place)}<a href={safarisHere(group.place)}>Safaris here<span class="sr-only"> to {group.place.name}</span><ArrowRight aria-hidden="true" /></a>{/if}
 						</div>
 						<ul class="cards">
 							{#each group.items as item (item.id)}
@@ -145,7 +150,7 @@
 							<div class="map-card-links">
 								<button type="button" class="to-list" onclick={() => (view = 'list')}>Show {stayWord(currentCount)}<ArrowRight aria-hidden="true" /></button>
 								{#if detail?.slug}<a href={`/destinations/${encodeURIComponent(detail.slug)}`}>About {current.name}</a>{/if}
-								<a href={`/tours?destination_id=${encodeURIComponent(current.id)}#tour-results`}>Safaris here</a>
+								{#if hasSafaris(current)}<a href={safarisHere(current)}>Safaris here</a>{/if}
 							</div>
 						</div>
 						<button type="button" class="map-card-close" aria-label="Show every place" onclick={() => onquery({ ...query, place: '' })}><X aria-hidden="true" /></button>

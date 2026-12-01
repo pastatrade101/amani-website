@@ -1,12 +1,16 @@
 import { countryGroups } from './countries';
 import { findLegacyRedirect, isSafeInternalPath } from './legacy-redirects';
+import { allFacts, indexableLengths, isIndexable, lengthHref, lengthList, placeList, placeSafarisHref, styleHref, styleList } from './safari-collections';
+import { newestDate } from './sitemap';
+import type { TourFacts } from './tour-filter';
+import type { Tour } from './types/api';
 
 /**
  * Every public page and its name, built from the CMS lists. One list serves
  * the sitemap and the CMS link picker, so an editor can only pick an address
  * the website really answers.
  */
-export type SitePageKind = 'Page' | 'Country' | 'Destination' | 'Safari' | 'Stay' | 'Journal topic' | 'Article';
+export type SitePageKind = 'Page' | 'Country' | 'Destination' | 'Safari' | 'Safari collection' | 'Stay' | 'Journal topic' | 'Article';
 export type SitePage = { path: string; title: string; kind: SitePageKind; lastmod?: string | null; image?: string | null };
 
 type Listed = {
@@ -29,11 +33,15 @@ const photoOf = (record: Listed) =>
 		.map((value) => value?.trim() ?? '')
 		.find((value) => /^https?:\/\//i.test(value) || value.startsWith('/')) ?? null;
 export type SitePageLists = {
-	tours: Listed[];
-	destinations: Array<Listed & { country?: string | null }>;
+	/** Published tours as the list sends them (whole records, so they can be counted into collections). */
+	tours: Array<Listed & Omit<Partial<Tour>, keyof Listed>>;
+	destinations: Array<Listed & { id?: string | null; country?: string | null }>;
 	stays: Array<Listed & { indexable?: boolean | null }>;
+	/** Journal topics. */
 	categories: Listed[];
 	posts: Array<Listed & { blog_categories?: { slug?: string | null } | null }>;
+	/** Published safari styles (tour categories), for their collection pages. */
+	styles?: Array<Listed & { id: string }>;
 };
 
 /** Fixed pages. /compare is left out: it is marked noindex. */
@@ -62,6 +70,7 @@ export function sitePages(lists: SitePageLists): SitePage[] {
 	for (const country of countryGroups(lists.destinations)) pages.push({ path: country.href, title: country.name, kind: 'Country' });
 	for (const place of lists.destinations) add('Destination', under('/destinations', place.slug), place, place.name);
 	for (const tour of lists.tours) add('Safari', under('/tours', tour.slug), tour, tour.title);
+	pages.push(...collectionPages(lists));
 	for (const stay of lists.stays) if (stay.indexable !== false) add('Stay', under('/stays', stay.slug), stay, stay.name);
 	// A topic is a page only once it has an article.
 	for (const topic of lists.categories) {
@@ -78,6 +87,35 @@ export function sitePages(lists: SitePageLists): SitePage[] {
 		seen.add(page.path);
 		return true;
 	});
+}
+
+/**
+ * The safari collection pages worth indexing (safari-collections.ts): each
+ * published style, length and published place with enough published safaris.
+ * Each is dated by the newest of its safaris (and, for a style, the style
+ * itself) and pictured by its first safari's photo.
+ */
+function collectionPages(lists: SitePageLists): SitePage[] {
+	// Once each, as the tours list loads them; the records are whole tours.
+	const seen = new Set<string>();
+	const tours = lists.tours.filter((tour) => !tour.id || (!seen.has(tour.id) && Boolean(seen.add(tour.id))));
+	const facts = allFacts(tours as Tour[]);
+	const pages: SitePage[] = [];
+	const add = (path: string, title: string, list: TourFacts[], own?: string | null) => {
+		if (!isIndexable(list.length)) return;
+		const records = list.map((item) => item.tour as Listed);
+		pages.push({ path, title, kind: 'Safari collection', lastmod: newestDate([own, ...records.map((record) => record.updated_at)]), image: records.map(photoOf).find(Boolean) ?? null });
+	};
+	for (const style of lists.styles ?? []) {
+		const slug = style.slug?.trim();
+		if (slug && style.id) add(styleHref(slug), (style.name || slug).trim(), styleList(facts, style.id), style.updated_at);
+	}
+	for (const { days } of indexableLengths(facts)) add(lengthHref(days), `${days}-day safaris`, lengthList(facts, days));
+	for (const place of lists.destinations) {
+		const slug = place.slug?.trim();
+		if (slug && place.id) add(placeSafarisHref(slug), `${(place.name || slug).trim()} safaris`, placeList(facts, place.id));
+	}
+	return pages;
 }
 
 /** Pages whose name or address matches every word typed, best matches first. */

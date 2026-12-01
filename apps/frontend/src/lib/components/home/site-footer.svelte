@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowRight, ArrowUp, ChevronDown, Compass, MapPin, MessageCircle, Star } from '@lucide/svelte';
 	import { destinationHref } from '$lib/destination-content';
+	import { styleLink } from '$lib/collection-links';
 	import { countryGroups, homeFirst } from '$lib/countries';
 	import { siteInfo } from '$lib/site-info';
 	import { GUIDE_PAGE_KEYS, GUIDE_PATH, safeUrl } from '$lib/home-content';
@@ -32,7 +33,7 @@
 	let groups = $derived.by(() => {
 		const safaris: FooterLink[] = [
 			{ label: 'All safari tours', href: '/tours' },
-			...categories.map((category) => ({ label: category.name, href: `/tours?category_id=${encodeURIComponent(category.id)}` })),
+			...categories.map((category) => ({ label: category.name, href: styleLink(category) })),
 			...(visible.includes('experiences') ? [{ label: 'Safari experiences', href: anchor('experiences') }] : []),
 			{ label: 'Where to stay', href: '/stays' }
 		];

@@ -24,6 +24,7 @@ const GROUPS: Array<[SitePageKind, string]> = [
   ['Country', 'Countries'],
   ['Destination', 'Destinations'],
   ['Safari', 'Safaris'],
+  ['Safari collection', 'Safari styles, lengths and places'],
   ['Stay', 'Stays'],
   ['Journal topic', 'Journal topics'],
   ['Article', 'Journal articles']

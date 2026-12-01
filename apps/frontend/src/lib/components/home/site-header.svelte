@@ -3,6 +3,7 @@
 	import { onDestroy } from 'svelte';
 	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper } from '@lucide/svelte';
 	import { destinationHref } from '$lib/destination-content';
+	import { styleLink } from '$lib/collection-links';
 	import { siteInfo } from '$lib/site-info';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
@@ -121,7 +122,7 @@
 	// The menu for the page you are on, so the nav can mark it (a safari page sits under Tours).
 	function isCurrent(id: string) {
 		const path = page.url.pathname;
-		if (id === 'tours') return path === '/tours' || path.startsWith('/tours/') || path === '/compare';
+		if (id === 'tours') return path === '/tours' || path.startsWith('/tours/') || path.startsWith('/safaris/') || path === '/compare';
 		if (id === 'stays' || id === 'destinations') return path === `/${id}` || path.startsWith(`/${id}/`);
 		if (id === 'guide') return path === GUIDE_PATH;
 		if (id === 'journal') return path === '/blog' || path.startsWith('/blog/');
@@ -189,7 +190,7 @@
 												<p class="mega-title">Safari styles</p>
 												<ul class="mega-list">
 													{#each categories.slice(0, 7) as category (category.id)}
-														<li><NavigationMenu.Link href={`/tours?category_id=${encodeURIComponent(category.id)}`} onclick={closeMenu} class="mega-link">{category.name}<ArrowRight /></NavigationMenu.Link></li>
+														<li><NavigationMenu.Link href={styleLink(category)} onclick={closeMenu} class="mega-link">{category.name}<ArrowRight /></NavigationMenu.Link></li>
 													{/each}
 												</ul>
 											</div>

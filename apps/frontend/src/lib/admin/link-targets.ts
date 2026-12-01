@@ -20,8 +20,10 @@ export function loadSitePages(): Promise<SitePage[]> {
 		list<SitePageLists['destinations'][number]>('destinations?status=published'),
 		list<SitePageLists['stays'][number]>('lodges?status=published'),
 		list<SitePageLists['categories'][number]>('blog-categories?status=published'),
-		list<SitePageLists['posts'][number]>('blog?status=published&view=card')
-	]).then(([tours, destinations, stays, categories, posts]) => sitePages({ tours, destinations, stays, categories, posts }));
+		list<SitePageLists['posts'][number]>('blog?status=published&view=card'),
+		// Safari styles, for their collection pages; without them the rest still loads.
+		list<NonNullable<SitePageLists['styles']>[number]>('categories?status=published').catch(() => [])
+	]).then(([tours, destinations, stays, categories, posts, styles]) => sitePages({ tours, destinations, stays, categories, posts, styles }));
 	cached = { at: Date.now(), pages };
 	pages.catch(() => {
 		cached = null;

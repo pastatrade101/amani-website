@@ -5,6 +5,7 @@
 	import { destinationHref } from '$lib/destination-content';
 	import { formatPrice } from '$lib/safari-pricing';
 	import { planHref } from '$lib/planner/plan-href';
+	import { placeSafarisLink } from '$lib/safari-collections';
 
 	// One place in the explorer list: its photo (or where it is, when it has no
 	// photo yet), what it is best for, and the way on: the place's page, or the
@@ -36,7 +37,7 @@
 				<span class="place-best">{best}</span>
 			{/if}
 			{#if safarisLabel}
-				<a class="place-safaris" href={`/tours?destination_id=${encodeURIComponent(place.id)}#tour-results`}>{safarisLabel}<ArrowRight aria-hidden="true" /></a>
+				<a class="place-safaris" href={placeSafarisLink(place, place.safaris.count)}>{safarisLabel}<ArrowRight aria-hidden="true" /></a>
 			{:else}
 				<a class="place-safaris" href={planHref({ destination: place.slug, from: 'destinations' })}>Plan a trip here<ArrowRight aria-hidden="true" /></a>
 			{/if}

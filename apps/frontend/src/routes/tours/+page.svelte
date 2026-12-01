@@ -163,16 +163,19 @@
 	// asks for one marked-up copy of a repeated FAQ. This page marks up a safari
 	// style's own questions, or the general ones while the home page hides them.
 	let homeFaqOn = $derived(data.sections.some((section) => section.section_key === 'faq' && section.is_active !== false));
-	// A style's own questions show only on /tours?category_id=…, which
-	// canonicalises to /tours, so they stay out of the markup; /tours marks up
-	// the general questions it shows, unless the home page already carries them.
+	// A style's own questions show only on /tours?category_id=…; they are marked
+	// up on the style's own page (/safaris/{slug}), so they stay out of the markup
+	// here. /tours marks up the general questions it shows, unless the home page
+	// already carries them.
 	let faqSchema = $derived(!showFaqs && !homeFaqOn ? faqPageSchema(`${data.siteOrigin}/tours`, data.generalFaqs) : null);
+	// The collection page a single-filter list belongs to, else /tours (decided by the server).
+	let canonical = $derived(data.canonicalPath);
 </script>
 
 <Seo
 	title="Tanzania Safari Tours & Itineraries"
 	{description}
-	canonical="/tours"
+	{canonical}
 	image="/images/related-wildebeest.jpg"
 	imageAlt="Wildebeest herds grazing on the Serengeti plains"
 	breadcrumbs={[{ name: 'Tours', path: '/tours' }]}

@@ -115,7 +115,7 @@
 			</div>
 		</div>
 		{#if data.stays.length}
-			<StayExplorer stays={data.stays} places={data.places} placeDetails={data.placeDetails} {query} onquery={setQuery} />
+			<StayExplorer stays={data.stays} places={data.places} placeDetails={data.placeDetails} safariCounts={data.safariCounts} {query} onquery={setQuery} />
 		{:else}
 			<div class="destination-empty">
 				<h2>{data.staysUnavailable ? 'We can’t show our lodges and camps right now' : 'Our lodges and camps are on their way'}</h2>

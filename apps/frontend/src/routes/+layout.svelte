@@ -84,10 +84,14 @@
 	// while the page is still arriving instead of when the first <img> asks.
 	let mediaOrigin = $derived.by(() => { try { return new URL(cdnUrl(MEDIA_HOST)).origin; } catch { return ''; } });
 	// Every public page in each GTranslate language (/fr/…, /de/…), for search
-	// engines. Not on error pages or the noindex compare page.
+	// engines. Not on error pages, the noindex compare page or a page whose load
+	// marks it noindex (a thin safari collection). A page whose load names
+	// another canonical address (/tours filtered to one style) lists that
+	// address's languages, so hreflang and the canonical link agree.
+	let seoData = $derived(page.data as { noindex?: boolean; canonicalPath?: string });
 	let alternates = $derived(
-		isPublic && page.status === 200 && stripLanguage(page.url.pathname) !== '/compare'
-			? languageAlternates(page.url.origin, page.url.pathname)
+		isPublic && page.status === 200 && stripLanguage(page.url.pathname) !== '/compare' && !seoData.noindex
+			? languageAlternates(page.url.origin, seoData.canonicalPath || page.url.pathname)
 			: []
 	);
 

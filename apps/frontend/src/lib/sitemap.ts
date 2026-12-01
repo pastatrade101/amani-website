@@ -1,6 +1,7 @@
 /**
- * sitemap.xml is an index of one sitemap per kind of page (pages, tours,
- * destinations, stays, blog), so Search Console reports each kind on its own.
+ * sitemap.xml is an index of one sitemap per kind of page (pages, tours with
+ * the safari collections, destinations, stays, blog), so Search Console
+ * reports each kind on its own.
  * Every entry carries the day its content last changed when the CMS has one,
  * and its main photo for image search. The pages come from site-pages.ts.
  */
@@ -55,7 +56,7 @@ export function buildSitemapIndex(origin: string, files: Array<{ path: string; l
 /** The child sitemaps, in index order, and the kinds of page each holds. */
 export const SITEMAP_FILES = {
 	pages: ['Page'],
-	tours: ['Safari'],
+	tours: ['Safari', 'Safari collection'],
 	destinations: ['Country', 'Destination'],
 	stays: ['Stay'],
 	blog: ['Journal topic', 'Article']
@@ -63,7 +64,8 @@ export const SITEMAP_FILES = {
 export type SitemapName = keyof typeof SITEMAP_FILES;
 export const isSitemapName = (name: string): name is SitemapName => Object.hasOwn(SITEMAP_FILES, name);
 
-// A listing page changes when anything it lists changes.
+// A listing page changes when anything it lists changes. /tours lists the
+// safaris themselves, not the collection pages built from them.
 const HUB_OF: Partial<Record<string, SitePageKind[]>> = {
 	'/tours': ['Safari'],
 	'/stays': ['Stay'],

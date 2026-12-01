@@ -55,3 +55,17 @@ test('child sitemaps carry photos, and listing pages take the newest date of wha
 	assert.equal(isSitemapName('tours'), true);
 	assert.equal(isSitemapName('constructor'), false);
 });
+
+test('safari collections go in the tours sitemap; /tours is still dated by the safaris it lists', async () => {
+	const { sitemapGroups } = await import('./sitemap');
+	const groups = sitemapGroups([
+		{ path: '/tours', title: 'All safaris', kind: 'Page' },
+		{ path: '/tours/a', title: 'A', kind: 'Safari', lastmod: '2026-11-02T10:00:00Z' },
+		{ path: '/safaris/great-migration-safaris', title: 'Great Migration Safaris', kind: 'Safari collection', lastmod: '2026-11-28', image: 'https://cdn.example/a.jpg' },
+		{ path: '/safaris/1-day', title: '1-day safaris', kind: 'Safari collection', lastmod: '2026-11-02' }
+	]);
+	assert.deepEqual(groups.tours.map((e) => e.path), ['/tours/a', '/safaris/great-migration-safaris', '/safaris/1-day']);
+	assert.equal(groups.tours[1].image, 'https://cdn.example/a.jpg');
+	assert.deepEqual(groups.pages, [{ path: '/tours', lastmod: '2026-11-02', image: null }]);
+	assert.match(buildSitemap('https://www.example.com', groups.tours), /<loc>https:\/\/www\.example\.com\/safaris\/1-day<\/loc><lastmod>2026-11-02<\/lastmod>/);
+});

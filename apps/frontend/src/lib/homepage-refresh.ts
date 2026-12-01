@@ -62,28 +62,49 @@ export function offerRowsFor(section:HomepageSection):OfferRow[] {
   return Array.isArray(rows) && rows.length ? rows.filter(r=>r && typeof r==='object' && str(r.title)) as OfferRow[] : offerRows;
 }
 
-/** A row's link: its category's tours, its destination page, its own link, else a tour search. */
+/**
+ * A published safari style's own page (/safaris/{slug}), or the filtered tours
+ * list for a style without a slug. The same address as styleLink in
+ * collection-links; imported from there it would loop back through home-content.
+ */
+const stylePage = (category:Pick<Category,'id'|'slug'>) => {
+  const slug = category.slug?.trim();
+  return slug ? `/safaris/${encodeURIComponent(slug)}` : `/tours?category_id=${encodeURIComponent(category.id)}`;
+};
+
+/**
+ * A saved link to the tours list filtered to one published style
+ * (/tours?category_id=…, what the CMS used to fill in) as that style's page.
+ * Any other link is kept as saved.
+ */
+export function upgradeStyleLink(href:string, categories:Pick<Category,'id'|'slug'>[]):string {
+  const match = /^\/tours\?category_id=([0-9a-f-]{36})(?:#tour-results)?$/i.exec(href.trim());
+  const category = match && categories.find(c=>c.id.toLowerCase()===match[1].toLowerCase() && c.slug?.trim());
+  return category ? stylePage(category) : href;
+}
+
+/** A row's link: its safari style's page, its destination page, its own link, else a tour search. */
 export function offerHref(row:OfferRow, categories:Category[], destinations:Destination[]):string {
   const category = row.category && categories.find(c=>c.slug===row.category);
-  if (category) return `/tours?category_id=${encodeURIComponent(category.id)}`;
+  if (category) return stylePage(category);
   const destination = row.destination && destinations.find(d=>d.slug===row.destination);
   // Same path as destinationHref; imported from there it would loop back through home-content.
   if (destination) return `/destinations/${encodeURIComponent(destination.slug)}`;
-  return row.href || `/tours?search=${encodeURIComponent(row.title.replace(/\s+safaris?$/i,''))}`;
+  return row.href ? upgradeStyleLink(row.href, categories) : `/tours?search=${encodeURIComponent(row.title.replace(/\s+safaris?$/i,''))}`;
 }
 
 export type HomeExperience = {name:string;slug:string;description:string;image_url:string;href:string;meta:string;cta_label:string};
 export function homeExperiences(section:HomepageSection, categories:Category[], activities:Activity[]):HomeExperience[] {
   // An explicitly empty saved list stays empty. Otherwise use the published catalogue.
-  const rows = Array.isArray(section.extra_data?.items) ? section.extra_data.items : categories.length ? categories.slice(0,9).map(c=>({...c,href:`/tours?category_id=${encodeURIComponent(c.id)}`})) : activities.map(a=>({...a,description:a.description,image_url:a.image_url||a.hero_image_url,href:`/plan-my-trip?interest=${encodeURIComponent(a.name)}`}));
+  const rows = Array.isArray(section.extra_data?.items) ? section.extra_data.items : categories.length ? categories.slice(0,9).map(c=>({...c,href:stylePage(c)})) : activities.map(a=>({...a,description:a.description,image_url:a.image_url||a.hero_image_url,href:`/plan-my-trip?interest=${encodeURIComponent(a.name)}`}));
   return rows.filter(r=>r && typeof r==='object').map(r=>({name:str(r.name),slug:str(r.slug)||str(r.id),description:str(r.description)||str(r.short_description),image_url:str(r.image_url)||str(r.main_image_url),href:experienceHref(r,categories),meta:str(r.meta),cta_label:str(r.cta_label)||'Explore'})).filter(r=>r.name);
 }
 
 function experienceHref(row:Record<string,unknown>,categories:Category[]):string {
  const href=str(row.href);
- if(href && !href.startsWith('/safari-styles/'))return href;
+ if(href && !href.startsWith('/safari-styles/'))return upgradeStyleLink(href,categories);
  const category=categories.find(c=>c.slug===str(row.slug));
- return category?`/tours?category_id=${encodeURIComponent(category.id)}`:`/tours?search=${encodeURIComponent(str(row.name))}`;
+ return category?stylePage(category):`/tours?search=${encodeURIComponent(str(row.name))}`;
 }
 
 const THEME_PHOTOS:[RegExp,string][]=[[/zanzibar|beach|island/,PHOTO.zanzibarBeach],[/migration/,PHOTO.wildebeest],[/balloon/,PHOTO.balloonsDawn],[/cultur|maasai|hadza/,PHOTO.hadzabe],[/honeymoon/,PHOTO.zanzibarSunset],[/family/,PHOTO.guestPopUpRoof],[/luxury/,PHOTO.tentPlains],[/camping|budget/,PHOTO.campTent],[/short/,PHOTO.vehicleAbovePlains],[/photo/,PHOTO.guestPopUpRoof],[/northern|crater|ngorongoro/,PHOTO.ngorongoroGate],[/southern/,PHOTO.lionPride],[/elephant/,PHOTO.elephant],[/big five|wildlife/,PHOTO.lionPride],[/lunch|picnic/,PHOTO.guidePicnic]];
