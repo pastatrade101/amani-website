@@ -37,8 +37,10 @@ async function loadStyle(slug: string, fetch: typeof globalThis.fetch): Promise<
  * is, since it carries its own guide, and below COLLECTION_MIN_TOURS safaris
  * either page is noindex (the page decides that from the count).
  */
-export const load: PageServerLoad = async ({ fetch, params, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const slug = params.slug;
 	const days = lengthFromSlug(slug);
 	const unavailable = () => 'unavailable' as const;

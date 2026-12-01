@@ -15,8 +15,10 @@ import type { Actions, PageServerLoad } from './$types';
  * page is noindex (the page decides that from the count). The place's guide,
  * questions and all stay on its own page.
  */
-export const load: PageServerLoad = async ({ fetch, params, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const [destination, chrome, tours] = await Promise.all([
 		apiGet<DestinationDetail>(`destinations/${encodeURIComponent(params.slug)}`, fetch).catch((e: unknown) => (e instanceof ApiError ? e : new ApiError(503))),
 		loadSiteChrome(fetch),

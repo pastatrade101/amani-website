@@ -28,8 +28,10 @@ function placeLine(names: string[], country: string): string {
  * destinations' own `country`), the safaris that visit them and the stays
  * there, with the CMS country record's intro, photo and facts when it has one.
  */
-export const load: PageServerLoad = async ({ fetch, url, params, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, url, params, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const name = countryFromSlug(params.country);
 	if (!name) error(404, 'Country not found');
 	const [chrome, catalogue, tours, stays, record] = await Promise.all([

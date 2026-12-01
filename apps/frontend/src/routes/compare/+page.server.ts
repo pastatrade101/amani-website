@@ -11,8 +11,10 @@ import type { PageServerLoad } from './$types';
  * has to survive being pasted into a message, and it renders on the server so
  * the table arrives with the page.
  */
-export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const slugs = compareSlugs(url.searchParams.get('tours'));
 	const [chrome, loaded, reviews] = await Promise.all([
 		loadSiteChrome(fetch),

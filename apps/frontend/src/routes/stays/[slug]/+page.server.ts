@@ -9,8 +9,10 @@ import { shownNearbyStays, staysAtPlace } from '$lib/stay-links';
 import type { Paginated, Stay, StayDetail } from '$lib/types/api';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, params, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	// The API only returns published, public properties to the public; the rest fails soft on its own.
 	const [stay, chrome, navStays, safariCounts, stayIndex] = await Promise.all([
 		apiGet<StayDetail>(`lodges/${encodeURIComponent(params.slug)}`, fetch).catch((reason: unknown) => (reason instanceof ApiError ? reason : new ApiError(503))),
