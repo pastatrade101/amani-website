@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { afterPageLoad } from '$lib/tracking/after-load';
 
 // ----------------------------------------------------------------------------
 // Microsoft Clarity — UX analytics companion to GA4 (session recordings,
@@ -34,12 +35,16 @@ export function loadClarity(projectId?: string): void {
       }) as ClarityFn;
       w.clarity = fn;
     }
-    const s = document.createElement('script');
-    s.async = true;
-    s.id = 'clarity-src';
-    s.src = `https://www.clarity.ms/tag/${projectId}`;
-    const first = document.getElementsByTagName('script')[0];
-    (first?.parentNode ?? document.head).insertBefore(s, first ?? null);
+    // Calls queue in the stub above until the script arrives after the page has loaded.
+    afterPageLoad(() => {
+      if (document.getElementById('clarity-src')) return;
+      const s = document.createElement('script');
+      s.async = true;
+      s.id = 'clarity-src';
+      s.src = `https://www.clarity.ms/tag/${projectId}`;
+      const first = document.getElementsByTagName('script')[0];
+      (first?.parentNode ?? document.head).insertBefore(s, first ?? null);
+    });
   } catch {
     loaded = false; // allow a later retry if injection somehow threw
   }

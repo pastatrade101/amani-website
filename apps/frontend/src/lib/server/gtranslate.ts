@@ -81,7 +81,9 @@ function unavailable(englishPath: string, method: string): Response {
 export async function proxyTranslation(request: Request, url: URL, code: string, path: string, search: string, visitor: string): Promise<Response> {
 	const headers: Record<string, string> = {};
 	request.headers.forEach((value, key) => {
-		if (!DROP_REQUEST.has(key)) headers[key] = value;
+		// Sec-Fetch-* would make GTranslate's own fetch of the English page look
+		// like a browser visit, which lib/page-cache lets the browser keep.
+		if (!DROP_REQUEST.has(key) && !key.startsWith('sec-fetch-')) headers[key] = value;
 	});
 	headers.host = `${code}.${GT_DOMAIN}`;
 	// GTranslate answers 403 to a request without Accept (some crawlers send none).

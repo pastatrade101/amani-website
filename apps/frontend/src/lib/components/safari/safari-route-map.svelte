@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Maximize2 } from '@lucide/svelte';
-	import 'maplibre-gl/dist/maplibre-gl.css';
 	// MapLibre parses tiles in a web worker; Vite bundles it and hands back its URL.
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { mapGeometry, routeLine, stopDays, type MapLeg, type MapStop } from '$lib/safari-page';
@@ -69,7 +68,9 @@
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 		async function start() {
-			const maplibre = await import('maplibre-gl');
+			// The map's stylesheet comes with the library, after the page has shown,
+			// so it never holds up the first paint.
+			const [maplibre] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
 			if (cancelled) return;
 			maplibre.setWorkerUrl(workerUrl);
 			const points = route.stops.map((stop) => [stop.lng, stop.lat] as [number, number]);

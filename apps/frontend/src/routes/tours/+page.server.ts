@@ -11,8 +11,10 @@ import type { Paginated, Tour } from '$lib/types/api';
 import type { FaqItem } from '$lib/components/faq/faq-list.svelte';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	// Filter links (?destination_id=…&category_id=…&search=…, from older menus
 	// and pages, places with too few safaris for a page of their own, and the
 	// home search) parse into the same query.

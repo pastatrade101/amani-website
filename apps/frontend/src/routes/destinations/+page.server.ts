@@ -6,8 +6,10 @@ import { enquire } from '$lib/server/enquiry';
 import { countryGroups, isHomeCountry } from '$lib/countries';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const [chrome, catalogue, tours] = await Promise.all([loadSiteChrome(fetch), destinationCatalogue(fetch).catch(() => null), allPublishedTours(fetch)]);
 	const all = catalogue ?? [];
 	const safaris = safarisByPlace(tours ?? []);

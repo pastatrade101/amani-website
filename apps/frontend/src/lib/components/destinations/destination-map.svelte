@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Maximize2 } from '@lucide/svelte';
-	import 'maplibre-gl/dist/maplibre-gl.css';
 	// MapLibre parses tiles in a web worker; Vite bundles it and hands back its URL.
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { TANZANIA } from '$lib/safari-page';
@@ -83,7 +82,9 @@
 
 		async function start() {
 			if (!pinned.length) return;
-			const maplibre = await import('maplibre-gl');
+			// The map's stylesheet comes with the library, after the page has shown,
+			// so it never holds up the first paint.
+			const [maplibre] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
 			if (cancelled) return;
 			maplibre.setWorkerUrl(workerUrl);
 			const box = (items: Pinned[]) => items.reduce((b, p) => b.extend([p.lng, p.lat]), new maplibre.LngLatBounds([items[0].lng, items[0].lat], [items[0].lng, items[0].lat]));

@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/public';
 import { consent, getConsent, type Consent } from '$lib/admin/consent';
+import { afterPageLoad } from './after-load';
 import { debugOn, isGoogleTagHost } from './host';
 
 /**
@@ -96,6 +97,10 @@ function addScript(id: string, src: string) {
 function loadScripts(config: TagConfig) {
 	if (scriptsLoaded) return;
 	scriptsLoaded = true;
+	afterPageLoad(() => addTagScripts(config));
+}
+
+function addTagScripts(config: TagConfig) {
 	if (config.gtm) {
 		tagWindow().dataLayer!.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
 		addScript('gtm-src', `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(config.gtm)}`);

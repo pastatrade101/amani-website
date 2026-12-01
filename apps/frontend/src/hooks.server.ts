@@ -136,7 +136,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event);
 	// Translated copies must not outlive a deploy (lib/page-cache).
-	keepPageFresh(response.headers);
+	keepPageFresh(response.headers, request);
 	setSafetyHeaders(response.headers, url.pathname);
 	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
 

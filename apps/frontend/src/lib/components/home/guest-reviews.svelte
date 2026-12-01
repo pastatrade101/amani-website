@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
-  import { ChevronLeft, ChevronRight, ArrowRight, ArrowUpRight, Check, Star } from '@lucide/svelte';
+  import { ChevronLeft, ChevronRight, ArrowRight, ArrowUpRight, Check } from '@lucide/svelte';
+  import StarRow from '$lib/components/star-row.svelte';
   import * as Dialog from '$lib/components/ui/dialog';
   import { safeUrl, textContent } from '$lib/home-content';
   import { approvedReviews, reviewerName, type GuestReview } from '$lib/homepage-guides';
@@ -83,7 +84,7 @@
       {@const text = plain(review.message)}
       <article class="review-card" data-motion="card">
         <div class="stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
-          {#each Array(5) as _, j}<Star size={18} strokeWidth={0} fill={j < review.rating ? 'currentColor' : '#e0ddd7'} aria-hidden="true" />{/each}
+          <StarRow filled={Math.ceil(review.rating)} size={18} off="#e0ddd7" />
         </div>
         <blockquote>“{excerpt(review.message)}”</blockquote>
         {#if text.length > LIMIT}

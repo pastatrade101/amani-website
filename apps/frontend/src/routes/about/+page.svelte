@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
-	import { ArrowRight, ArrowUpRight, Check, Star } from '@lucide/svelte';
+	import { ArrowRight, ArrowUpRight, Check } from '@lucide/svelte';
+	import StarRow from '$lib/components/star-row.svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
@@ -81,7 +82,7 @@
 			{#if data.reviewAverage && data.reviews.length}
 				<a class="rating-card" href="#reviews-section">
 					<span class="rating-stars" role="img" aria-label={`${data.reviewAverage.toFixed(1)} out of 5 stars`}>
-						{#each Array(5) as _, i (i)}<Star size={15} strokeWidth={0} fill={i < Math.round(data.reviewAverage) ? 'currentColor' : 'rgb(255 255 255 / .3)'} aria-hidden="true" />{/each}
+						<StarRow filled={Math.round(data.reviewAverage)} size={15} off="rgb(255 255 255 / .3)" />
 					</span>
 					<strong>{data.reviewAverage.toFixed(1)} <small>out of 5</small></strong>
 					<span>From {data.reviewTotal} guest {data.reviewTotal === 1 ? 'review' : 'reviews'}</span>

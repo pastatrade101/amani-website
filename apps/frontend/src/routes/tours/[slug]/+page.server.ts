@@ -10,8 +10,10 @@ import type { Paginated, TourDetail } from '$lib/types/api';
 import type { FaqItem } from '$lib/components/faq/faq-list.svelte';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, params, url, request, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, params, url, request, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	// The API only returns published tours to the public; header/footer data fails soft on its own.
 	// The catalogue (shared with the header's counts, five minutes) is null while the API is down.
 	const [tour, chrome, catalogue] = await Promise.all([

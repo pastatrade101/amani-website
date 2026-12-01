@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ArrowUpRight, Star } from '@lucide/svelte';
+	import { ArrowUpRight } from '@lucide/svelte';
+	import StarRow from '$lib/components/star-row.svelte';
 	import GuestReviews from './guest-reviews.svelte';
 	import { TRIPADVISOR_URL } from '$lib/homepage-refresh';
 	import { safeUrl } from '$lib/home-content';
@@ -29,7 +30,7 @@
 					<div class="score">
 						{#if reviewAverage}<strong class="score-value">{reviewAverage.toFixed(1)}</strong>{/if}
 						<div class="score-meta">
-							{#if reviewAverage}<span class="stars" role="img" aria-label={`${reviewAverage.toFixed(1)} out of 5 stars`}>{#each Array(5) as _, i}<Star size={16} strokeWidth={0} fill={i < stars ? 'currentColor' : '#d9d4ca'} aria-hidden="true" />{/each}</span>{/if}
+							{#if reviewAverage}<span class="stars" role="img" aria-label={`${reviewAverage.toFixed(1)} out of 5 stars`}><StarRow filled={stars} size={16} off="#d9d4ca" /></span>{/if}
 							<span>{reviewTotal} guest {reviewTotal === 1 ? 'review' : 'reviews'}</span>
 						</div>
 					</div>

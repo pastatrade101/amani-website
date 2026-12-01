@@ -9,8 +9,10 @@ import type { Activity, Category, Destination, HomepageSection, Paginated, Stay,
 import { fallbackSeasons, type Season } from '$lib/seasons';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
-	setHeaders({ 'cache-control': 'no-store' });
+export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataRequest }) => {
+	// Always fresh: the page itself through lib/page-cache (which also lets Back
+	// and Forward restore it), its data for in-app navigation here.
+	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const { filters, query } = tourFilters(url.searchParams);
 	// The Tours menu shows the newest tours. The unfiltered first page already is
 	// that list; only a search or later page needs its own request (sent first,
