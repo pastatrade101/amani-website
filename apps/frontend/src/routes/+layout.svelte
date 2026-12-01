@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { initCurrency } from '$lib/currency';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -21,8 +22,12 @@
 	import { cdnUrl } from '$lib/admin/img';
 	import { MEDIA_HOST } from '$lib/media-photos';
 	import { languageAlternates, stripLanguage } from '$lib/languages';
+	import { keepTranslatedTitle } from '$lib/translated-title';
 
 	let { children, data } = $props();
+	// On /fr/… and the other GTranslate addresses, keep the translated tab title:
+	// set up here, before the routes hydrate and write the English one back.
+	if (browser) onDestroy(keepTranslatedTitle());
 	// CMS favicon when one is set; the built-in mark otherwise.
 	let icon = $derived(safeUrl(data.branding?.favicon_url, ''));
 	let isPublic = $derived(!isAdminPath(page.url.pathname));
