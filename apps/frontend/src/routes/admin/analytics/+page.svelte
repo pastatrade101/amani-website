@@ -11,6 +11,7 @@
   import { env as publicEnv } from '$env/dynamic/public';
   import { api } from '$lib/admin/api/client';
   import { clarityDashboardUrl } from '$lib/admin/clarity';
+  import { tagConfig } from '$lib/tracking/tags';
   import ChartCanvas from '$lib/admin/components/admin/ChartCanvas.svelte';
   import Sparkline from '$lib/admin/components/admin/Sparkline.svelte';
   import Counter from '$lib/admin/components/admin/Counter.svelte';
@@ -210,6 +211,7 @@
   // ── UX friction cards (Clarity) — real or honestly empty; source-labeled.
   // The business + GA4 KPIs now live in the deterministic Executive summary.
   $: ga4Cfg = ga4?.configured === true;
+  const gtmId = tagConfig().gtm;
   $: cCfg = clarity?.configured === true; // Data Export API token present (real numbers)
   $: cT = clarity?.totals ?? null;
 
@@ -232,6 +234,8 @@
   // Connection panel — Makutano AI is always live; the rest reflect real config.
   $: hubSources = [
     { key: 'makutano', label: 'Makutano AI', connected: true, note: 'First-party events · live' },
+    // The container the public site loads (web container's PUBLIC_GTM_ID); it carries the GA4 and Ads tags.
+    { key: 'gtm', label: 'Google Tag Manager', connected: Boolean(gtmId), note: gtmId ? `${gtmId} · tags live on the site` : 'Add PUBLIC_GTM_ID' },
     { key: 'ga4', label: 'Google Analytics 4', connected: ga4Cfg, note: ga4Cfg ? 'Traffic API · live' : 'Add GA4 credentials' },
     { key: 'clarity', label: 'Microsoft Clarity', connected: clarityConnected, note: cCfg ? 'Recordings + data export · live' : clarityConnected ? 'Recordings live · export off' : 'Not connected' }
   ];
@@ -512,7 +516,7 @@
 
       <div class="grid gap-5 p-5">
         <!-- connection panel -->
-        <div class="grid gap-2.5 sm:grid-cols-3">
+        <div class="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
           {#each hubSources as s}
             <div class="flex items-center gap-2.5 rounded-xl border border-ink/[0.07] bg-sand/20 px-3.5 py-2.5">
               <span class={`h-2.5 w-2.5 shrink-0 rounded-full ${s.connected ? 'bg-emerald-500 ring-4 ring-emerald-500/15' : 'bg-ink/20'}`}></span>
