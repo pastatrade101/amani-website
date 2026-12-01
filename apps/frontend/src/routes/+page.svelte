@@ -25,7 +25,7 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	// What the menus may link to; the FAQ section renders only with questions placed on the home page.
-	let visible = $derived(linkedSections(data.sections, !data.faqs?.length));
+	let visible = $derived([...linkedSections(data.sections, !data.faqs?.length), ...(data.hasJournal ? ['journal'] : [])]);
 	// The page itself, in the order set by HOME_LAYOUT.
 	let blocks = $derived(homeSections(data.sections));
 	let canEnquire = $derived(visible.includes('enquiry'));

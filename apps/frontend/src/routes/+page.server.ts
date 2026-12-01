@@ -16,11 +16,13 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 	// that list; only a search or later page needs its own request (sent first,
 	// so the search stays the last tours request).
 	const browsing = !filters.search && !filters.destination_id && !filters.category_id && query.get('page') === '1';
-	const [catalogue, stays, latest, homepage, destinations, activities, categories, tours, seasons, reviews, faqs, gallery, optionalActivities] = await Promise.allSettled([
+	const [catalogue, journal, stays, latest, homepage, destinations, activities, categories, tours, seasons, reviews, faqs, gallery, optionalActivities] = await Promise.allSettled([
 		// Safaris per style, length and place (the five-minute catalogue every
 		// page's header and footer share), so they link only to pages that exist.
 		// Also sent before the search, for the same reason.
 		loadCatalogue(fetch),
+		// The travel journal is linked from the header and footer once it has a published article (as loadSiteChrome does).
+		apiGet<Paginated<{ id: string }>>('blog?view=card&limit=1', fetch),
 		apiGet<Paginated<Stay>>('lodges?status=published&limit=4', fetch),
 		browsing ? Promise.resolve(null) : apiGet<Paginated<Tour>>('tours?status=published&limit=6', fetch),
 		apiGet<HomepageSection[]>('homepage', fetch),
@@ -37,6 +39,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 	]);
 	return {
 		siteOrigin: url.origin,
+		hasJournal: journal.status === 'fulfilled' && journal.value.pagination.total > 0,
         optionalActivities: optionalActivities.status === 'fulfilled' ? optionalActivities.value : [],
 		gallery: gallery.status === 'fulfilled' ? publishedGallery(gallery.value.items) : [],
 		// The home reviews slider shows every approved review it was sent.
