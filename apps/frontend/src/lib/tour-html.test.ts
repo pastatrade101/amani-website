@@ -32,9 +32,22 @@ test('links keep only safe http(s) and mailto targets, with rel="noopener"', () 
 	assert.equal(sanitizeRichText('<a href="javascript:alert(1)">Bad</a>'), 'Bad');
 	assert.equal(sanitizeRichText('<a href="jav&#x61;script:alert(1)">Hidden</a>'), 'Hidden');
 	assert.equal(sanitizeRichText('<a href=" java\nscript:alert(1)">Split</a>'), 'Split');
-	assert.equal(sanitizeRichText('<a href="/relative">Relative</a>'), 'Relative');
 	assert.equal(sanitizeRichText('<a href="data:text/html,x">Data</a>'), 'Data');
 	assert.equal(sanitizeRichText('<a>No target</a>'), 'No target');
+});
+
+test('same-site paths stay links, without rel; other hosts in disguise do not', () => {
+	assert.equal(sanitizeRichText('<p>See <a href="/safaris/x">this safari</a></p>'), '<p>See <a href="/safaris/x">this safari</a></p>');
+	assert.equal(sanitizeRichText('<a href="/destinations/serengeti?tab=when&amp;x=1#fees">Fees</a>'), '<a href="/destinations/serengeti?tab=when&amp;x=1#fees">Fees</a>');
+	assert.equal(sanitizeRichText('<a href="//evil.example/x">Protocol-relative</a>'), 'Protocol-relative');
+	assert.equal(sanitizeRichText('<a href="/\\evil.example">Backslash</a>'), 'Backslash');
+	assert.equal(sanitizeRichText('<a href="/\t/evil.example">Tab</a>'), 'Tab');
+	assert.equal(sanitizeRichText('<a href="&#47;&#47;evil.example">Encoded</a>'), 'Encoded');
+	assert.equal(sanitizeRichText('<a href="javascript:alert(1)">Script</a>'), 'Script');
+	assert.equal(sanitizeRichText('<a href="relative/path">Relative</a>'), 'Relative');
+	assert.equal(safeHref(' href="/safaris/x"'), '/safaris/x');
+	assert.equal(safeHref(' href="//evil.example"'), '');
+	assert.equal(safeHref(' href="/\\evil"'), '');
 });
 
 test('safeHref reads single, double and unquoted values and ignores look-alike attributes', () => {

@@ -162,7 +162,7 @@
 							<p class="route-meta">{[tourDuration(route.days), `${route.stops.length} places`].filter(Boolean).join(' · ')}</p>
 							<h3><a href={`/tours/${encodeURIComponent(route.slug)}`}>{route.title}</a></h3>
 							<ol class="route-stops" aria-label="Route">
-								{#each route.stops as stop, i (i)}<li>{stop.name}</li>{/each}
+								{#each route.stops as stop, i (i)}<li>{#if stop.slug}<a href={destinationHref({ slug: stop.slug })}>{stop.name}</a>{:else}{stop.name}{/if}</li>{/each}
 							</ol>
 							<p class="route-price">{#if route.from}<small>From</small> {formatPrice(route.from.amount, route.from.currency)}{:else}Price on request{/if}<ArrowRight aria-hidden="true" /></p>
 						</div>
@@ -210,6 +210,12 @@
 	.route-stops li::before { content: ''; position: absolute; top: 5px; left: 3px; width: 9px; height: 9px; border: 2px solid var(--navy); border-radius: 50%; background: #fff; }
 	.route-stops li:first-child::before, .route-stops li:last-child::before { background: var(--sun); }
 	.route-stops li:not(:last-child)::after { content: ''; position: absolute; top: 16px; bottom: -3px; left: 7px; width: 1px; background: #cfc8b8; }
+	/* A stop that is a published place opens its guide. It sits above the link
+	   that makes the whole card open the safari, with a quiet neutral underline
+	   (the about page's inline links) and a hit area taller than the line. */
+	.route-stops a { position: relative; z-index: 1; display: inline-block; margin-block: -3px; padding-block: 3px; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklch, var(--navy) 28%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 160ms ease-out; }
+	.route-stops a:hover { text-decoration-color: currentColor; }
+	.route-stops a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 4px; }
 	.route-price { display: flex; align-items: center; gap: 6px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--navy); font-size: var(--text-base); font-weight: 700; font-variant-numeric: tabular-nums; }
 	.route-price small { color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 600; }
 	.route-price :global(svg) { margin-left: auto; }
@@ -226,5 +232,5 @@
 		.route-grid::-webkit-scrollbar { display: none; }
 		.route { flex: 0 0 82%; scroll-snap-align: center; }
 	}
-	@media (prefers-reduced-motion: reduce) { .route, .route-photo img { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .route, .route-photo img, .route-stops a { transition: none; } }
 </style>

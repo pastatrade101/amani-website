@@ -15,6 +15,7 @@
 	import StayCard from '$lib/components/stays/stay-card.svelte';
 	import DestinationImage from '$lib/components/destinations/destination-image.svelte';
 	import DestinationExplorer from '$lib/components/destinations/destination-explorer.svelte';
+	import CollectionLinks from '$lib/components/collections/collection-links.svelte';
 	import { countryPageSchema, countrySchema } from '$lib/destination-seo';
 	import { destinationListOrder } from '$lib/site-pages-seo';
 	import { queryString, readQuery, type ExplorerQuery, type RegionKey } from '$lib/destination-explorer';
@@ -168,11 +169,18 @@
 					<h2 id="country-safaris-title" class="home-heading">Safaris in {country.name}</h2>
 					<p>{data.tourTotal === 1 ? `One of our safaris visits ${country.name}.` : `${data.tourTotal} of our safaris visit ${country.name}.`}</p>
 				</div>
-				<a href="/tours" class="rail-all">All safaris<ArrowRight aria-hidden="true" /></a>
+				<a href={data.safarisHref} class="rail-all">All safaris in {country.name}<ArrowRight aria-hidden="true" /></a>
 			</div>
 			<CardSlider items={data.tours} label={`Safaris in ${country.name}`} key={(tour) => tour.id} class="country-tours">
 				{#snippet card(tour, i)}<TourCard {tour} photo={tourPhotoList[i]} />{/snippet}
 			</CardSlider>
+		</section>
+	{/if}
+
+	{#if data.styles.length}
+		<section class="country-rail page-container" aria-labelledby="country-styles-title">
+			<div class="rail-head"><div><h2 id="country-styles-title" class="home-heading">Safari styles in {country.name}</h2></div></div>
+			<CollectionLinks links={data.styles} label={`Safari styles in ${country.name}`} />
 		</section>
 	{/if}
 

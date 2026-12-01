@@ -9,6 +9,7 @@
 	import JournalPostCard from '$lib/components/journal/journal-post-card.svelte';
 	import JournalTopicCard from '$lib/components/journal/journal-topic-card.svelte';
 	import { cdnUrl } from '$lib/admin/img';
+	import { provideAutolinks } from '$lib/autolink-context';
 	import { categoryHref, postHref } from '$lib/journal';
 	import type { PageProps } from './$types';
 
@@ -16,6 +17,16 @@
 	let chrome = $derived(data.chrome);
 	let interest = $state('');
 	const chooseInterest = (name: string) => { interest = name; };
+
+	// An article read here links the first mention of each published place and
+	// safari style. The stand-in places shown while the API is down have no page.
+	const noPlaces: never[] = [];
+	provideAutolinks(() => ({
+		destinations: data.chrome.destinationsAreReference ? noPlaces : data.chrome.destinations,
+		categories: data.chrome.categories,
+		counts: data.chrome.counts,
+		selfPath: data.kind === 'article' ? postHref(data.post) : categoryHref(data.topic)
+	}));
 
 	// A topic page: its newest guides as cards, then every article as a list.
 	let copy = $derived(data.copy);

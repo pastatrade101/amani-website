@@ -5,21 +5,28 @@
 	import { tourPhotos } from '$lib/home-content';
 	import type { Tour } from '$lib/types/api';
 
-	// Three other published tours, drawn with the site's one tour card.
+	// Up to three other published tours, drawn with the site's one tour card
+	// (the closest matches, scored on the server), then one link onwards: the
+	// style's own page when it has enough safaris, else every tour.
 	// A swipeable row on phones.
-	let { tours }: { tours: Tour[] } = $props();
+	let {
+		tours,
+		title,
+		sub = '',
+		more = { href: '/tours', label: 'View more tours' }
+	}: { tours: Tour[]; title: string; sub?: string; more?: { href: string; label: string } } = $props();
 	let photos = $derived(tourPhotos(tours));
 </script>
 
 <section class="sp-section similar" aria-labelledby="similar-title" style="--slider-bleed: 5vw">
 	<div class="sp-head">
-		<h2 id="similar-title" class="sp-h2">More journeys into the wild.</h2>
-		<p class="sp-sub">Discover another way to experience Tanzania.</p>
+		<h2 id="similar-title" class="sp-h2">{title}</h2>
+		{#if sub}<p class="sp-sub">{sub}</p>{/if}
 	</div>
 	<CardSlider items={tours} label="Similar safaris" key={(tour) => tour.id} class="tour-grid">
 		{#snippet card(tour, i)}<TourCard {tour} photo={photos[i]} />{/snippet}
 	</CardSlider>
-	<div class="more-row"><a class="more-link" href="/tours">View more tours <ArrowRight aria-hidden="true" /></a></div>
+	<div class="more-row"><a class="more-link" href={more.href}>{more.label} <ArrowRight aria-hidden="true" /></a></div>
 </section>
 
 <style>

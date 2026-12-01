@@ -42,6 +42,10 @@
 	let planLink = $derived(planHref({ destination: d.slug, from: 'place_safaris' }));
 	let interest = $derived(picked || `A journey to ${d.name}`);
 
+	// Destinations › country › place › safaris, the country step only when that country has a page.
+	let country = $derived(data.country && data.country.name !== d.name ? data.country : null);
+	let crumbs = $derived([{ name: 'Destinations', path: '/destinations' }, ...(country ? [{ name: country.name, path: country.href }] : []), { name: d.name, path: destinationHref(d) }, { name: 'Safaris', path }]);
+
 	let jsonLd = $derived([collectionPageSchema({ origin: data.siteOrigin, path, name: heading, description: placeIntro(d.name, data.summary), tours: data.tours })]);
 </script>
 
@@ -52,13 +56,13 @@
 	image={safeUrl(d.og_image_url, '') || hero || fallback}
 	imageAlt={d.name}
 	noindex={data.noindex}
-	breadcrumbs={[{ name: 'Destinations', path: '/destinations' }, { name: d.name, path: destinationHref(d) }, { name: 'Safaris', path }]}
+	breadcrumbs={crumbs}
 	{jsonLd}
 />
 <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} {onPage} />
 <main id="main">
-	<PageHero titleId="collection-title" crumbs={[{ label: 'Home', href: '/' }, { label: 'Destinations', href: '/destinations' }, { label: d.name, href: destinationHref(d) }, { label: 'Safaris' }]} title={heading} intro={placeIntro(d.name, data.summary, price)}>
+	<PageHero titleId="collection-title" crumbs={[{ label: 'Home', href: '/' }, ...crumbs.slice(0, -1).map((crumb) => ({ label: crumb.name, href: crumb.path })), { label: 'Safaris' }]} title={heading} intro={placeIntro(d.name, data.summary, price)}>
 		{#snippet media()}<DestinationImage urls={[hero, d.main_image_url, d.image_url]} alt={d.name} {fallback} hero />{/snippet}
 		{#snippet actions()}
 			<Button href="#collection-safaris" variant="safari">{count === 1 ? 'See the safari' : `See all ${count} safaris`} <ArrowDown size={16} /></Button>
@@ -86,6 +90,12 @@
 	{#if data.styles.length}
 		<CollectionSection id="collection-styles" title={`Safari styles that visit ${short}`}>
 			<CollectionLinks links={data.styles} label={`Safari styles that visit ${d.name}`} />
+		</CollectionSection>
+	{/if}
+
+	{#if data.lengths.length}
+		<CollectionSection id="collection-lengths" title={`${short} safaris by length`}>
+			<CollectionLinks links={data.lengths} label={`Safaris to ${d.name} by length`} />
 		</CollectionSection>
 	{/if}
 

@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { useAutolinks } from '$lib/autolink-context';
 	import { sanitizeRichText } from '$lib/tour-html';
 
 	// CMS rich text, passed through the page's own allow-list before {@html}.
 	let { value, class: className = '' }: { value?: string | null; class?: string } = $props();
-	let html = $derived(sanitizeRichText(value));
+	// On a page that provides autolinks, the first mention of a published place or style links to its page.
+	// Called once here, so this block keeps its own answer and an identical block elsewhere does not repeat the link.
+	const link = useAutolinks();
+	let html = $derived(link(sanitizeRichText(value)));
 </script>
 
 {#if html}

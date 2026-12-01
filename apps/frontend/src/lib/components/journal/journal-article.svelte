@@ -6,6 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import CardSlider from '$lib/components/card-slider.svelte';
 	import JournalPostCard from '$lib/components/journal/journal-post-card.svelte';
+	import { useAutolinks } from '$lib/autolink-context';
 	import { articleLayout, categoryHref, journalDate, postHref, readingMinutes, summaryOf, type JournalPost } from '$lib/journal';
 	import { planHref } from '$lib/planner/plan-href';
 	import { blogPostingSchema } from '$lib/site-pages-seo';
@@ -25,6 +26,13 @@
 	let shareImage = $derived(post.og_image_url || post.featured_image_url ? cdnUrl(post.og_image_url || post.featured_image_url) : '');
 
 	let layout = $derived(articleLayout(post.content));
+	// The text as read: the first mention on the page of each published place and
+	// safari style links to its page (when the page provides autolinks). The
+	// summary, structured data and "On this page" keep reading the plain layout.
+	// Each text is named (the lead, a section by its place) so two sections
+	// with the same words do not both take the link.
+	const link = useAutolinks();
+	let body = $derived({ lead: link(layout.lead, 'lead'), sections: layout.sections.map((section, i) => ({ ...section, html: link(section.html, i) })) });
 	let hasToc = $derived(layout.sections.length > 1);
 	let minutes = $derived(readingMinutes(post.content));
 	let published = $derived(journalDate(post.published_at));
@@ -145,9 +153,9 @@
 			{/if}
 
 			<div class="article-body">
-				{#if layout.lead}<div class="prose">{@html layout.lead}</div>{/if}
-				{#each layout.sections as section, i (section.id)}
-					<section id={section.id} class="article-section" class:first={i === 0 && !layout.lead}>
+				{#if body.lead}<div class="prose">{@html body.lead}</div>{/if}
+				{#each body.sections as section, i (section.id)}
+					<section id={section.id} class="article-section" class:first={i === 0 && !body.lead}>
 						<h2>{section.title}</h2>
 						<div class="prose">{@html section.html}</div>
 					</section>

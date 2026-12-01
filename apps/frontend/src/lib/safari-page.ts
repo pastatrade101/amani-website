@@ -35,7 +35,8 @@ export const displayName = (value?: string | null) => {
 	return text && text === text.toLowerCase() ? text.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase()) : text;
 };
 
-export type DayGroup = { label: string; place: string };
+/** `id` and `slug` are the place's destination record, so the strip can link its guide. */
+export type DayGroup = { label: string; place: string; id: string; slug: string };
 
 /**
  * "Days 1–2 · Northern Serengeti": consecutive days spent at one place. Only
@@ -44,14 +45,14 @@ export type DayGroup = { label: string; place: string };
 export function dayGroups(days?: ItineraryDay[] | null): DayGroup[] {
 	const list = sortedDays(days);
 	if (!list.length || list.some((day) => !clean(day.destination?.name))) return [];
-	const groups: { first: number; last: number; place: string }[] = [];
+	const groups: { first: number; last: number; place: string; id: string; slug: string }[] = [];
 	for (const day of list) {
 		const place = clean(day.destination!.name);
 		const open = groups.at(-1);
 		if (open && open.place === place) open.last = day.day_number;
-		else groups.push({ first: day.day_number, last: day.day_number, place });
+		else groups.push({ first: day.day_number, last: day.day_number, place, id: clean(day.destination!.id), slug: clean(day.destination!.slug) });
 	}
-	return groups.map((group) => ({ label: group.first === group.last ? `Day ${group.first}` : `Days ${group.first}–${group.last}`, place: group.place }));
+	return groups.map((group) => ({ label: group.first === group.last ? `Day ${group.first}` : `Days ${group.first}–${group.last}`, place: group.place, id: group.id, slug: group.slug }));
 }
 
 export type TravelMode = 'FLY' | 'DRIVE' | 'BOAT' | null;

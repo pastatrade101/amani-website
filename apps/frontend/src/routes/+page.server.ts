@@ -1,6 +1,7 @@
 import { publishedGallery, type GalleryPhoto } from '$lib/homepage-gallery';
 import { approvedReviews, averageRating, type GuestReview } from '$lib/homepage-guides';
 import { apiGet } from '$lib/server/api';
+import { loadCatalogue } from '$lib/server/catalogue';
 import { enquire } from '$lib/server/enquiry';
 import { mergeSections, tourFilters } from '$lib/home-content';
 import { referenceActivities, referenceDestinations } from '$lib/data/reference';
@@ -15,7 +16,11 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 	// that list; only a search or later page needs its own request (sent first,
 	// so the search stays the last tours request).
 	const browsing = !filters.search && !filters.destination_id && !filters.category_id && query.get('page') === '1';
-	const [stays, latest, homepage, destinations, activities, categories, tours, seasons, reviews, faqs, gallery, optionalActivities] = await Promise.allSettled([
+	const [catalogue, stays, latest, homepage, destinations, activities, categories, tours, seasons, reviews, faqs, gallery, optionalActivities] = await Promise.allSettled([
+		// Safaris per style, length and place (the five-minute catalogue every
+		// page's header and footer share), so they link only to pages that exist.
+		// Also sent before the search, for the same reason.
+		loadCatalogue(fetch),
 		apiGet<Paginated<Stay>>('lodges?status=published&limit=4', fetch),
 		browsing ? Promise.resolve(null) : apiGet<Paginated<Tour>>('tours?status=published&limit=6', fetch),
 		apiGet<HomepageSection[]>('homepage', fetch),
@@ -53,6 +58,8 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders }) => {
 		pageCount: tours.status === 'fulfilled' ? tours.value.pagination.totalPages : 1,
 		toursUnavailable: tours.status === 'rejected',
 		destinationsAreReference: destinations.status === 'rejected',
+		// Null while the tours can't be read: the menus then leave those links out.
+		counts: catalogue.status === 'fulfilled' ? (catalogue.value?.counts ?? null) : null,
 		filters
 	};
 };

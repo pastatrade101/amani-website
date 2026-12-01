@@ -6,12 +6,13 @@
 	import { srcsetFor, variantsOf } from '$lib/admin/img';
 	import { safeUrl } from '$lib/home-content';
 	import { SAFARI_STYLE_THEME } from '$lib/safari-pricing';
-	import { stayLocation, stayPhoto, staysHref, stayStyle, stayStyleLabel, stayTypeLabel, type StayGalleryPhoto } from '$lib/stay-content';
+	import { stayLocation, stayPhoto, stayStyle, stayStyleLabel, stayTypeLabel, type StayGalleryPhoto } from '$lib/stay-content';
 	import type { Destination, StayDetail } from '$lib/types/api';
 
 	// Photo mode: the lead photo full-bleed behind the title. Text mode (no photos
 	// of its own): a centred editorial header, with the park's landscape when we
-	// have one. The "photos coming soon" placeholder never fills a hero.
+	// have one. The "photos coming soon" placeholder never fills a hero. `place`
+	// is the breadcrumb's destination step, linking its guide (stayGuidePlace).
 	let {
 		stay,
 		photos,
@@ -24,7 +25,7 @@
 	}: {
 		stay: StayDetail;
 		photos: StayGalleryPhoto[];
-		place: { id: string; name: string } | null;
+		place: { name: string; href: string } | null;
 		destination?: Destination | null;
 		lead?: string;
 		canEnquire?: boolean;
@@ -51,7 +52,7 @@
 			<li><a href="/stays" class={`underline-offset-4 hover:underline ${light ? 'hover:text-white' : 'hover:text-navy'}`}>Stays</a></li>
 			{#if place}
 				<li aria-hidden="true"><ChevronRight class="size-3" /></li>
-				<li><a href={staysHref({}, { destination_id: place.id })} class={`underline-offset-4 hover:underline ${light ? 'hover:text-white' : 'hover:text-navy'}`}>{place.name}</a></li>
+				<li><a href={place.href} class={`underline-offset-4 hover:underline ${light ? 'hover:text-white' : 'hover:text-navy'}`}>{place.name}</a></li>
 			{/if}
 			<li aria-hidden="true"><ChevronRight class="size-3" /></li>
 			<li aria-current="page" class={`min-w-0 truncate font-medium ${light ? 'text-white' : 'text-navy'}`}>{stay.name}</li>

@@ -1,6 +1,7 @@
 import { apiGet } from '$lib/server/api';
 import { linkedSections, mergeSections } from '$lib/home-content';
 import { referenceActivities, referenceDestinations } from '$lib/data/reference';
+import { loadCatalogue } from './catalogue';
 import type { Activity, Category, Destination, HomepageSection, Paginated, Stay, Tour } from '$lib/types/api';
 
 /**
@@ -8,9 +9,12 @@ import type { Activity, Category, Destination, HomepageSection, Paginated, Stay,
  * sections are switched on (the menus follow them), the destinations and
  * activities in the menus, the tour categories, and a few tours and stays for
  * the Tours and Stays menus. Each part fails soft, so a slow API never blanks a page.
+ * `counts` (safaris per style, length and place, from the five-minute
+ * catalogue) lets every page link only to collection pages that exist; null
+ * while the tours can't be read.
  */
 export async function loadSiteChrome(fetch: typeof globalThis.fetch) {
-	const [homepage, destinations, activities, categories, tours, stays, homeFaqs, journal] = await Promise.allSettled([
+	const [homepage, destinations, activities, categories, tours, stays, homeFaqs, journal, catalogue] = await Promise.allSettled([
 		apiGet<HomepageSection[]>('homepage', fetch),
 		apiGet<Paginated<Destination>>('destinations?status=published&limit=100', fetch),
 		apiGet<Paginated<Activity>>('activities?status=published&limit=12', fetch),
@@ -18,7 +22,8 @@ export async function loadSiteChrome(fetch: typeof globalThis.fetch) {
 		apiGet<Paginated<Tour>>('tours?status=published&limit=6', fetch),
 		apiGet<Paginated<Stay>>('lodges?status=published&limit=4', fetch),
 		apiGet<Paginated<{ id: string }>>('faqs?placement=home&limit=1', fetch),
-		apiGet<Paginated<{ id: string }>>('blog?view=card&limit=1', fetch)
+		apiGet<Paginated<{ id: string }>>('blog?view=card&limit=1', fetch),
+		loadCatalogue(fetch)
 	]);
 	const sections = mergeSections(homepage.status === 'fulfilled' && Array.isArray(homepage.value) ? homepage.value : []);
 	// The home FAQ section only renders with questions placed on it, so the
@@ -34,7 +39,8 @@ export async function loadSiteChrome(fetch: typeof globalThis.fetch) {
 		activities: activities.status === 'fulfilled' ? activities.value.items : referenceActivities,
 		categories: categories.status === 'fulfilled' ? categories.value.items : [],
 		navTours: tours.status === 'fulfilled' ? tours.value.items : [],
-		navStays: stays.status === 'fulfilled' ? stays.value.items : []
+		navStays: stays.status === 'fulfilled' ? stays.value.items : [],
+		counts: catalogue.status === 'fulfilled' ? (catalogue.value?.counts ?? null) : null
 	};
 }
 

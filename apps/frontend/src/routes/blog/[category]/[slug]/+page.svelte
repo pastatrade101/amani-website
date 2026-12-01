@@ -3,7 +3,8 @@
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import JournalArticle from '$lib/components/journal/journal-article.svelte';
 	import JournalCrumbs from '$lib/components/journal/journal-crumbs.svelte';
-	import { categoryHref } from '$lib/journal';
+	import { provideAutolinks } from '$lib/autolink-context';
+	import { categoryHref, postHref } from '$lib/journal';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,6 +13,16 @@
 	const chooseInterest = (name: string) => { interest = name; };
 	let copy = $derived(data.copy);
 	let topic = $derived(data.post.blog_categories);
+
+	// The article's first mention of each published place and safari style links
+	// to its page. The stand-in places shown while the API is down have no page.
+	const noPlaces: never[] = [];
+	provideAutolinks(() => ({
+		destinations: data.chrome.destinationsAreReference ? noPlaces : data.chrome.destinations,
+		categories: data.chrome.categories,
+		counts: data.chrome.counts,
+		selfPath: postHref(data.post)
+	}));
 </script>
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>

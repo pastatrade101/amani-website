@@ -11,6 +11,8 @@ import {
 	mealsLabel,
 	offeredStyles,
 	overnightLabel,
+	placeGuides,
+	placeHref,
 	stayHref,
 	readableLabel,
 	stylesLabel,
@@ -146,4 +148,35 @@ test('an overnight links to its stay page only when that page is public', () => 
 	assert.equal(stayHref(withLodge({ show_property_publicly: false }), 'midrange'), '');
 	assert.equal(stayHref(withLodge({}), 'luxury'), '');
 	assert.equal(stayHref({ stays: [{ safari_style: 'midrange', accommodation: 'Rufiji River Camp' }] }, 'midrange'), '');
+});
+
+const PUBLISHED = [
+	{ id: 'p-arusha', slug: 'arusha' },
+	{ id: 'p-serengeti', slug: 'serengeti-national-park' }
+];
+
+test('a place links to its guide only when it is a published destination', () => {
+	assert.equal(placeHref({ id: 'p-serengeti', slug: 'old-slug' }, PUBLISHED), '/destinations/serengeti-national-park');
+	assert.equal(placeHref({ slug: 'arusha' }, PUBLISHED), '/destinations/arusha');
+	// An id decides: a draft place sharing nothing with the published list is not linked.
+	assert.equal(placeHref({ id: 'p-draft', slug: 'arusha' }, PUBLISHED), '');
+	assert.equal(placeHref({ id: 'p-draft' }, PUBLISHED), '');
+	assert.equal(placeHref(null, PUBLISHED), '');
+	assert.equal(placeHref({ id: 'p-arusha' }, []), '');
+});
+
+test('place guides follow the days in travel order, once each, published places only', () => {
+	const at = (id: string, name: string) => ({ id, name, slug: name.toLowerCase() });
+	const days = [
+		day({ id: 'd3', day_number: 3, destination: at('p-serengeti', 'Serengeti National Park') }),
+		day({ id: 'd1', day_number: 1, destination: at('p-arusha', 'Arusha') }),
+		day({ id: 'd2', day_number: 2, destination: at('p-draft', 'Tarangire') }),
+		day({ id: 'd4', day_number: 4, destination: at('p-serengeti', 'Serengeti National Park') }),
+		day({ id: 'd5', day_number: 5 })
+	];
+	assert.deepEqual(placeGuides(days, PUBLISHED), [
+		{ href: '/destinations/arusha', label: 'Arusha' },
+		{ href: '/destinations/serengeti-national-park', label: 'Serengeti National Park' }
+	]);
+	assert.deepEqual(placeGuides(null, PUBLISHED), []);
 });

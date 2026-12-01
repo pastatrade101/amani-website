@@ -9,7 +9,8 @@ import { countryFromSlug, countryGroups, countrySlug, isHomeCountry } from '$lib
 import { readQuery, regionsOf, safarisByPlace, sortsFor, toPlace } from '$lib/destination-explorer';
 import { textContent } from '$lib/home-content';
 import { recommended, toStayItem } from '$lib/stay-explorer';
-import { tourFacts } from '$lib/tour-filter';
+import { allFacts, catalogueCounts } from '$lib/safari-collections';
+import { countrySafarisHref, indexableStyleLinks } from '$lib/place-links';
 import type { Country } from '$lib/types/api';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -51,7 +52,9 @@ export const load: PageServerLoad = async ({ fetch, url, params, setHeaders }) =
 	const places = ordered.map((d) => toPlace(d, safaris));
 	const ids = new Set(all.map((d) => d.id));
 
-	const visiting = (tours ?? []).filter((tour, i) => tourFacts(tour, i).places.some((place) => ids.has(place.id)));
+	const facts = allFacts(tours ?? []);
+	const visitingFacts = facts.filter((item) => item.places.some((place) => ids.has(place.id)));
+	const visiting = visitingFacts.map((item) => item.tour);
 	const staying = (stays ?? []).filter((stay) => ids.has(stay.destination_id ?? '') || (stay.country ? countrySlug(stay.country) === params.country : false));
 	const order = new Map(recommended(staying.map(toStayItem)).map((item, i) => [item.id, i]));
 	const stayCards = [...staying].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)).slice(0, 6).map(cardStay);
@@ -85,6 +88,11 @@ export const load: PageServerLoad = async ({ fetch, url, params, setHeaders }) =
 		sorts: sortsFor(places),
 		tours: visiting.slice(0, 6),
 		tourTotal: visiting.length,
+		// "All safaris": the tours list filtered to this country.
+		safarisHref: countrySafarisHref(params.country),
+		// The styles among these safaris (counted here) whose own page is worth
+		// indexing: enough published safaris in all, counted over every safari.
+		styles: indexableStyleLinks(visitingFacts, chrome.categories, catalogueCounts(facts).styles),
 		stays: stayCards,
 		stayPlaces: Object.fromEntries(stayCards.filter((stay) => stay.destination_id && placeById.has(stay.destination_id)).map((stay) => [stay.id, placeById.get(stay.destination_id!)!])),
 		stayTotal: staying.length,

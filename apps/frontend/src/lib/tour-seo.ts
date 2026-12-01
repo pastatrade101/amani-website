@@ -2,7 +2,7 @@ import { safeUrl, textContent } from './home-content.js';
 import { richTextWords } from './visible-text.js';
 import { absoluteUrl, clampDescription, faqPageSchema, organizationRef, type FaqEntry } from './seo.js';
 import { siteInfo } from './site-info.js';
-import { sortedDays } from './tour-itinerary.js';
+import { placeHref, sortedDays, type PublishedPlace } from './tour-itinerary.js';
 import type { ItineraryDay, TourDetail } from './types/api.js';
 
 const DESCRIPTION_MAX = 160;
@@ -58,10 +58,11 @@ export function overviewText(tour: Pick<TourDetail, 'short_description' | 'full_
 
 /**
  * The day-by-day list as the itinerary section prints it: "Day N: title", the
- * one-line summary and the day's place. Places are not linked from the page,
- * so they carry a name only.
+ * one-line summary and the day's place. The page links a place to its guide
+ * only when it is a published destination, so only those places carry the
+ * guide's address (absolute, on `origin`); the rest carry a name only.
  */
-export function itinerarySchema(days: ItineraryDay[]) {
+export function itinerarySchema(days: ItineraryDay[], guides: { origin: string; destinations: PublishedPlace[] } | null = null) {
 	if (!days.length) return null;
 	return {
 		'@type': 'ItemList',
@@ -70,12 +71,14 @@ export function itinerarySchema(days: ItineraryDay[]) {
 			const title = (day.title ?? '').trim();
 			const summary = textContent(day.summary);
 			const place = day.destination?.name?.trim() ?? '';
+			const guide = place && guides ? placeHref(day.destination, guides.destinations) : '';
+			const url = guide && guides ? absoluteUrl(guides.origin, guide) : '';
 			return {
 				'@type': 'ListItem',
 				position: index + 1,
 				name: title ? `Day ${day.day_number}: ${title}` : `Day ${day.day_number}`,
 				...(summary ? { description: summary } : {}),
-				...(place ? { item: { '@type': 'TouristDestination', name: place } } : {})
+				...(place ? { item: { '@type': 'TouristDestination', name: place, ...(url ? { url } : {}) } } : {})
 			};
 		})
 	};
@@ -87,8 +90,11 @@ export function isoTimestamp(value?: string | null): string {
 	return date && !Number.isNaN(date.getTime()) ? date.toISOString() : '';
 }
 
-/** What the page renders that the structured data repeats: its "from" price and its questions. */
-export type TourPageFacts = { from?: ShownPrice | null; faqs?: FaqEntry[] };
+/**
+ * What the page renders that the structured data repeats: its "from" price,
+ * its questions and the published destinations its places link to.
+ */
+export type TourPageFacts = { from?: ShownPrice | null; faqs?: FaqEntry[]; destinations?: PublishedPlace[] };
 
 /**
  * Title, description, canonical URL and share image for a tour page, plus its
@@ -111,7 +117,7 @@ export function tourSeo(tour: TourDetail & { updated_at?: string | null }, origi
 	// The hero's own photo; the bundled stand-in is not a photo of this tour.
 	const photo = safeUrl(tour.banner_image_url || tour.main_image_url, '');
 	const offer = fromPriceOffer(shown.from, `${canonical}#prices`);
-	const itinerary = itinerarySchema(sortedDays(tour.itinerary_days));
+	const itinerary = itinerarySchema(sortedDays(tour.itinerary_days), { origin, destinations: shown.destinations ?? [] });
 	const trip = {
 		'@context': 'https://schema.org',
 		'@type': 'TouristTrip',

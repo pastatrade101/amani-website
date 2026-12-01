@@ -4,6 +4,7 @@
  * blog posts and blog categories; nothing about an article is written here.
  */
 import { sanitizeRichText, toMetaText } from './admin/richText';
+import { partOfSomethingElse } from './autolink';
 
 export const JOURNAL_PATH = '/blog';
 
@@ -57,6 +58,66 @@ export function journalTopics(categories: JournalCategory[], posts: JournalPost[
 			return { ...category, count: own.length, photo: own.find((post) => post.featured_image_url)?.featured_image_url ?? null, posts: own };
 		})
 		.filter((topic) => topic.count > 0);
+}
+
+/** An article another page points to: its title, address, summary and photo (a CMS address; pass it through cdnUrl). */
+export type JournalMention = { title: string; href: string; excerpt: string; image: string | null };
+
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const tidyName = (value: string) => (value ?? '').replace(/\s+/g, ' ').trim();
+
+// A protected area written right after a name makes it another place: on the
+// town of Arusha's page "Arusha National Park" is the park, not the town.
+const PROTECTED_AREA = /^\s+(national\s+park|national\s+reserve|conservation\s+area|game\s+reserve|marine\s+park|marine\s+reserve|nature\s+reserve|forest\s+reserve)(?![\p{L}\p{N}])/iu;
+
+/**
+ * Whether one of the names in `text` stands for the place: a mention is
+ * passed over when it is part of something else, by the same rule as the
+ * links in CMS text ("Julius Nyerere International Airport", "Kilimanjaro
+ * International Airport", "the Arusha region"), or when a protected area
+ * follows it that is not this place's own name ("Arusha National Park" when
+ * the page is the town). The longest name is tried first, so a full name
+ * ("Serengeti National Park") is read whole and its suffix is never "after" it.
+ */
+function namesThePlace(text: string, named: RegExp, own: Set<string>): boolean {
+	for (const found of text.matchAll(named)) {
+		const after = text.slice((found.index ?? 0) + found[0].length);
+		const area = PROTECTED_AREA.exec(after);
+		// "Serengeti national park" in lower case is still the place's own name, only spelled differently.
+		if (area && !own.has(`${tidyName(found[0])} ${tidyName(area[1])}`.toLowerCase())) continue;
+		if (!partOfSomethingElse(after)) return true;
+	}
+	return false;
+}
+
+/**
+ * Articles whose title or excerpt names any of `names` as a whole word, case
+ * for case ("Serengeti" is not "serengeti" or "Serengetis"), and means the
+ * place by it (namesThePlace above), newest first, at most `limit`: for a
+ * place or style page's reading from the journal. Each goes to the article's
+ * own address, under its topic.
+ *
+ * `otherPlaces` are the other published places' names. A short form that is
+ * another place's full name is dropped, since an article using it is about
+ * that place ("Arusha" for Arusha National Park is the town of Arusha); the
+ * first name, the place's own, is always kept.
+ */
+export function articlesMentioning(index: { categories: JournalCategory[]; posts: JournalPost[] }, names: string[], limit = 3, otherPlaces: string[] = []): JournalMention[] {
+	const taken = new Set(otherPlaces.map(tidyName).filter(Boolean));
+	const tidy = names.map(tidyName);
+	const wanted = [...new Set(tidy.filter((name, i) => name && (i === 0 || !taken.has(name))))].sort((a, b) => b.length - a.length);
+	if (!wanted.length || limit < 1) return [];
+	const named = new RegExp(`(?<![\\p{L}\\p{N}])(?:${wanted.map((name) => escapeRegExp(name).replace(/ /g, '\\s+')).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+	const own = new Set(wanted.map((name) => name.toLowerCase()));
+	const topics = new Map(index.categories.map((category) => [category.id, category]));
+	return byNewest(index.posts)
+		.filter((post) => post.slug && post.title && (namesThePlace(post.title, named, own) || namesThePlace(toMetaText(post.excerpt ?? '', 100_000), named, own)))
+		.slice(0, limit)
+		.map((post) => {
+			// A card without its topic joined still finds it by id, so the address is the article's own.
+			const topic = post.blog_categories ?? (post.category_id ? topics.get(post.category_id) : undefined) ?? null;
+			return { title: post.title, href: postHref({ slug: post.slug, blog_categories: topic }), excerpt: summaryOf(post), image: post.featured_image_url || null };
+		});
 }
 
 /** Onward reading: newer articles from the same topic first, then the newest from the others. */

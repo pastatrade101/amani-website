@@ -53,6 +53,36 @@ export function stayHref(day: Pick<ItineraryDay, 'stays' | 'lodge' | 'accommodat
 	return `/stays/${encodeURIComponent(lodge.slug)}`;
 }
 
+/** A published destination as the page links it: the guide lives at /destinations/{slug}. */
+export type PublishedPlace = { id: string; slug: string };
+
+/**
+ * A place's guide (/destinations/{slug}), only when the place is a published
+ * destination: matched by id, or by slug when the record carries no id. The
+ * published record's own slug makes the address. '' otherwise.
+ */
+export function placeHref(place: { id?: string | null; slug?: string | null } | null | undefined, destinations: PublishedPlace[]): string {
+	const id = clean(place?.id);
+	const slug = clean(place?.slug);
+	const match = id ? destinations.find((item) => item.id === id) : slug ? destinations.find((item) => item.slug === slug) : undefined;
+	const own = clean(match?.slug);
+	return own ? `/destinations/${encodeURIComponent(own)}` : '';
+}
+
+/**
+ * The published places the days are spent in, in travel order and once each,
+ * as links to their guides; places without a published guide are left out.
+ */
+export function placeGuides(days: ItineraryDay[] | null | undefined, destinations: PublishedPlace[]): { href: string; label: string }[] {
+	const links: { href: string; label: string }[] = [];
+	for (const day of sortedDays(days)) {
+		const label = clean(day.destination?.name);
+		const href = label ? placeHref(day.destination, destinations) : '';
+		if (href && !links.some((link) => link.href === href)) links.push({ href, label });
+	}
+	return links;
+}
+
 /** "{lodge} or similar", or '' when the night has no stay (the Overnight cell is then hidden). */
 export function overnightLabel(day: Pick<ItineraryDay, 'stays' | 'lodge' | 'accommodation'>, style: SafariStyle): string {
 	const name = stayFor(day, style)?.name ?? '';

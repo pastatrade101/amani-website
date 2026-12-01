@@ -103,10 +103,22 @@ export function stayShownPhotos(stay: Pick<StayDetail, 'name' | 'images' | 'hero
 	return textContent(stay.why_we_recommend) ? photos : photos.slice(0, 1);
 }
 
-/** The destination the page's breadcrumb names: the API's, else the list join (null when unpublished). */
-function breadcrumbPlace(stay: StayDetail) {
-	if (stay.destination !== undefined) return stay.destination;
-	return stay.destination_id && stay.destinations?.name ? { id: stay.destination_id, name: stay.destinations.name, slug: stay.destinations.slug } : null;
+/**
+ * The destination the breadcrumb names, with its guide (/destinations/{slug}).
+ * The API's own `destination` is sent only when that place is published (an
+ * explicit null when it is not); an older payload's list join counts only when
+ * the place is among the published ones passed in (`published`, from the site
+ * menus). Null without a published destination that has a slug, so the trail
+ * never sends a visitor to a filtered list or a missing guide.
+ */
+export function stayGuidePlace(stay: Pick<StayDetail, 'destination' | 'destination_id' | 'destinations'>, published: { id: string; slug: string }[] = []): { id: string; name: string; href: string } | null {
+	if (stay.destination !== undefined) {
+		const place = stay.destination;
+		return place?.id && place.name?.trim() && place.slug?.trim() ? { id: place.id, name: place.name.trim(), href: `/destinations/${encodeURIComponent(place.slug.trim())}` } : null;
+	}
+	const listed = stay.destination_id ? published.find((place) => place.id === stay.destination_id && place.slug?.trim()) : undefined;
+	const name = stay.destinations?.name?.trim();
+	return listed && name ? { id: listed.id, name, href: `/destinations/${encodeURIComponent(listed.slug.trim())}` } : null;
 }
 
 /**
@@ -152,9 +164,10 @@ export function stayLodgingSchema(stay: StayDetail, origin: string) {
  * Title, description, canonical URL, share image, breadcrumbs and JSON-LD for
  * a stay page. The share image is only ever the property's own photo (empty
  * without one). The breadcrumbs follow the hero's trail (Home is added by
- * <Seo>), and jsonLd holds the LodgingBusiness (see stayLodgingSchema).
+ * <Seo>): Stays, the destination's guide (stayGuidePlace; `published` are the
+ * published places), the stay. jsonLd holds the LodgingBusiness (see stayLodgingSchema).
  */
-export function staySeo(stay: StayDetail, origin: string) {
+export function staySeo(stay: StayDetail, origin: string, published: { id: string; slug: string }[] = []) {
 	const name = (stay.meta_title || stay.seo_title || stay.name).trim();
 	const title = `${name} | Key2africa`;
 	const type = stayTypeLabel(stay.lodge_type);
@@ -167,11 +180,7 @@ export function staySeo(stay: StayDetail, origin: string) {
 	const social = safeUrl(stay.social_image_url, '');
 	const own = social && !social.startsWith('#') ? social : (photos[0]?.src ?? '');
 	const image = own ? absolute(own, origin) : '';
-	const place = breadcrumbPlace(stay);
-	const breadcrumbs: Crumb[] = [
-		{ name: 'Stays', path: '/stays' },
-		...(place?.id && place.name ? [{ name: place.name, path: `/stays?destination_id=${encodeURIComponent(place.id)}` }] : []),
-		{ name: stay.name, path }
-	];
+	const place = stayGuidePlace(stay, published);
+	const breadcrumbs: Crumb[] = [{ name: 'Stays', path: '/stays' }, ...(place ? [{ name: place.name, path: place.href }] : []), { name: stay.name, path }];
 	return { title, description, canonical, image, noindex: stay.indexable === false, breadcrumbs, jsonLd: [stayLodgingSchema(stay, origin)] };
 }

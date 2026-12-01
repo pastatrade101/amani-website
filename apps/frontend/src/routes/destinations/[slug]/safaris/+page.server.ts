@@ -3,7 +3,8 @@ import { apiGet, ApiError } from '$lib/server/api';
 import { allPublishedTours } from '$lib/server/tours';
 import { loadSiteChrome } from '$lib/server/site-chrome';
 import { enquire } from '$lib/server/enquiry';
-import { allFacts, isIndexable, placeLinks, placeList, placeSafarisHref, styleLinks, summarize } from '$lib/safari-collections';
+import { allFacts, catalogueCounts, isIndexable, placeLinks, placeList, placeSafarisHref, summarize } from '$lib/safari-collections';
+import { indexableStyleLinks, lengthLinksAmong, placeCountry } from '$lib/place-links';
 import type { DestinationDetail } from '$lib/destination-content';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -51,7 +52,12 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders }) =
 		summary,
 		// The other places on these routes; each leads to its own safaris page once the catalogue has enough there.
 		combined: placeLinks(summary.places, chrome.destinations, facts, destination.id),
-		styles: styleLinks(list, chrome.categories)
+		// The styles among these safaris (counted here) whose own page is worth indexing.
+		styles: indexableStyleLinks(list, chrome.categories, catalogueCounts(facts).styles),
+		// The lengths among these safaris that have a page of their own, counted here.
+		lengths: lengthLinksAmong(list, facts),
+		// The breadcrumb's country step, when that country has a page.
+		country: placeCountry(destination.country)
 	};
 };
 

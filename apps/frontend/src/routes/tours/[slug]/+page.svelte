@@ -20,6 +20,8 @@
 	import SafariReviewsFaq from '$lib/components/safari/safari-reviews-faq.svelte';
 	import SafariSimilar from '$lib/components/safari/safari-similar.svelte';
 	import SafariGuide from '$lib/components/safari/safari-guide.svelte';
+	import SafariExplore from '$lib/components/safari/safari-explore.svelte';
+	import { provideAutolinks } from '$lib/autolink-context';
 	import { planHref } from '$lib/planner/plan-href';
 	import { destinationPhoto, safeUrl } from '$lib/home-content';
 	import { WHATSAPP_URL } from '$lib/homepage-refresh';
@@ -32,6 +34,13 @@
 	let { data, form }: PageProps = $props();
 	let tour = $derived(data.tour);
 	let chrome = $derived(data.chrome);
+	// Places link to their guides only when they are published destinations; the stand-in
+	// list shown while the API is down has no guides.
+	let published = $derived(chrome.destinationsAreReference ? [] : chrome.destinations);
+	let links = $derived(data.links);
+	let path = $derived(`/tours/${encodeURIComponent(tour.slug)}`);
+	// First mentions of published places and styles in the tour's CMS text link to their pages.
+	provideAutolinks(() => ({ destinations: published, categories: chrome.categories, counts: chrome.counts, selfPath: path }));
 
 	// One safari style for the page: the pricing selection, the enquiry and the guide follow it.
 	let styles = $derived(offeredStyles(tour));
@@ -56,7 +65,14 @@
 	let hasInclusions = $derived(Boolean(tour.tour_inclusions?.length || tour.tour_exclusions?.length || activities.length));
 	let expert = $derived(tour.specialist?.status === 'published' ? tour.specialist : null);
 	let whatsapp = $derived(whatsappLink(expert?.whatsapp_number) || WHATSAPP_URL);
-	let related = $derived(chrome.navTours.filter((item) => item.id !== tour.id).slice(0, 3));
+	// Scored on the server from the whole catalogue; the newest tours while it can't be read.
+	let related = $derived(data.related);
+	let similar = $derived(data.relatedScored ? { title: 'More safaris like this', sub: '' } : { title: 'More journeys into the wild.', sub: 'Discover another way to experience Tanzania.' });
+	let explore = $derived([
+		{ id: 'explore-length', title: 'Safaris of the same length', links: links.explore.length },
+		{ id: 'explore-styles', title: 'Safari styles', links: links.explore.styles },
+		{ id: 'explore-places', title: 'Places to add', links: links.explore.places }
+	]);
 
 	let selectedOptionalIds = $state<string[]>([]);
 	let selectionTourId = $state('');
@@ -72,7 +88,7 @@
 	let photosOpen = $state(false), photoIndex = $state(0);
 	$effect(() => { void tour.slug; slide = 0; });
 	// The structured data repeats the price and questions this page shows, from the same values.
-	let seo = $derived(tourSeo(tour, data.siteOrigin, destinationPhoto({ id: tour.id, name: route.join(' '), slug: tour.slug }), { from, faqs: data.faqs }));
+	let seo = $derived(tourSeo(tour, data.siteOrigin, destinationPhoto({ id: tour.id, name: route.join(' '), slug: tour.slug }), { from, faqs: data.faqs, destinations: published }));
 
 	let sections = $derived([
 		{ id: 'overview', label: 'Overview', icon: 'overview' as const },
@@ -90,7 +106,7 @@
 	canonical={seo.canonical}
 	image={seo.image}
 	imageAlt={tour.title}
-	breadcrumbs={[{ name: 'Tours', path: '/tours' }, { name: tour.title, path: `/tours/${encodeURIComponent(tour.slug)}` }]}
+	breadcrumbs={[{ name: 'Tours', path: '/tours' }, ...(links.style ? [{ name: links.style.name, path: links.style.href }] : []), { name: tour.title, path }]}
 	jsonLd={seo.jsonLd}
 />
 
@@ -99,16 +115,17 @@
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} onInterest={chooseInterest} tours={chrome.navTours} categories={chrome.categories} stays={chrome.navStays} {onPage} />
 <main id="main" class="safari-page">
 	<div class="sp-wrap">
-		<SafariHero {tour} image={heroImage} {from} {slides} {slide} photoCount={photos.length} onPhotos={(at) => { photoIndex = at; photosOpen = true; }} />
+		<SafariHero {tour} image={heroImage} {from} {slides} {slide} photoCount={photos.length} styleLink={links.style} lengthLink={links.length} onPhotos={(at) => { photoIndex = at; photosOpen = true; }} />
 		<SafariGallery photos={slides} bind:slide />
 		<SafariSectionNav items={sections} {quoteHref} {whatsapp} onEnquire={enquireAboutTour} />
-		<SafariOverview {tour} {country} />
+		<SafariOverview {tour} {country} destinations={published} />
 		<SafariPractical {tour} {styles} />
-		{#if days.length}<SafariItinerary {tour} {days} {styles} {route} />{/if}
+		{#if days.length}<SafariItinerary {tour} {days} {styles} {route} destinations={published} />{/if}
 		<SafariPricing seasons={tour.tour_pricing_seasons ?? []} selected={style} onSelect={(next) => (picked = next)} {quoteHref} onEnquire={enquireAboutTour} {from} />
 		{#if hasInclusions}<SafariInclusions {tour} activityCount={activities.length} {optionalCount} onActivities={() => (activitiesOpen = true)} />{/if}
 		<SafariReviewsFaq {tour} reviews={data.reviews.slice(0, 3)} faqs={data.faqs} title={`Plan your ${numberWord(Math.round(Number(tour.duration_days) || days.length))}-day safari`} {quoteHref} {whatsapp} onEnquire={enquireAboutTour} image={photos[1]?.src ?? heroImage} {from} />
-		{#if related.length}<SafariSimilar tours={related} />{/if}
+		{#if related.length}<SafariSimilar tours={related} title={similar.title} sub={similar.sub} more={links.more} />{/if}
+		<SafariExplore groups={explore} />
 		<SafariGuide {tour} {days} {styles} {style} {quoteHref} onEnquire={enquireAboutTour} />
 	</div>
 	{#if enquirySection}<Enquiry section={enquirySection} {form} interest={enquiryInterest} optionalActivities={activities.filter((item) => item.is_optional)} bind:selectedIds={selectedOptionalIds} heading="Interested in this safari?" intro="Our local safari experts can personalise this itinerary to your travel dates, preferences and budget." buttonLabel="Enquire about this safari" image={heroImage} />{/if}

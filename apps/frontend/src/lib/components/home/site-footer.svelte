@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { ArrowRight, ArrowUp, ChevronDown, Compass, MapPin, MessageCircle, Star } from '@lucide/svelte';
-	import { destinationHref } from '$lib/destination-content';
-	import { styleLink } from '$lib/collection-links';
-	import { countryGroups, homeFirst } from '$lib/countries';
+	import { chromeLinksData, footerGroups } from '$lib/footer-links';
 	import { siteInfo } from '$lib/site-info';
-	import { GUIDE_PAGE_KEYS, GUIDE_PATH, safeUrl } from '$lib/home-content';
+	import { safeUrl } from '$lib/home-content';
 	import { TRIPADVISOR_URL, WHATSAPP_URL } from '$lib/homepage-refresh';
 	import { page } from '$app/state';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -13,55 +11,23 @@
 	import { tagMode } from '$lib/tracking/tags';
 	import { onMount } from 'svelte';
 	import AppTabBar from './app-tab-bar.svelte';
-	import type { Category, Destination } from '$lib/types/api';
+	import type { Destination } from '$lib/types/api';
 
 	let { visible, destinations, onInterest, onPage }: { visible: string[]; destinations: Destination[]; onInterest: (name: string) => void; onPage?: string[] } = $props();
 	let canEnquire = $derived(visible.includes('enquiry'));
 	// The CMS logo (Settings → branding); empty keeps the built-in mark.
 	let logo = $derived(safeUrl(page.data.branding?.logo_url, ''));
-	// Without onPage this is the home page; elsewhere a section missing from the page links home.
-	const anchor = (id: string) => (!onPage || onPage.includes(id) ? `#${id}` : `/#${id}`);
-	// The planning guides live on their own page.
-	const guide = (id: string) => (onPage?.includes(id) ? `#${id}` : `${GUIDE_PATH}#${id}`);
 	// "+255 743 900 014", read from the one WhatsApp link the site uses.
 	const whatsappDigits = WHATSAPP_URL.replace(/\D/g, '');
 	const whatsappNumber = `+${whatsappDigits.slice(0, 3)} ${whatsappDigits.slice(3, 6)} ${whatsappDigits.slice(6, 9)} ${whatsappDigits.slice(9)}`;
-	// Pages pass the site chrome either spread into their data or under `chrome`.
-	let categories = $derived(((page.data.categories ?? page.data.chrome?.categories ?? []) as Category[]).slice(0, 5));
-
-	type FooterLink = { label: string; href: string; onclick?: () => void };
-	let groups = $derived.by(() => {
-		const safaris: FooterLink[] = [
-			{ label: 'All safari tours', href: '/tours' },
-			...categories.map((category) => ({ label: category.name, href: styleLink(category) })),
-			...(visible.includes('experiences') ? [{ label: 'Safari experiences', href: anchor('experiences') }] : []),
-			{ label: 'Where to stay', href: '/stays' }
-		];
-		// With places in several countries, the countries lead; then Tanzania's places.
-		const countries = countryGroups(destinations);
-		const placeLinks: FooterLink[] = [...(countries.length > 1 ? countries.map((country) => ({ label: country.name, href: country.href })) : []), ...homeFirst(destinations).map((destination) => ({ label: destination.name, href: destinationHref(destination) }))].slice(0, 6);
-		const places: FooterLink[] = [
-			...(visible.includes('destinations') ? placeLinks : []),
-			{ label: 'All destinations', href: '/destinations' }
-		];
-		const plan: FooterLink[] = [
-			...(GUIDE_PAGE_KEYS.some((key) => visible.includes(key)) ? [{ label: 'Safari guide', href: GUIDE_PATH }] : []),
-			...(visible.includes('journal') ? [{ label: 'Travel journal', href: '/blog' }] : []),
-			...(visible.includes('cost_ranges') ? [{ label: 'Safari costs', href: guide('cost-ranges') }] : []),
-			...(visible.includes('safari_duration') ? [{ label: 'How long to stay', href: guide('safari-duration') }] : []),
-			...(visible.includes('safari_day') ? [{ label: 'A day on safari', href: guide('safari-day') }] : []),
-			...(visible.includes('when_to_go') ? [{ label: 'Best time to visit', href: anchor('when-to-go') }] : []),
-			...(visible.includes('faq') ? [{ label: 'Your questions answered', href: guide('safari-questions') }] : []),
-			...(visible.includes('why_us') ? [{ label: 'Why Key2africa', href: guide('why-key2africa') }] : []),
-			{ label: 'About us', href: '/about' },
-			{ label: 'Contact us', href: '/contact', onclick: () => onInterest('') }
-		];
-		return [
-			{ id: 'safaris', title: 'Safaris', links: safaris },
-			{ id: 'places', title: 'Destinations', links: places },
-			{ id: 'plan', title: 'Plan your trip', links: plan }
-		].filter((group) => group.links.length);
-	});
+	// The styles, catalogue counts and stand-in flag come from the page's data
+	// (spread into it or under `chrome`), so every page's footer links the same
+	// style and length pages without passing them in.
+	let chrome = $derived(chromeLinksData(page.data));
+	// Built from published data only (lib/footer-links): a style or length is
+	// linked once its page lists enough safaris; place guides whatever the
+	// homepage toggles say, while anchors into the home page still follow them.
+	let groups = $derived(footerGroups({ visible, onPage, destinations, reference: chrome.reference, categories: chrome.categories, counts: chrome.counts }));
 
 	// Phones fold the link groups so the footer stays short; wider screens show them all.
 	let folded = $state(false);
@@ -93,7 +59,7 @@
 			</div>
 		{/if}
 
-		<div class="grid">
+		<div class="columns" style:--groups={groups.length}>
 			<div class="brand" data-motion="reveal">
 				<a href="/" aria-label={`${siteInfo.brand} home`} class="brand-mark">
 					{#if logo}<span class="logo"><img src={logo} alt={siteInfo.brand} width="305" height="176" loading="lazy" /></span>
@@ -116,7 +82,7 @@
 						<h3 id={`footer-${group.id}`}>{group.title}</h3>
 					{/if}
 					<ul id={`footer-${group.id}-links`} hidden={shut}>
-						{#each group.links as link (link.href + link.label)}<li><a href={link.href} onclick={link.onclick}>{link.label}</a></li>{/each}
+						{#each group.links as link (link.href + link.label)}<li><a href={link.href} onclick={link.contact ? () => onInterest('') : undefined}>{link.label}</a></li>{/each}
 					</ul>
 				</nav>
 			{/each}
@@ -143,7 +109,9 @@
 	.chat { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; font-size: var(--text-sm); font-weight: 600; text-decoration: none; transition: color 160ms ease-out; }
 	.chat:hover { color: var(--sun); }
 
-	.grid { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 48px; padding: 52px 0 48px; }
+	/* The brand, then one column per link group (three or four: the lengths column shows once a length has its own page).
+	   Not `.grid`: that would also style the Tailwind `grid` brand mark shown without a CMS logo. */
+	.columns { display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(var(--groups, 3), minmax(0, 1fr)); gap: 48px; padding: 52px 0 48px; }
 	.brand-mark { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
 	/* The logo's dark lettering needs a light ground on the dark footer. */
 	.logo { display: inline-flex; border-radius: 10px; background: #fff; padding: 8px 12px; }
@@ -160,6 +128,7 @@
 	.group ul { display: grid; gap: 11px; margin: 16px 0 0; padding: 0; list-style: none; }
 	.group a { color: rgb(255 255 255 / 0.64); font-size: var(--text-sm); line-height: 1.5; text-decoration: none; transition: color 160ms ease-out; }
 	.group a:hover { color: #fff; }
+	.group a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 4px; color: #fff; }
 
 	.bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 22px 0 26px; border-top: 1px solid rgb(255 255 255 / 0.12); color: rgb(255 255 255 / 0.5); font-size: var(--text-xs); }
 	.bottom p { margin: 0; }
@@ -167,18 +136,21 @@
 	.bottom-actions button, .bottom-actions a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: rgb(255 255 255 / 0.75); text-decoration: none; transition: color 160ms ease-out; }
 	.bottom-actions button:hover, .bottom-actions a:hover { color: #fff; }
 
-	@media (max-width: 1023px) {
-		.site-footer { padding-bottom: calc(var(--tab-offset, 0px) + var(--compare-offset, 0px)); }
-		.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; }
+	/* Below 1280 four link columns beside the brand get too narrow: the brand takes its own row. */
+	@media (max-width: 1279px) {
+		.columns { grid-template-columns: repeat(var(--groups, 3), minmax(0, 1fr)); gap: 40px 32px; }
 		.brand { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 32px; align-items: start; }
 		.brand .about { margin-top: 0; }
 		.brand .contact { grid-column: 2; margin-top: 16px; }
 		.brand-mark { grid-row: span 2; }
 	}
+	@media (max-width: 1023px) {
+		.site-footer { padding-bottom: calc(var(--tab-offset, 0px) + var(--compare-offset, 0px)); }
+	}
 	@media (max-width: 767px) {
 		.invite { flex-direction: column; align-items: stretch; gap: 22px; padding: 40px 0 32px; }
 		.invite-actions :global([data-slot='button']) { flex: 1; }
-		.grid { display: block; padding: 32px 0 20px; }
+		.columns { display: block; padding: 32px 0 20px; }
 		.brand { display: block; padding-bottom: 26px; }
 		.brand .about { margin-top: 18px; }
 		.brand .contact { margin-top: 18px; }

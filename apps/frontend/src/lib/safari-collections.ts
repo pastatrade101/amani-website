@@ -69,6 +69,24 @@ export function styleCounts(facts: TourFacts[]): Map<string, number> {
 	return counts;
 }
 
+/**
+ * The catalogue's counts every page needs to link only to collection pages
+ * that exist (and are worth indexing): safaris per style (category id), per
+ * length (shortest first) and per place (destination id, every place on the
+ * route, as placeList matches).
+ */
+export type CatalogueCounts = {
+	styles: Record<string, number>;
+	lengths: { days: number; count: number }[];
+	places: Record<string, number>;
+};
+
+export function catalogueCounts(facts: TourFacts[]): CatalogueCounts {
+	const places: Record<string, number> = {};
+	for (const item of facts) for (const id of item.placeIds) places[id] = (places[id] ?? 0) + 1;
+	return { styles: Object.fromEntries(styleCounts(facts)), lengths: lengthCounts(facts), places };
+}
+
 /** The lengths with a page of their own. */
 export const indexableLengths = (facts: TourFacts[]) => lengthCounts(facts).filter((item) => isIndexable(item.count));
 

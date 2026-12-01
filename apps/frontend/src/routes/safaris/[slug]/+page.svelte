@@ -19,6 +19,7 @@
 	import { formatPrice } from '$lib/safari-pricing';
 	import { PHOTO } from '$lib/media-photos';
 	import { planHref } from '$lib/planner/plan-href';
+	import { provideAutolinks } from '$lib/autolink-context';
 	import '$lib/components/destinations/destination.css';
 	import type { PageProps } from './$types';
 
@@ -37,6 +38,8 @@
 	let style = $derived(data.kind === 'style' ? data.guide : null);
 	let count = $derived(data.summary.count);
 	let path = $derived(data.kind === 'style' ? styleHref(data.guide.slug) : lengthHref(data.days));
+	// First mentions of published places and other styles in the style's own text link to their pages.
+	provideAutolinks(() => ({ destinations: chrome.destinationsAreReference ? [] : chrome.destinations, categories: chrome.categories, counts: chrome.counts, selfPath: path }));
 	let heading = $derived(data.kind === 'style' ? data.guide.name : lengthTitle(data.days, data.summary));
 	let crumb = $derived(data.kind === 'style' ? data.guide.name : `${data.days}-day safaris`);
 	let intro = $derived(data.kind === 'style' ? data.guide.shortDescription : lengthIntro(data.days, data.summary, price));

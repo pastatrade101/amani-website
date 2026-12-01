@@ -1,10 +1,13 @@
+import { isSafeInternalPath } from './legacy-redirects';
+
 /**
  * CMS rich text reaches the public tour page through {@html}. The API already
  * sanitises it; this is a second, deliberately small allow-list that needs no
  * DOM (it runs during SSR and in the browser), so a stray tag can neither run
  * script nor break the page layout.
  *
- * Kept: p, br, strong, em, ul, ol, li, and a[href] for http(s)/mailto links.
+ * Kept: p, br, strong, em, ul, ol, li, and a[href] for http(s)/mailto links
+ * and same-site paths (the CMS editor saves its internal links as paths).
  * b/i become strong/em, headings become bold paragraphs and other block tags
  * become paragraphs. Every other tag is dropped but its text kept, except
  * script-like tags, which are dropped with their content.
@@ -46,7 +49,9 @@ export function safeHref(attributes: string): string {
 	if (!found) return '';
 	// Browsers ignore whitespace and control characters inside URLs, so strip them before checking the scheme.
 	const href = decodeEntities(found[1] ?? found[2] ?? found[3] ?? '').replace(/[\u0000- \u007f-\u009f]+/g, '');
-	return /^(?:https?:\/\/[^/\\]|mailto:[^/\\])/i.test(href) ? href : '';
+	if (/^(?:https?:\/\/[^/\\]|mailto:[^/\\])/i.test(href)) return href;
+	// A page on this site: one leading slash, never "//" or a backslash (browsers read both as another host).
+	return isSafeInternalPath(href) ? href : '';
 }
 
 /** Plain text (older days were typed without markup): blank lines are paragraphs, single newlines are line breaks. */
@@ -133,7 +138,8 @@ export function sanitizeRichText(input?: string | null): string {
 			if (a >= 0) closeTo(a);
 			const href = safeHref(attributes);
 			// A link without a safe target keeps its text and loses the link.
-			if (href) open('a', `<a href="${escapeAttribute(href)}" rel="noopener">`);
+			// Only links leaving the site carry rel="noopener".
+			if (href) open('a', isSafeInternalPath(href) ? `<a href="${escapeAttribute(href)}">` : `<a href="${escapeAttribute(href)}" rel="noopener">`);
 			continue;
 		}
 		open(tag);

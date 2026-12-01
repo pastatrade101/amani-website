@@ -22,6 +22,8 @@
 	import TourCompare from '$lib/components/tours/tour-compare.svelte';
 	import TourTailor from '$lib/components/tours/tour-tailor.svelte';
 	import TourPlaces from '$lib/components/tours/tour-places.svelte';
+	import CollectionBrowse from '$lib/components/collections/collection-browse.svelte';
+	import { placeSafarisLink } from '$lib/safari-collections';
 	import HomeReviews from '$lib/components/home/home-reviews.svelte';
 	import { planHref } from '$lib/planner/plan-href';
 	import { tourPhotos } from '$lib/home-content';
@@ -80,7 +82,12 @@
 			.map((place) => ({ destination: data.destinations.find((item) => item.id === place.id), count: place.count }))
 			.filter((item): item is { destination: Destination; count: number } => Boolean(item.destination));
 		const pictured = all.filter((item) => hasPhoto(item.destination));
-		return (pictured.length >= 3 ? pictured : [...pictured, ...all.filter((item) => !hasPhoto(item.destination))]).slice(0, 8);
+		// "Show its safaris" is a link to the place's own safaris page once the
+		// whole catalogue has enough there (else the list filtered to it); a plain
+		// click still narrows this list in place.
+		return (pictured.length >= 3 ? pictured : [...pictured, ...all.filter((item) => !hasPhoto(item.destination))])
+			.slice(0, 8)
+			.map((item) => ({ ...item, href: placeSafarisLink(item.destination, data.counts?.places[item.destination.id] ?? 0) }));
 	});
 	let picked = $derived(chips.map((chip) => chip.label));
 	// The planner opens on the chosen place and style, or on the one safari left.
@@ -289,6 +296,7 @@
 	</Sheet.Root>
 
 	{#if placeCards.length >= 2}<TourPlaces places={placeCards} {filtered} total={results.length} onShow={showSafaris} />{/if}
+	<CollectionBrowse groups={data.browse} />
 	<HomeReviews section={reviewSection} reviews={orderedReviews} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} />
 	{#if faqList.length}
 		<section id="style-faqs" class="page-container py-14 md:py-18">

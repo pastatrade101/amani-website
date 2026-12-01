@@ -23,9 +23,10 @@
 	import { shortPlaceName, textContent, tourPhotos } from '$lib/home-content';
 	import { siteInfo } from '$lib/site-info';
 	import { bestForLabels, overnightNote, stayGallery, staysHref, stayStyle, stayTypeLabel, styleLabel, tourCategories, whyPhotoIndex, type StayGalleryPhoto } from '$lib/stay-content';
-	import { staySeo } from '$lib/stay-seo';
-	import { styleLink } from '$lib/collection-links';
+	import { staySeo, stayGuidePlace } from '$lib/stay-seo';
+	import { onwardStyleHref } from '$lib/place-links';
 	import { placeSafarisLink } from '$lib/safari-collections';
+	import { provideAutolinks } from '$lib/autolink-context';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -45,6 +46,12 @@
 	let place = $derived(stay.destination !== undefined ? stay.destination : stay.destination_id && stay.destinations?.name ? { id: stay.destination_id, name: stay.destinations.name, slug: stay.destinations.slug } : null);
 	// The full destination (with its own photo) from the menus, for the honest photo fallback.
 	let placeDetails = $derived(place ? (chrome.destinations.find((item) => item.id === place.id) ?? null) : null);
+	// The published places (none while the menus fall back to the built-in list,
+	// whose addresses may not exist): the breadcrumb's place step links its guide
+	// only when the place is one of them, and CMS text links their first mentions.
+	let published = $derived(chrome.destinationsAreReference ? [] : chrome.destinations);
+	let guidePlace = $derived(stayGuidePlace(stay, published));
+	provideAutolinks(() => ({ destinations: published, categories: chrome.categories, counts: chrome.counts, selfPath: `/stays/${encodeURIComponent(stay.slug)}` }));
 	let placeShort = $derived(place ? shortPlaceName(place.name) : '');
 	let style = $derived(stayStyle(stay));
 	let StyleIcon = $derived(STYLE_ICONS[style]);
@@ -74,9 +81,10 @@
 	let amenities = $derived([...(stay.amenities ?? [])].filter((item) => item.name?.trim()).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)));
 	let tours = $derived(stay.featured_in_tours ?? []);
 	let tourImages = $derived(tourPhotos(tours));
-	let categories = $derived(tourCategories(tours));
-	// A published style links to its own page; one that isn't published has none, so it keeps the filtered list.
-	let publishedStyles = $derived(new Map(chrome.categories.map((category) => [category.id, category])));
+	// Each style links to its own page only when it is published and has enough
+	// safaris to be indexed; any other (a draft style, a thin one, or while the
+	// catalogue can't be read) is named without a link.
+	let categories = $derived(tourCategories(tours).map((category) => ({ ...category, href: onwardStyleHref(category.id, chrome.categories, chrome.counts?.styles ?? null) })));
 	// A place's own safaris page once it has enough safaris, else the filtered list.
 	const safarisTo = (area: { id: string; slug?: string | null }) => placeSafarisLink(area, data.safariCounts?.[area.id] ?? 0);
 	// No safari link for a place no safari visits; while the counts can't be read, keep it.
@@ -101,7 +109,7 @@
 		viewerOpen = true;
 	}
 
-	let seo = $derived(staySeo(stay, data.siteOrigin));
+	let seo = $derived(staySeo(stay, data.siteOrigin, published));
 	let sections = $derived([
 		{ id: 'overview', label: 'Overview' },
 		...(highlights.length >= 3 ? [{ id: 'highlights', label: 'Highlights' }] : []),
@@ -130,7 +138,7 @@
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} onInterest={chooseInterest} tours={chrome.navTours} categories={chrome.categories} stays={data.navStays} {onPage} />
 <main id="main">
 	<section id="top" aria-labelledby="stay-title">
-		<StayHero {stay} {photos} {place} destination={placeDetails} lead={!photos.length && showLead ? lead : ''} {canEnquire} onEnquire={enquireAboutStay} onOpenPhotos={(index, opener) => openPhotos(photos, index, opener)} />
+		<StayHero {stay} {photos} place={guidePlace} destination={placeDetails} lead={!photos.length && showLead ? lead : ''} {canEnquire} onEnquire={enquireAboutStay} onOpenPhotos={(index, opener) => openPhotos(photos, index, opener)} />
 		<div class={`bg-[oklch(.985_.006_85)] pb-10 md:pb-14 ${photos.length ? 'pt-8 md:pt-10' : 'pt-12 md:pt-16'}`}>
 			<div class="page-container"><StayGlance {stay} /></div>
 		</div>
@@ -245,7 +253,7 @@
 						<h3 class="explore-title"><Route class="size-4" aria-hidden="true" />Safari types that stay here</h3>
 						<ul class="explore-links">
 							{#each categories as category (category.id)}
-								<li><a href={styleLink(publishedStyles.get(category.id) ?? category, '#tour-results')}>{category.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a></li>
+								<li>{#if category.href}<a href={category.href}>{category.name}<ArrowRight class="size-3.5" aria-hidden="true" /></a>{:else}<span class="explore-plain">{category.name}</span>{/if}</li>
 							{/each}
 						</ul>
 					</div>
@@ -292,6 +300,7 @@
 	.explore-title :global(svg) { color: #D9A900; }
 	.explore-links { display: grid; border-bottom: 1px solid color-mix(in oklch, var(--navy) 10%, transparent); }
 	.explore-links a { display: flex; min-height: 3.25rem; align-items: center; justify-content: space-between; gap: 0.75rem; border-top: 1px solid color-mix(in oklch, var(--navy) 10%, transparent); padding: 0.6rem 0; color: var(--navy); font-size: var(--text-base); line-height: 1.45; }
+	.explore-plain { display: flex; min-height: 3.25rem; align-items: center; border-top: 1px solid color-mix(in oklch, var(--navy) 10%, transparent); padding: 0.6rem 0; color: var(--navy); font-size: var(--text-base); line-height: 1.45; }
 	.explore-links a :global(svg) { flex-shrink: 0; color: var(--muted-foreground); transition: translate 160ms ease-out; }
 	.explore-links a:hover :global(svg) { translate: 3px 0; color: var(--navy); }
 	@media (min-width: 768px) { div.story :global(.rich-text) { font-size: var(--text-base); } }

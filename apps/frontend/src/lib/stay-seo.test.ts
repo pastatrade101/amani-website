@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jsonLdText } from './seo.js';
-import { STAY_AMENITIES_SHOWN, stayAddress, stayAmenityNames, stayLodgingSchema, stayPageCopy, stayPriceRange, staySeo, stayShownPhotos, visibleText } from './stay-seo.js';
+import { STAY_AMENITIES_SHOWN, stayAddress, stayAmenityNames, stayGuidePlace, stayLodgingSchema, stayPageCopy, stayPriceRange, staySeo, stayShownPhotos, visibleText } from './stay-seo.js';
 import type { StayDetail } from './types/api.js';
 
 const stay = (overrides: Partial<StayDetail> = {}): StayDetail => ({ id: 's1', name: 'Kuro Camp', slug: 'kuro-camp', ...overrides });
@@ -27,17 +27,30 @@ test('the share image is the property’s own photo or nothing', () => {
 	assert.equal(staySeo(stay({ social_image_url: 'javascript:alert(1)' }), ORIGIN).image, '');
 });
 
-test('breadcrumbs follow the hero trail; Home is added by <Seo>', () => {
+test('breadcrumbs follow the hero trail, the place step to its guide; Home is added by <Seo>', () => {
 	const seo = staySeo(stay({ destination: { id: 'd1', name: 'Tarangire National Park', slug: 'tarangire' } }), ORIGIN);
 	assert.deepEqual(seo.breadcrumbs, [
 		{ name: 'Stays', path: '/stays' },
-		{ name: 'Tarangire National Park', path: '/stays?destination_id=d1' },
+		{ name: 'Tarangire National Park', path: '/destinations/tarangire' },
 		{ name: 'Kuro Camp', path: '/stays/kuro-camp' }
 	]);
-	// An unpublished destination (explicit null) is not in the trail.
-	assert.deepEqual(staySeo(stay({ destination: null, destination_id: 'd1', destinations: { name: 'Hidden', slug: 'hidden' } }), ORIGIN).breadcrumbs.map((crumb) => crumb.name), ['Stays', 'Kuro Camp']);
-	// Older payloads only have the list join.
-	assert.equal(staySeo(stay({ destination_id: 'd2', destinations: { name: 'Serengeti', slug: 'serengeti' } }), ORIGIN).breadcrumbs[1].path, '/stays?destination_id=d2');
+	// An unpublished destination (explicit null) is not in the trail, even when listed.
+	const hidden = stay({ destination: null, destination_id: 'd1', destinations: { name: 'Hidden', slug: 'hidden' } });
+	assert.deepEqual(staySeo(hidden, ORIGIN, [{ id: 'd1', slug: 'hidden' }]).breadcrumbs.map((crumb) => crumb.name), ['Stays', 'Kuro Camp']);
+	// A destination without a slug has no guide to link.
+	assert.equal(staySeo(stay({ destination: { id: 'd1', name: 'No slug', slug: '' } }), ORIGIN).breadcrumbs.length, 2);
+	// Older payloads only have the list join: linked only when the place is published.
+	const older = stay({ destination_id: 'd2', destinations: { name: 'Serengeti', slug: 'old-slug' } });
+	assert.equal(staySeo(older, ORIGIN, [{ id: 'd2', slug: 'serengeti' }]).breadcrumbs[1].path, '/destinations/serengeti');
+	assert.deepEqual(staySeo(older, ORIGIN).breadcrumbs.map((crumb) => crumb.name), ['Stays', 'Kuro Camp']);
+	assert.deepEqual(staySeo(older, ORIGIN, [{ id: 'd3', slug: 'ruaha' }]).breadcrumbs.map((crumb) => crumb.name), ['Stays', 'Kuro Camp']);
+});
+
+test('the guide place is the API’s published destination, or a listed published one', () => {
+	assert.deepEqual(stayGuidePlace({ destination: { id: 'd1', name: ' Ngorongoro Crater ', slug: 'ngorongoro crater' } }), { id: 'd1', name: 'Ngorongoro Crater', href: '/destinations/ngorongoro%20crater' });
+	assert.equal(stayGuidePlace({ destination: null, destination_id: 'd1', destinations: { name: 'Hidden', slug: 'hidden' } }, [{ id: 'd1', slug: 'hidden' }]), null);
+	assert.equal(stayGuidePlace({}), null);
+	assert.equal(stayGuidePlace({ destination_id: 'd2', destinations: null }, [{ id: 'd2', slug: 'serengeti' }]), null);
 });
 
 test('a bare stay is a LodgingBusiness with only its name and address', () => {

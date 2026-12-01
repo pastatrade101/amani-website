@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { Binoculars, Camera, Car, ChevronDown, Flag, Mountain, Plane, Ship, Sparkles, Tent, TreePalm, Users, Waves } from '@lucide/svelte';
+	import { flushSync } from 'svelte';
+	import { ArrowUpRight, Binoculars, Camera, Car, ChevronDown, Flag, Mountain, Plane, Ship, Sparkles, Tent, TreePalm, Users, Waves } from '@lucide/svelte';
 	import RichText from '$lib/components/tours/rich-text.svelte';
 	import SafariRouteMap from './safari-route-map.svelte';
 	import { textContent } from '$lib/home-content';
 	import { dayGroups, distanceKm, highlightIcon, routeMap, stopDays, type HighlightIcon, type RouteVisit, type TravelMode } from '$lib/safari-page';
+	import { placeGuides, placeHref, type PublishedPlace } from '$lib/tour-itinerary';
 	import type { TourDetail } from '$lib/types/api';
 
 	// "The journey at a glance": the short and full descriptions, who the tour
 	// suits, its highlights, the route map and which days are spent where.
-	let { tour, country }: { tour: TourDetail; country: string } = $props();
+	// Places link to their guides when they are published destinations.
+	let { tour, country, destinations = [] }: { tour: TourDetail; country: string; destinations?: PublishedPlace[] } = $props();
 	const ICONS: Record<HighlightIcon, typeof Plane> = { plane: Plane, binoculars: Binoculars, waves: Waves, tent: Tent, car: Car, mountain: Mountain, palm: TreePalm, users: Users, camera: Camera, sparkles: Sparkles };
 
 	let lead = $derived(textContent(tour.short_description));
@@ -17,10 +20,20 @@
 	let showLead = $derived(Boolean(lead) && !full.startsWith(lead.slice(0, 80)));
 	let long = $derived(full.length > 520);
 	let expanded = $state(false);
+	// The clipped overview can hold links (autolinked places and styles), so it
+	// opens as soon as anything inside it takes focus: a keyboard user never lands
+	// on a link they cannot see. Flushed at once so the browser scrolls the focused
+	// link into view in the opened text, not inside the clipped box.
+	const openOnFocus = () => { if (long && !expanded) flushSync(() => (expanded = true)); };
 	let audiences = $derived((tour.persona_tags ?? []).map((tag) => tag.replace(/[_-]+/g, ' ').trim().toLowerCase()).filter(Boolean));
 	let highlights = $derived((tour.highlights ?? []).map((item) => textContent(item)).filter(Boolean));
 	let route = $derived(routeMap(tour.itinerary_days, tour.start_point, tour.end_point));
 	let groups = $derived(dayGroups(tour.itinerary_days));
+	// The route's stops are buttons that move the map, so the places' guides are
+	// listed under them (and stand alone when there is no route to draw). The
+	// day strip shown without a map links its place names instead.
+	let strip = $derived(!route && groups.length > 1);
+	let guides = $derived(strip ? [] : placeGuides(tour.itinerary_days, destinations));
 	let routeView = $state<ReturnType<typeof SafariRouteMap>>();
 	let activeStop = $state<number | null>(null);
 	const HOPS: Record<Exclude<TravelMode, null>, { icon: typeof Plane; label: string }> = { DRIVE: { icon: Car, label: 'By road' }, FLY: { icon: Plane, label: 'Flight' }, BOAT: { icon: Ship, label: 'Boat' } };
@@ -40,7 +53,7 @@
 			<h2 id="overview-title" class="sp-h2">Why choose this safari?</h2>
 			{#if showLead}<p class="intro">{lead}</p>{/if}
 			{#if full}
-				<div id="overview-full" class="full" class:collapsed={long && !expanded}><RichText value={tour.full_description} class="sp-rich" /></div>
+				<div id="overview-full" class="full" class:collapsed={long && !expanded} onfocusin={openOnFocus}><RichText value={tour.full_description} class="sp-rich" /></div>
 				{#if long}<button type="button" class="more" aria-expanded={expanded} aria-controls="overview-full" onclick={() => (expanded = !expanded)}>{expanded ? 'Read less' : 'Read the full overview'}<ChevronDown class={expanded ? 'rotate-180' : ''} /></button>{/if}
 			{/if}
 			{#if audiences.length}<p class="ideal-for"><strong>Ideal for:</strong> {audiences.join(', ')}</p>{/if}
@@ -69,12 +82,23 @@
 					</ol>
 				</div>
 			{/if}
+			{#if guides.length}
+				<div class="place-guides">
+					<h3 id="place-guides-title">Guides to the places you visit</h3>
+					<ul aria-labelledby="place-guides-title">
+						{#each guides as guide (guide.href)}<li><a href={guide.href}>{guide.label}<ArrowUpRight aria-hidden="true" /></a></li>{/each}
+					</ul>
+				</div>
+			{/if}
 		</div>
 		{#if route}<div class="map-col"><SafariRouteMap bind:this={routeView} bind:active={activeStop} {route} days={Math.round(Number(tour.duration_days) || 0)} {country} /></div>{/if}
 	</div>
-	{#if !route && groups.length > 1}
+	{#if strip}
 		<ol class="day-strip" aria-label="Where each day is spent">
-			{#each groups as group}<li><small>{group.label}</small><span>{group.place}</span></li>{/each}
+			{#each groups as group}
+				{@const href = placeHref(group, destinations)}
+				<li><small>{group.label}</small>{#if href}<a href={href}>{group.place}</a>{:else}<span>{group.place}</span>{/if}</li>
+			{/each}
 		</ol>
 	{/if}
 </section>
@@ -120,8 +144,19 @@
 	@media (min-width: 961px) { .map-col { position: sticky; top: 92px; } }
 	.day-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; margin: 48px 0 0; padding: 28px 0 0; border-top: 1px solid var(--sp-line); list-style: none; }
 	.day-strip small { display: block; margin-bottom: 8px; font-size: var(--text-sm); font-weight: 600; color: var(--sp-kicker); }
-	.day-strip span { font-size: var(--text-base); font-weight: 500; color: var(--sp-ink); }
+	.day-strip span, .day-strip a { font-size: var(--text-base); font-weight: 500; color: var(--sp-ink); }
+	/* Links on this page read as ink text, bolder, warming to gold on hover; no underline. */
+	.day-strip a { font-weight: 600; text-decoration: none; }
+	.day-strip a:hover { color: #7b6500; }
+	.place-guides { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--sp-line); }
+	.route-line + .place-guides { margin-top: 28px; padding-top: 24px; }
+	.place-guides h3 { margin: 0 0 12px; font-size: var(--text-base); font-weight: 600; color: var(--sp-ink); }
+	.place-guides ul { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; padding: 0; list-style: none; }
+	.place-guides a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--text-base); font-weight: 600; color: var(--sp-ink); text-decoration: none; transition: color 0.2s ease; }
+	.place-guides a :global(svg) { flex: none; width: 15px; height: 15px; color: #98723c; }
+	.place-guides a:hover { color: #7b6500; }
 	@media (max-width: 960px) { .overview-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
 	@media (max-width: 560px) { .day-strip { grid-template-columns: 1fr 1fr; gap: 16px; } }
-	@media (prefers-reduced-motion: reduce) { .more :global(svg) { transition: none; } }
+	@media (max-width: 560px) { .place-guides ul { flex-direction: column; gap: 0; } .place-guides li + li { border-top: 1px solid var(--sp-line-soft); } .place-guides a { display: flex; justify-content: space-between; min-height: 48px; } }
+	@media (prefers-reduced-motion: reduce) { .more :global(svg), .place-guides a { transition: none; } }
 </style>

@@ -117,7 +117,7 @@
 					<section class="group" class:lit={hovered === group.place.id} aria-labelledby={`place-${group.place.id}`}>
 						<div class="group-head">
 							<div>
-								<h3 id={`place-${group.place.id}`}>{group.place.name}</h3>
+								<h3 id={`place-${group.place.id}`}>{#if group.place.slug}<a href={`/destinations/${encodeURIComponent(group.place.slug)}`} class="place-guide">{group.place.name}</a>{:else}{group.place.name}{/if}</h3>
 								<p>{stayWord(group.items.length)}</p>
 							</div>
 							{#if hasSafaris(group.place)}<a href={safarisHere(group.place)}>Safaris here<span class="sr-only"> to {group.place.name}</span><ArrowRight aria-hidden="true" /></a>{/if}
@@ -212,10 +212,13 @@
 	.group-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 	/* The group whose pin is under the pointer. */
 	.group.lit .group-head h3 { color: #8a6d00; }
-	.group-head a { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 32px; color: var(--navy); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
-	.group-head a :global(svg) { width: 15px; height: 15px; transition: translate 0.2s ease; }
-	.group-head a:hover :global(svg) { translate: 3px 0; }
+	.group-head > a { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 32px; color: var(--navy); font-size: var(--text-sm); font-weight: 700; text-decoration: none; }
+	.group-head > a :global(svg) { width: 15px; height: 15px; transition: translate 0.2s ease; }
+	.group-head > a:hover :global(svg) { translate: 3px 0; }
 	.group-head a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 4px; }
+	/* A place that is published: its name opens its guide, in the heading's own colour. */
+	.place-guide { color: inherit; text-decoration: none; }
+	.place-guide:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 	.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 	.empty { padding: 40px 24px; border-radius: var(--radius-surface); background: #fff; text-align: center; box-shadow: 0 0 0 1px rgb(43 39 34 / 0.07); }
 	.empty h3 { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--navy); }

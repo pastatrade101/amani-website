@@ -1,17 +1,20 @@
 <script lang="ts">
+	import { flushSync } from 'svelte';
 	import { ArrowUpRight, BedDouble, Binoculars, Car, Images, MapPin, Moon, Plane, Ship, Sun, UtensilsCrossed } from '@lucide/svelte';
 	import StayLightbox from '$lib/components/stays/detail/stay-lightbox.svelte';
 	import StayPhoto from '$lib/components/stays/stay-photo.svelte';
 	import RichText from '$lib/components/tours/rich-text.svelte';
 	import { safeUrl, textContent } from '$lib/home-content';
 	import { SAFARI_STYLES, type SafariStyle } from '$lib/safari-pricing';
-	import { activityList, mealsLabel, stayFor, stayHref, travelModeLabel } from '$lib/tour-itinerary';
+	import { activityList, mealsLabel, placeHref, stayFor, stayHref, travelModeLabel, type PublishedPlace } from '$lib/tour-itinerary';
 	import { displayName, numberWord } from '$lib/safari-page';
 	import type { ItineraryDay, Stay, StayLodge, TourDetail } from '$lib/types/api';
 
 	// Day by day: each day's place, title, story, travel, activities and meals,
-	// then where travellers sleep in every safari style the tour offers.
-	let { tour, days, styles, route }: { tour: TourDetail; days: ItineraryDay[]; styles: SafariStyle[]; route: string[] } = $props();
+	// then where travellers sleep in every safari style the tour offers. A day's
+	// place links to its guide when it is a published destination, a stay to
+	// its page when that page is public.
+	let { tour, days, styles, route, destinations = [] }: { tour: TourDetail; days: ItineraryDay[]; styles: SafariStyle[]; route: string[]; destinations?: PublishedPlace[] } = $props();
 
 	const MODE_ICONS = { FLY: Plane, DRIVE: Car, BOAT: Ship } as const;
 	const styleName = (id: SafariStyle) => SAFARI_STYLES.find((style) => style.id === id)?.title.replace(/\s+Safari$/, '') ?? id;
@@ -67,6 +70,12 @@
 	let anyStays = $derived(days.some((day) => staysOf(day).length));
 	// Phones: a long day opens at its first lines; the rest is one tap away.
 	let opened = $state<Record<string, boolean>>({});
+	// A day's story can hold links, so a clipped day opens as soon as anything in
+	// it takes focus and a keyboard user never lands on a hidden link. Flushed at
+	// once so the browser scrolls to the link in the opened text.
+	function openOnFocus(day: ItineraryDay) {
+		if (!opened[day.id]) flushSync(() => (opened[day.id] = true));
+	}
 </script>
 
 <section id="itinerary" class="sp-section sp-cream itinerary" aria-labelledby="itinerary-title">
@@ -83,17 +92,18 @@
 			{@const meals = mealsLabel(day.meals)}
 			{@const long = textContent(day.description).length > 360}
 			{@const place = day.destination?.name?.trim() ?? ''}
+			{@const placeLink = place ? placeHref(day.destination, destinations) : ''}
 			<!-- The same stays as the night before: one line, not the same card again. -->
 			{@const continuing = i > 0 && stays.length > 0 && stays.every((card) => stayFor(days[i - 1], card.style)?.name === card.stay!.name)}
 			<article aria-labelledby={`day-${day.day_number}-title`}>
 				<span class="day-no" aria-hidden="true">{day.day_number}</span>
 				<h3 id={`day-${day.day_number}-title`}><span class="sr-only">Day {day.day_number}: </span>{day.title}</h3>
 				{#if textContent(day.summary)}<p class="summary">{textContent(day.summary)}</p>{/if}
-				<div class="description" class:long class:open={opened[day.id]} id={`day-${day.day_number}-story`}><RichText value={day.description} class="sp-rich" /></div>
+				<div class="description" class:long class:open={opened[day.id]} id={`day-${day.day_number}-story`} onfocusin={long ? () => openOnFocus(day) : undefined}><RichText value={day.description} class="sp-rich" /></div>
 				{#if long}<button type="button" class="read-day" aria-expanded={Boolean(opened[day.id])} aria-controls={`day-${day.day_number}-story`} onclick={() => (opened[day.id] = !opened[day.id])}>{opened[day.id] ? 'Show less' : 'Read the full day'}</button>{/if}
 				{#if place || mode || activities.length || meals}
 					<ul class="day-meta">
-						{#if place}<li><MapPin aria-hidden="true" /><span class="sr-only">Where: </span>{place}</li>{/if}
+						{#if place}<li><MapPin aria-hidden="true" /><span class="sr-only">Where: </span>{#if placeLink}<a href={placeLink}>{place}</a>{:else}{place}{/if}</li>{/if}
 						{#if mode && ModeIcon}<li><ModeIcon aria-hidden="true" />{mode}</li>{/if}
 						{#if activities.length}<li><Binoculars aria-hidden="true" />{activities.join(' · ')}</li>{/if}
 						{#if meals}<li><UtensilsCrossed aria-hidden="true" /><span class="sr-only">Meals: </span>{meals}</li>{/if}
@@ -137,17 +147,16 @@
 									{/if}
 								</div>
 								<div class="stay-body">
-									<strong class="stay-name">{#if card.href}<a href={card.href}>{name}</a>{:else}{name}{/if}</strong>
+									<strong class="stay-name">{#if card.href}<a href={card.href}>{name}<ArrowUpRight aria-hidden="true" /></a>{:else}{name}{/if}</strong>
 									<p class="stay-sub"><span class="style-tag">{card.label}</span>{#if area}<span class="area"><MapPin aria-hidden="true" />{area}</span>{/if}</p>
 									{#if blurb}<p class="blurb">{blurb}</p>{/if}
 									<dl class="stay-facts">
 										{#if kind}<div><dt><BedDouble aria-hidden="true" />Type</dt><dd>{kind}</dd></div>{/if}
 										<div><dt><Moon aria-hidden="true" />Nights</dt><dd>{nights.count} {nights.count === 1 ? 'night' : 'nights'}<span> · {nights.when}</span></dd></div>
 									</dl>
-									{#if card.href || shots.length > 1}
+									{#if shots.length > 1}
 										<div class="stay-actions">
-											{#if card.href}<a class="stay-btn" href={card.href}>See the stay <ArrowUpRight aria-hidden="true" /></a>{/if}
-											{#if shots.length > 1}<button type="button" class="stay-btn quiet" onclick={(event) => openPhotos(lodge, name, 0, event)}><Images aria-hidden="true" />{shots.length} photos</button>{/if}
+											<button type="button" class="stay-btn quiet" onclick={(event) => openPhotos(lodge, name, 0, event)}><Images aria-hidden="true" />{shots.length} photos</button>
 										</div>
 									{/if}
 								</div>
@@ -179,6 +188,7 @@
 	.day-meta { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0 0 24px; padding: 0; list-style: none; }
 	.day-meta li { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--sp-muted); }
 	.day-meta :global(svg) { flex-shrink: 0; width: 17px; height: 17px; color: #98723c; }
+	.day-meta a { font-weight: 600; color: var(--sp-ink); text-decoration: none; transition: color 180ms ease; }
 	h4 { margin: 0 0 14px; font-size: var(--text-base); font-weight: 600; color: var(--sp-ink); }
 	/* One card for every stay. The row answers its own width, not the window's,
 	   so no card is ever left beside an empty column as the page narrows. */
@@ -190,7 +200,9 @@
 	.stay-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; padding: 20px 22px 22px; }
 	.style-tag { padding: 5px 10px; border-radius: 6px; background: #faf3d6; font-size: var(--text-sm); font-weight: 700; color: #7a5a12; }
 	.stay-name { display: block; overflow-wrap: anywhere; font-size: var(--text-xl); font-weight: 650; line-height: 1.25; letter-spacing: -0.02em; color: var(--sp-ink); text-wrap: balance; }
+	/* The name is the stay's link: ink text with a small arrow, gold on hover. */
 	.stay-name a { color: inherit; text-decoration: none; }
+	.stay-name a :global(svg) { display: inline-block; width: 17px; height: 17px; margin-left: 6px; vertical-align: -1px; color: #98723c; }
 	.stay-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; }
 	.area { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--sp-muted); }
 	.area :global(svg) { flex: none; width: 15px; height: 15px; color: #98723c; }
@@ -221,6 +233,7 @@
 		.stay-btn.quiet:hover { border-color: #cfc6b2; background: var(--sp-cream); }
 		.mosaic button:hover img { scale: 1.03; }
 		.stay-again a:hover { color: #7b6500; }
+		.day-meta a:hover { color: #7b6500; }
 	}
 	.mosaic button:focus-visible { outline: 2px solid var(--sp-sun); outline-offset: -2px; }
 	.mosaic .more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 18 15 / 0.45); font-size: var(--text-xl); font-weight: 600; color: #fff; }
@@ -258,7 +271,7 @@
 	.ending { display: flex; align-items: center; gap: 10px; max-width: 40rem; margin: 24px 0 0; padding: 15px 18px; border-radius: var(--radius-control); background: #fff1b8; color: #5c4b00; font-size: var(--text-base); font-weight: 500; }
 	.ending :global(svg) { width: 18px; height: 18px; }
 	.stay-note { max-width: 40rem; margin: 32px 0 0; padding-left: 44px; font-size: var(--text-sm); line-height: 1.7; color: var(--sp-muted); }
-	@media (prefers-reduced-motion: reduce) { .mosaic img, .stay-btn, .read-day::after { transition: none; } .stay-btn:active { scale: none; } }
+	@media (prefers-reduced-motion: reduce) { .mosaic img, .stay-btn, .read-day::after, .day-meta a { transition: none; } .stay-btn:active { scale: none; } }
 	@media (max-width: 767px) {
 		.timeline { margin-left: 13px; padding-left: 26px; } article { padding-bottom: 40px; } .day-no { top: 0; left: -40px; width: 26px; height: 26px; font-size: var(--text-xs); } .summary { font-size: var(--text-base); } .stay-note { padding-left: 0; }
 		/* A long day shows its first lines, fading out, until it is opened. */

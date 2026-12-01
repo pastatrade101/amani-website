@@ -4,6 +4,7 @@
 	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper } from '@lucide/svelte';
 	import { destinationHref } from '$lib/destination-content';
 	import { styleLink } from '$lib/collection-links';
+	import { chromeLinksData, MENU_STYLES, styleLinksByCount } from '$lib/footer-links';
 	import { siteInfo } from '$lib/site-info';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
@@ -109,6 +110,11 @@
 	let mobilePlaces = $derived(homeFirst(destinations).slice(0, abroad.length ? 6 : 8));
 	const placeCount = (count: number) => `${count} ${count === 1 ? 'place' : 'places'}`;
 	let toursHeading = $derived(menuTours.some((tour) => tour.is_featured) ? 'Featured safaris' : 'Latest safaris');
+	// The phone menu's Tours section opens with the safari styles whose page lists
+	// enough safaris (the footer's rule), the most first; the counts come from the
+	// page's data and drop the styles quietly while the catalogue can't be read.
+	let menuStyles = $derived(styleLinksByCount(categories, chromeLinksData(page.data).counts, MENU_STYLES));
+	const safariCount = (count = 0) => `${count} ${count === 1 ? 'safari' : 'safaris'}`;
 	function tourMeta(tour: Tour) {
 		const price = tourFromPrice(tour);
 		return [tourDuration(tour.duration_days), price ? `From ${price}` : 'On request'].filter(Boolean).join(' · ');
@@ -321,6 +327,7 @@
                                 <Accordion.Content class="mobile-section-content">
                                     <div class="mobile-menu-links">
                                         {#if item.id === 'tours'}
+                                            {#each menuStyles as style (style.href)}<a class="mobile-menu-link" href={style.href} onclick={closeMenu}><span class="mobile-stay-mark"><Binoculars class="size-[18px]" strokeWidth={1.5} /></span><span>{style.label}<small class="mobile-tour-meta">{safariCount(style.count)}</small></span><ArrowUpRight class="size-3.5" /></a>{/each}
                                             {#each menuTours as tour, i (tour.id)}<a data-motion="reveal" class="mobile-menu-link" href={`/tours/${encodeURIComponent(tour.slug)}`} onclick={closeMenu}><img src={menuPhotos[i]} alt="" /><span>{tour.title}<small class="mobile-tour-meta">{tourMeta(tour)}</small></span><ArrowUpRight class="size-3.5" /></a>{/each}
                                             <a class="mobile-menu-link mobile-view-all" href="/tours" onclick={closeMenu}>View all tours <ArrowRight class="size-4" /></a>
                                         {:else if item.id === 'stays'}

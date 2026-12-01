@@ -75,13 +75,26 @@ test('itinerary stops are the days the page lists, in order, each place a Touris
 	const list = byType(seo, 'TouristTrip')!.itinerary;
 	assert.equal(list.numberOfItems, 2);
 	assert.deepEqual(list.itemListElement.map((item: { name: string }) => item.name), ['Day 1: Arrive', 'Day 2: Serengeti']);
-	// The page shows the place's name only and does not link it, so no url, @id or coordinates.
+	// Without published destinations the page shows the place's name only, so no url, @id or coordinates.
 	assert.deepEqual(list.itemListElement[0].item, { '@type': 'TouristDestination', name: 'Arusha' });
 	assert.equal(list.itemListElement[0].description, undefined);
 	assert.equal(list.itemListElement[1].description, 'Full & long day');
 	assert.equal(list.itemListElement[1].item, undefined);
 	assert.equal(itinerarySchema([]), null);
 	assert.equal(itinerarySchema([{ id: 'c', day_number: 3, title: '  ' }])?.itemListElement[0].name, 'Day 3');
+});
+
+test('an itinerary place the page links to its guide carries the guide address', () => {
+	const days = [
+		{ id: 'a', day_number: 1, title: 'Arrive', destination: { id: 'x', name: 'Arusha', slug: 'old-arusha' } },
+		{ id: 'b', day_number: 2, title: 'Tarangire', destination: { id: 'draft', name: 'Tarangire', slug: 'tarangire' } }
+	];
+	const seo = tourSeo(tour({ itinerary_days: days }), 'https://site.test/fr', '/x.jpg', { destinations: [{ id: 'x', slug: 'arusha' }, { id: 'y', slug: 'tarangire' }] });
+	const list = byType(seo, 'TouristTrip')!.itinerary;
+	assert.deepEqual(list.itemListElement[0].item, { '@type': 'TouristDestination', name: 'Arusha', url: 'https://site.test/fr/destinations/arusha' });
+	// Not a published destination (matched by id): a name only.
+	assert.deepEqual(list.itemListElement[1].item, { '@type': 'TouristDestination', name: 'Tarangire' });
+	assert.deepEqual(itinerarySchema(days, { origin: 'https://site.test', destinations: [] })?.itemListElement[0].item, { '@type': 'TouristDestination', name: 'Arusha' });
 });
 
 test('the WebPage carries the CMS modified time and points to the trip and the company', () => {
