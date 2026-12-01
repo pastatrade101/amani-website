@@ -4,6 +4,7 @@
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import CardSlider from '$lib/components/card-slider.svelte';
 	import JournalCrumbs from '$lib/components/journal/journal-crumbs.svelte';
+	import JournalIndex from '$lib/components/journal/journal-index.svelte';
 	import JournalPostCard from '$lib/components/journal/journal-post-card.svelte';
 	import JournalTopicCard from '$lib/components/journal/journal-topic-card.svelte';
 	import { cdnUrl } from '$lib/admin/img';
@@ -72,6 +73,12 @@
 			{#snippet card(post)}<JournalPostCard {post} />{/snippet}
 		</CardSlider>
 	</section>
+
+	<section class="journal-section journal-every page-container" aria-labelledby="journal-every" data-motion="reveal">
+		<h2 id="journal-every" class="home-heading">All articles</h2>
+		<p class="section-intro">Every article in the journal, by topic, newest first.</p>
+		<JournalIndex topics={data.topics} unfiled={data.unfiled} />
+	</section>
 </main>
 <SiteFooter visible={chrome.visible} destinations={chrome.destinations} onInterest={chooseInterest} />
 
@@ -81,7 +88,10 @@
 	.journal-head p { margin: 14px auto 0; max-width: 60ch; font-size: var(--text-lead); line-height: 1.7; color: var(--muted-foreground); text-wrap: pretty; }
 	.journal-section { padding-bottom: 64px; }
 	.journal-section h2 { margin-bottom: 24px; }
-	.journal-latest { padding-top: 48px; border-top: 1px solid var(--border); padding-bottom: 80px; }
+	.journal-latest, .journal-every { padding-top: 48px; border-top: 1px solid var(--border); }
+	.journal-every { padding-bottom: 80px; }
+	.journal-every h2 { margin-bottom: 8px; }
+	.section-intro { margin: 0 0 24px; font-size: var(--text-base); color: var(--muted-foreground); }
 	:global(.journal-topics-front), :global(.journal-post-grid) { display: grid; gap: 20px; }
 	@media (min-width: 768px) {
 		:global(.journal-topics-front), :global(.journal-post-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -102,6 +112,7 @@
 	@media (max-width: 767px) {
 		.journal-head { padding-top: 36px; padding-bottom: 28px; }
 		.journal-section { padding-bottom: 48px; }
-		.journal-latest { padding-top: 36px; padding-bottom: 56px; }
+		.journal-latest, .journal-every { padding-top: 36px; }
+		.journal-every { padding-bottom: 56px; }
 	}
 </style>

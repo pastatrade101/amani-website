@@ -60,6 +60,26 @@ export function journalTopics(categories: JournalCategory[], posts: JournalPost[
 		.filter((topic) => topic.count > 0);
 }
 
+/** Articles that sit in none of `topics` (no topic, or one not published), newest first: the journal index lists them last. */
+export function postsOutsideTopics(topics: Pick<JournalTopic, 'posts'>[], posts: JournalPost[]): JournalPost[] {
+	const filed = new Set(topics.flatMap((topic) => topic.posts.map((post) => post.id)));
+	return byNewest(posts).filter((post) => !filed.has(post.id));
+}
+
+/**
+ * The articles either side of `post` in its topic, by date: `older` was
+ * published before it, `newer` after it. Both are null for an article without
+ * a topic, and at the ends of the topic.
+ */
+export function topicNeighbours(post: Pick<JournalPost, 'id' | 'category_id' | 'blog_categories'>, posts: JournalPost[]): { older: JournalPost | null; newer: JournalPost | null } {
+	const topicId = post.category_id || post.blog_categories?.id;
+	if (!topicId) return { older: null, newer: null };
+	const same = byNewest(posts).filter((item) => (item.category_id || item.blog_categories?.id) === topicId);
+	const at = same.findIndex((item) => item.id === post.id);
+	if (at < 0) return { older: null, newer: null };
+	return { older: same[at + 1] ?? null, newer: at > 0 ? same[at - 1] : null };
+}
+
 /** An article another page points to: its title, address, summary and photo (a CMS address; pass it through cdnUrl). */
 export type JournalMention = { title: string; href: string; excerpt: string; image: string | null };
 

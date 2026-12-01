@@ -46,6 +46,7 @@
 			{/if}
 			<div class="intro-actions">
 				<Button variant="safari" class="h-12 px-7" {href}>{section.button_text || 'Plan My Safari'}<ArrowRight class="size-4" /></Button>
+				<a class="home-see-all intro-about" href="/about">More about Key2africa <ArrowRight /></a>
 				{#if footnote}<p class="intro-note">{footnote}</p>{/if}
 			</div>
 		</div>
@@ -82,5 +83,6 @@
 		.intro-lede { font-size: var(--text-base); }
 		.intro-actions { flex-direction: column; align-items: stretch; }
 		.intro-note { max-width: none; text-align: center; }
+		.intro-about { justify-content: center; }
 	}
 </style>

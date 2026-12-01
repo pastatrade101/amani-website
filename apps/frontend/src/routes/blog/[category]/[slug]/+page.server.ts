@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit';
-import { postHref, relatedPosts } from '$lib/journal';
+import { postHref, relatedPosts, topicNeighbours } from '$lib/journal';
 import { loadJournalCopy, loadJournalIndex, loadJournalPost } from '$lib/server/journal';
 import { loadSiteChrome } from '$lib/server/site-chrome';
 import type { PageServerLoad } from './$types';
@@ -10,5 +10,5 @@ export const load: PageServerLoad = async ({ fetch, params, url }) => {
 	if (!post) error(404, 'Article not found');
 	const canonical = postHref(post);
 	if (canonical !== `/blog/${params.category}/${params.slug}`) redirect(301, `${canonical}${url.search}`);
-	return { siteOrigin: url.origin, chrome, copy, post, related: relatedPosts(post, journal.posts) };
+	return { siteOrigin: url.origin, chrome, copy, post, related: relatedPosts(post, journal.posts), neighbours: topicNeighbours(post, journal.posts) };
 };

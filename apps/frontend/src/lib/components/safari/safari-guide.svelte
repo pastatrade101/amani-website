@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ArrowUpRight } from '@lucide/svelte';
 	import RichText from '$lib/components/tours/rich-text.svelte';
-	import { textContent } from '$lib/home-content';
+	import { GUIDE_PATH, textContent } from '$lib/home-content';
 	import { activityCost } from '$lib/optional-activities';
 	import { SAFARI_STYLES, formatPrice, styleOf, type PricingSeason, type SafariStyle } from '$lib/safari-pricing';
 	import { mealsLabel, stayFor } from '$lib/tour-itinerary';
@@ -78,6 +78,7 @@
 		<div class="sp-head guide-heading">
 			<h2 id="guide-title" class="sp-h2">Important information before you book</h2>
 			<p class="sp-sub">The practical details of the {tour.title}, gathered in one place.</p>
+			<p class="sp-sub guide-more">For costs, trip lengths and what a safari includes in general, <a href={GUIDE_PATH}>read our safari planning guide</a>.</p>
 		</div>
 		<div class="guide-layout">
 			<nav class="guide-nav" aria-label="Before you book">
@@ -144,6 +145,9 @@
 	th { padding: 14px 16px; background: #efeadd; font-weight: 600; text-align: left; color: var(--sp-ink); }
 	td { padding: 14px 16px; border-top: 1px solid var(--sp-line-soft); vertical-align: top; color: var(--sp-muted); }
 	td:first-child { font-weight: 600; white-space: nowrap; color: var(--sp-ink); }
+	.sp-sub.guide-more { margin-top: 8px; }
+	.guide-more a { font-weight: 600; color: var(--sp-ink); text-decoration: none; }
+	.guide-more a:hover { color: #7b6500; }
 	.guide-cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 36px; padding: 24px 28px; border-radius: var(--radius-surface); background: #fff; border: 1px solid var(--sp-line); }
 	.guide-cta p { margin: 0; font-size: var(--text-base); line-height: 1.7; color: var(--sp-muted); }
 	.guide-cta a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 12px 26px; border-radius: var(--radius-control); background: var(--sp-sun); color: #2b2722; font-size: var(--text-sm); font-weight: 700; text-decoration: none; white-space: nowrap; }

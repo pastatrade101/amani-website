@@ -10,6 +10,7 @@
 	import CardSlider from '$lib/components/card-slider.svelte';
 	import TourSectionNav from '$lib/components/tours/tour-section-nav.svelte';
 	import StayCard from '$lib/components/stays/stay-card.svelte';
+	import StayNameList from '$lib/components/stays/stay-name-list.svelte';
 	import StayAmenities from '$lib/components/stays/detail/stay-amenities.svelte';
 	import StayGlance from '$lib/components/stays/detail/stay-glance.svelte';
 	import StayHero from '$lib/components/stays/detail/stay-hero.svelte';
@@ -24,6 +25,7 @@
 	import { siteInfo } from '$lib/site-info';
 	import { bestForLabels, overnightNote, stayGallery, staysHref, stayStyle, stayTypeLabel, styleLabel, tourCategories, whyPhotoIndex, type StayGalleryPhoto } from '$lib/stay-content';
 	import { staySeo, stayGuidePlace } from '$lib/stay-seo';
+	import { shownNearbyStays } from '$lib/stay-links';
 	import { onwardStyleHref } from '$lib/place-links';
 	import { placeSafarisLink } from '$lib/safari-collections';
 	import { provideAutolinks } from '$lib/autolink-context';
@@ -89,7 +91,9 @@
 	const safarisTo = (area: { id: string; slug?: string | null }) => placeSafarisLink(area, data.safariCounts?.[area.id] ?? 0);
 	// No safari link for a place no safari visits; while the counts can't be read, keep it.
 	const hasSafaris = (id: string) => !data.safariCounts || (data.safariCounts[id] ?? 0) > 0;
-	let nearby = $derived((stay.nearby_stays ?? []).filter((other) => other.id !== stay.id).slice(0, 3));
+	let nearby = $derived(shownNearbyStays(stay));
+	// Every other published stay at the place, A to Z, as linked names under the cards (from the server).
+	let moreStays = $derived(data.moreStays);
 	// The stay's destination first, then the others it is linked to, once each.
 	let areas = $derived(
 		[...(place ? [place] : []), ...(stay.related_destinations ?? [])]
@@ -116,7 +120,7 @@
 		...(photos.length >= 3 ? [{ id: 'photos', label: 'Photos' }] : []),
 		...(amenities.length ? [{ id: 'amenities', label: 'Amenities' }] : []),
 		...(tours.length ? [{ id: 'safaris', label: 'Safaris' }] : []),
-		...(nearby.length ? [{ id: 'nearby', label: 'Nearby stays' }] : []),
+		...(nearby.length || moreStays.length ? [{ id: 'nearby', label: 'Nearby stays' }] : []),
 		{ id: 'explore', label: 'Explore' }
 	]);
 	// Anchors that exist here; the header and footer send every other anchor to the home page.
@@ -213,7 +217,7 @@
 		</section>
 	{/if}
 
-	{#if nearby.length}
+	{#if nearby.length || moreStays.length}
 		<section id="nearby" class="scroll-mt-14 border-t border-navy/10 bg-white py-16 md:py-24" aria-labelledby="nearby-title">
 			<div class="page-container">
 				<div data-motion="reveal" class="flex flex-wrap items-end justify-between gap-5">
@@ -222,11 +226,21 @@
 					</div>
 					{#if place}<Button href={staysHref({}, { destination_id: place.id })} variant="outline" class="h-11 px-5">See all stays in {placeShort} <ArrowRight class="size-4" /></Button>{/if}
 				</div>
-				<div class="mt-8 grid gap-2.5 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
-					{#each nearby as other (other.id)}
-						<StayCard stay={other} destination={placeDetails} compact />
-					{/each}
-				</div>
+				{#if nearby.length}
+					<div class="mt-8 grid gap-2.5 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
+						{#each nearby as other (other.id)}
+							<StayCard stay={other} destination={placeDetails} compact />
+						{/each}
+					</div>
+				{/if}
+				{#if moreStays.length}
+					{#if nearby.length}
+						<h3 id="more-stays-title" class="mt-12 text-sm font-semibold text-navy md:mt-14">Also in {placeShort || 'the area'}</h3>
+						<div class="mt-3"><StayNameList links={moreStays} labelledby="more-stays-title" /></div>
+					{:else}
+						<div class="mt-8 sm:mt-10"><StayNameList links={moreStays} labelledby="nearby-title" /></div>
+					{/if}
+				{/if}
 			</div>
 		</section>
 	{/if}

@@ -3,6 +3,7 @@
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import JournalArticle from '$lib/components/journal/journal-article.svelte';
 	import JournalCrumbs from '$lib/components/journal/journal-crumbs.svelte';
+	import JournalNeighbours from '$lib/components/journal/journal-neighbours.svelte';
 	import { provideAutolinks } from '$lib/autolink-context';
 	import { categoryHref, postHref } from '$lib/journal';
 	import type { PageProps } from './$types';
@@ -37,5 +38,6 @@
 		]}
 	/>
 	<JournalArticle post={data.post} related={data.related} origin={data.siteOrigin} {copy} />
+	<JournalNeighbours topic={topic ?? null} older={data.neighbours.older} newer={data.neighbours.newer} />
 </main>
 <SiteFooter visible={chrome.visible} destinations={chrome.destinations} onInterest={chooseInterest} />

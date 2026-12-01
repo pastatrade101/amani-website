@@ -4,15 +4,15 @@ import { sitePages, type SitePage, type SitePageLists } from '$lib/site-pages';
 import type { Paginated } from '$lib/types/api';
 
 const CACHE_MS = 10 * 60 * 1000;
-let cached: { pages: SitePage[]; until: number } | null = null;
+let cached: { lists: SitePageLists; pages: SitePage[]; until: number } | null = null;
 
 /**
- * Every public page for the sitemaps, read from the published CMS lists and
- * kept for ten minutes. A list that fails is left out rather than failing the
- * sitemaps, and a failed read is not cached.
+ * The published CMS lists every public page is built from (the sitemaps and
+ * /llms.txt), kept for ten minutes. A list that fails comes back empty with
+ * `failed` set, and a failed read is not cached.
  */
-export async function sitemapPages(fetch: typeof globalThis.fetch): Promise<SitePage[]> {
-	if (cached && cached.until > Date.now()) return cached.pages;
+export async function publishedLists(fetch: typeof globalThis.fetch): Promise<{ lists: SitePageLists; pages: SitePage[]; failed: boolean }> {
+	if (cached && cached.until > Date.now()) return { lists: cached.lists, pages: cached.pages, failed: false };
 	let failed = false;
 	const list = <T>(path: string) =>
 		readAllPages<T>((page) => apiGet<Paginated<T>>(`${path}&limit=100&page=${page}`, fetch)).catch((): T[] => {
@@ -28,9 +28,18 @@ export async function sitemapPages(fetch: typeof globalThis.fetch): Promise<Site
 		// Safari styles, for their collection pages (/safaris/{slug}).
 		list<NonNullable<SitePageLists['styles']>[number]>('categories?status=published')
 	]);
-	const pages = sitePages({ tours, destinations, stays, categories, posts, styles });
-	if (!failed) cached = { pages, until: Date.now() + CACHE_MS };
-	return pages;
+	const lists: SitePageLists = { tours, destinations, stays, categories, posts, styles };
+	const pages = sitePages(lists);
+	if (!failed) cached = { lists, pages, until: Date.now() + CACHE_MS };
+	return { lists, pages, failed };
+}
+
+/**
+ * Every public page for the sitemaps. A list that fails is left out rather
+ * than failing the sitemaps.
+ */
+export async function sitemapPages(fetch: typeof globalThis.fetch): Promise<SitePage[]> {
+	return (await publishedLists(fetch)).pages;
 }
 
 export const SITEMAP_HEADERS = { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' };

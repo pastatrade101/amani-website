@@ -7,7 +7,7 @@
 	import SiteFooter from '$lib/components/home/site-footer.svelte';
 	import HomeReviews from '$lib/components/home/home-reviews.svelte';
 	import { PHOTO } from '$lib/media-photos';
-	import { safeUrl, textContent } from '$lib/home-content';
+	import { GUIDE_PATH, safeUrl, textContent } from '$lib/home-content';
 	import { refreshSections } from '$lib/homepage-refresh';
 	import { planHref } from '$lib/planner/plan-href';
 	import type { HomepageSection } from '$lib/types/api';
@@ -164,6 +164,7 @@
 			<div class="section-head" data-motion="reveal">
 				<h2 id="how-title" class="home-heading">{brand(how?.title) || 'How a trip comes together'}</h2>
 				{#if brand(textContent(how?.content))}<p class="body">{brand(textContent(how?.content))}</p>{/if}
+				<p class="body catalogue">What a safari costs, how long to go for and what is included are set out in our <a href={GUIDE_PATH}>Tanzania safari guide</a>.</p>
 			</div>
 			{#if steps.length}
 				<div class="steps-wrap">

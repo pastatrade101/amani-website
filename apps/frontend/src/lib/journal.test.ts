@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { articleLayout, articlesMentioning, categoryHref, journalDate, journalTopics, postHref, readingMinutes, relatedPosts, type JournalPost } from './journal';
+import { articleLayout, articlesMentioning, categoryHref, journalDate, journalTopics, postHref, postsOutsideTopics, readingMinutes, relatedPosts, topicNeighbours, type JournalPost } from './journal';
 
 const cat = (id: string, sort_order: number) => ({ id, name: id, slug: id, sort_order });
 const post = (id: string, category: string | null, published_at: string, photo?: string): JournalPost => ({
@@ -29,6 +29,25 @@ test('topics keep the CMS order, borrow their newest photo and leave out empty o
 test('related reading prefers the same topic, then the newest elsewhere', () => {
 	const posts = [post('me', 'a', '2026-01-01'), post('a1', 'a', '2025-01-01'), post('b1', 'b', '2026-03-01'), post('b2', 'b', '2026-02-01')];
 	assert.deepEqual(relatedPosts(posts[0], posts).map((p) => p.id), ['a1', 'b1', 'b2']);
+});
+
+test('the journal index lists the articles outside every topic last, newest first', () => {
+	const posts = [post('a1', 'a', '2026-01-01'), post('loose-old', null, '2025-01-01'), post('hidden', 'unpublished', '2026-03-01'), post('loose-new', null, '2026-02-01')];
+	const topics = journalTopics([cat('a', 0)], posts);
+	assert.deepEqual(postsOutsideTopics(topics, posts).map((p) => p.id), ['hidden', 'loose-new', 'loose-old']);
+	assert.deepEqual(postsOutsideTopics(journalTopics([cat('a', 0)], [posts[0]]), [posts[0]]), []);
+});
+
+test('an article’s neighbours are the older and newer articles in its topic', () => {
+	const posts = [post('mid', 'a', '2026-02-01'), post('old', 'a', '2026-01-01'), post('other', 'b', '2026-02-15'), post('new', 'a', '2026-03-01')];
+	const ids = (n: ReturnType<typeof topicNeighbours>) => [n.older?.id ?? null, n.newer?.id ?? null];
+	assert.deepEqual(ids(topicNeighbours(posts[0], posts)), ['old', 'new']);
+	assert.deepEqual(ids(topicNeighbours(posts[1], posts)), [null, 'mid']);
+	assert.deepEqual(ids(topicNeighbours(posts[3], posts)), ['mid', null]);
+	assert.deepEqual(ids(topicNeighbours(posts[2], posts)), [null, null]);
+	// Found by the joined topic when the card has no category id.
+	assert.deepEqual(ids(topicNeighbours({ id: 'mid', category_id: null, blog_categories: { id: 'a', name: 'a', slug: 'a' } }, posts)), ['old', 'new']);
+	assert.deepEqual(ids(topicNeighbours(post('loose', null, '2026-01-01'), posts)), [null, null]);
 });
 
 test('an article is split at its h2 headings, sanitised, with unique anchors', () => {
