@@ -24,8 +24,13 @@
 	import { languageAlternates, languageOf, preferredAddress, stripLanguage, translatedHref } from '$lib/languages';
 	import { keepLinksInLanguage, savedLanguage } from '$lib/language-preference';
 	import { keepTranslatedTitle } from '$lib/translated-title';
+	import { holdTranslation } from '$lib/keep-translation';
 
 	let { children, data } = $props();
+	// On a translated page, note GTranslate's words now, before the routes
+	// hydrate and write their English values over them; put them back on mount.
+	const restoreTranslation = browser ? holdTranslation(window.location.pathname) : () => {};
+	onMount(() => restoreTranslation());
 	if (browser) {
 		// A visitor who picked a language in the menu opens English pages in that
 		// language (picking English again clears it).
