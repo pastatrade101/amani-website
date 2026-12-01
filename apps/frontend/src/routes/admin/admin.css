@@ -1,0 +1,16 @@
+/*
+ * The CMS's stylesheet, loaded only under /admin, after the public one
+ * (routes/layout.css), which leaves the CMS's files out of its scan.
+ *
+ * Its utilities come from a scan of the whole app, not the CMS alone: loaded
+ * second, they then repeat every class the CMS shares with the public site in
+ * Tailwind's own order, so a shared class never ends up after a responsive
+ * variant it should come before. No preflight or base rules: the public sheet
+ * already has them.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "shadcn-svelte/tailwind.css";
+@import "tw-animate-css";
+@import "$lib/styles/theme.css";
+@import "$lib/admin/admin-theme.css";

@@ -1,38 +1,4 @@
-/* Compatibility tokens for the restored CMS, using the Key2africa palette. */
-@theme inline {
-  --color-charcoal: #312c26;
-  --color-moss: #5b794c;
-  --color-skywash: #f5f2eb;
-  --color-surface: rgb(var(--c-surface));
-  --color-canvas: rgb(var(--c-canvas));
-  --color-heading: rgb(var(--c-heading));
-  --color-deep-green: rgb(var(--c-deep-green));
-  --color-forest: rgb(var(--c-forest));
-  --color-brand-gold: rgb(var(--c-brand-gold));
-  --color-gold-hover: rgb(var(--c-gold-hover));
-  --color-ink: rgb(var(--c-ink));
-  --color-clay: rgb(var(--c-clay));
-  --color-sand: rgb(var(--c-sand));
-  --color-savanna: rgb(var(--c-savanna));
-  --font-admin: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --shadow-soft: 0 18px 50px rgb(52 47 41 / .08);
-  --shadow-card: 0 1px 3px rgb(52 47 41 / .06);
-  --shadow-card-hover: 0 8px 24px rgb(52 47 41 / .1);
-}
-:root {
-  --c-surface: 255 255 255;
-  --c-canvas: 248 247 244;
-  --c-heading: 37 34 29;
-  --c-deep-green: 37 34 29;
-  --c-forest: 57 51 43;
-  --c-brand-gold: 246 210 27;
-  --c-gold-hover: 220 183 20;
-  --c-ink: 51 47 41;
-  --c-clay: 161 83 35;
-  --c-sand: 245 242 235;
-  --c-savanna: 235 229 219;
-}
+/* The CMS's own rules: its shell, sidebar, editors and dialogs. Only /admin loads them (routes/admin/admin.css). */
 .key2africa-admin { min-height: 100dvh; color: rgb(var(--c-ink)); background: rgb(var(--c-canvas)); }
 .key2africa-admin a { text-decoration: none; }
 .key2africa-admin h1, .key2africa-admin h2, .key2africa-admin h3, .key2africa-admin h4 { font-family: var(--font-admin); }

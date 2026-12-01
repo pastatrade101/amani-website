@@ -1,4 +1,5 @@
 <script lang="ts">
+  import './admin.css';
   import { Button as CmsButton } from '$lib/components/ui/button';
 
   import { onMount } from 'svelte';

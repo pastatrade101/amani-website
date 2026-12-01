@@ -1,0 +1,144 @@
+/*
+ * Tailwind's theme for the whole app: the tokens behind utility classes
+ * (bg-primary, text-ink, font-display…). Imported by the public stylesheet
+ * (routes/layout.css) and the CMS's own (routes/admin/admin.css), so a class
+ * means the same in both. Values live in :root (layout.css, cms-tokens.css).
+ */
+
+/* Compatibility tokens for the restored CMS, using the Key2africa palette (public pages use some too).
+   First, so the site's own tokens below win where both name one (--font-display). */
+@theme inline {
+  --color-charcoal: #312c26;
+  --color-moss: #5b794c;
+  --color-skywash: #f5f2eb;
+  --color-surface: rgb(var(--c-surface));
+  --color-canvas: rgb(var(--c-canvas));
+  --color-heading: rgb(var(--c-heading));
+  --color-deep-green: rgb(var(--c-deep-green));
+  --color-forest: rgb(var(--c-forest));
+  --color-brand-gold: rgb(var(--c-brand-gold));
+  --color-gold-hover: rgb(var(--c-gold-hover));
+  --color-ink: rgb(var(--c-ink));
+  --color-clay: rgb(var(--c-clay));
+  --color-sand: rgb(var(--c-sand));
+  --color-savanna: rgb(var(--c-savanna));
+  --font-admin: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --shadow-soft: 0 18px 50px rgb(52 47 41 / .08);
+  --shadow-card: 0 1px 3px rgb(52 47 41 / .06);
+  --shadow-card-hover: 0 8px 24px rgb(52 47 41 / .1);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Editorial serif for page and section headings, quotes and fact values. */
+  --font-display: var(--font-sans);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-navy: var(--navy);
+  /* Two corners for the public site (see --radius-control / --radius-surface
+     in :root); the CMS keeps its own scale in admin-theme.css. */
+  --radius-sm: var(--ui-radius-sm);
+  --radius-md: var(--ui-radius-md);
+  --radius-lg: var(--ui-radius-lg);
+  --radius-xl: var(--ui-radius-xl);
+  --radius-2xl: var(--ui-radius-2xl);
+  --radius-3xl: var(--ui-radius-3xl);
+  --radius-4xl: var(--ui-radius-4xl);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Legacy cool utilities use the same warm neutral scale throughout the app. */
+@theme inline {
+  --color-blue-50: var(--color-stone-50);
+  --color-blue-100: var(--color-stone-100);
+  --color-blue-200: var(--color-stone-200);
+  --color-blue-300: var(--color-stone-300);
+  --color-blue-400: var(--color-stone-400);
+  --color-blue-500: var(--color-stone-500);
+  --color-blue-600: var(--color-stone-600);
+  --color-blue-700: var(--color-stone-700);
+  --color-blue-800: var(--color-stone-800);
+  --color-blue-900: var(--color-stone-900);
+  --color-blue-950: var(--color-stone-950);
+  --color-sky-50: var(--color-stone-50);
+  --color-sky-100: var(--color-stone-100);
+  --color-sky-200: var(--color-stone-200);
+  --color-sky-300: var(--color-stone-300);
+  --color-sky-400: var(--color-stone-400);
+  --color-sky-500: var(--color-stone-500);
+  --color-sky-600: var(--color-stone-600);
+  --color-sky-700: var(--color-stone-700);
+  --color-sky-800: var(--color-stone-800);
+  --color-sky-900: var(--color-stone-900);
+  --color-sky-950: var(--color-stone-950);
+  --color-cyan-50: var(--color-stone-50);
+  --color-cyan-100: var(--color-stone-100);
+  --color-cyan-200: var(--color-stone-200);
+  --color-cyan-300: var(--color-stone-300);
+  --color-cyan-400: var(--color-stone-400);
+  --color-cyan-500: var(--color-stone-500);
+  --color-cyan-600: var(--color-stone-600);
+  --color-cyan-700: var(--color-stone-700);
+  --color-cyan-800: var(--color-stone-800);
+  --color-cyan-900: var(--color-stone-900);
+  --color-cyan-950: var(--color-stone-950);
+  --color-indigo-50: var(--color-stone-50);
+  --color-indigo-100: var(--color-stone-100);
+  --color-indigo-200: var(--color-stone-200);
+  --color-indigo-300: var(--color-stone-300);
+  --color-indigo-400: var(--color-stone-400);
+  --color-indigo-500: var(--color-stone-500);
+  --color-indigo-600: var(--color-stone-600);
+  --color-indigo-700: var(--color-stone-700);
+  --color-indigo-800: var(--color-stone-800);
+  --color-indigo-900: var(--color-stone-900);
+  --color-indigo-950: var(--color-stone-950);
+  --color-slate-50: var(--color-stone-50);
+  --color-slate-100: var(--color-stone-100);
+  --color-slate-200: var(--color-stone-200);
+  --color-slate-300: var(--color-stone-300);
+  --color-slate-400: var(--color-stone-400);
+  --color-slate-500: var(--color-stone-500);
+  --color-slate-600: var(--color-stone-600);
+  --color-slate-700: var(--color-stone-700);
+  --color-slate-800: var(--color-stone-800);
+  --color-slate-900: var(--color-stone-900);
+  --color-slate-950: var(--color-stone-950);
+}

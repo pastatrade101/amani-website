@@ -1,0 +1,14 @@
+/* The CMS palette's values (rgb channels), read by the theme's brand colours (lib/styles/theme.css) on every page. */
+:root {
+  --c-surface: 255 255 255;
+  --c-canvas: 248 247 244;
+  --c-heading: 37 34 29;
+  --c-deep-green: 37 34 29;
+  --c-forest: 57 51 43;
+  --c-brand-gold: 246 210 27;
+  --c-gold-hover: 220 183 20;
+  --c-ink: 51 47 41;
+  --c-clay: 161 83 35;
+  --c-sand: 245 242 235;
+  --c-savanna: 235 229 219;
+}
