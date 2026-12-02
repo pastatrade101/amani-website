@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { cdnUrl } from '$lib/admin/img';
 	import { PHOTO } from '$lib/media-photos';
-	import { onDestroy } from 'svelte';
-	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper } from '@lucide/svelte';
-	import { destinationHref } from '$lib/destination-content';
+	import { onDestroy, type Component } from 'svelte';
+	import './mega-menu.css';
+	import { ladder } from '$lib/image-ladder';
+	import { isIndexable, lengthHref, placeSafarisHref } from '$lib/safari-collections';
+	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper, Route, MessageCircle, Phone, Mail, Clock, Star } from '@lucide/svelte';
+	import { destinationHref, destinationImage } from '$lib/destination-content';
 	import { styleLink } from '$lib/collection-links';
-	import { chromeLinksData, MENU_STYLES, styleLinksByCount } from '$lib/footer-links';
+	import { bySafaris, chromeLinksData, MENU_STYLES, styleLinksByCount } from '$lib/footer-links';
 	import { siteInfo } from '$lib/site-info';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
@@ -121,7 +124,7 @@
 		return [tourDuration(tour.duration_days), price ? `From ${price}` : 'On request'].filter(Boolean).join(' · ');
 	}
 	// Featured stays come first; only a stay's own photo is used, never a stand-in.
-	let menuStays = $derived([...stays].sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured))).slice(0, 4));
+	let menuStays = $derived([...stays].sort((a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured))).slice(0, 6));
 	// Only call them featured when they are; before that the page passes its first stays.
 	let staysHeading = $derived(menuStays.some((stay) => stay.is_featured) ? 'Featured stays' : 'Places to stay');
 	const stayMeta = (stay: Stay) => [stayTypeLabel(stay.lodge_type), stay.destinations?.name?.trim() || stayLocation(stay)].filter(Boolean).join(' · ');
@@ -133,8 +136,113 @@
 		if (id === 'stays' || id === 'destinations') return path === `/${id}` || path.startsWith(`/${id}/`);
 		if (id === 'guide') return path === GUIDE_PATH;
 		if (id === 'journal') return path === '/blog' || path.startsWith('/blog/');
+		if (id === 'about' || id === 'contact') return path === `/${id}`;
 		return false;
 	}
+	/*
+	 * The desktop mega menus (styles: ./mega-menu.css). Every row that has a
+	 * photo puts it in the large preview on the right while it is pointed at or
+	 * focused; until then the preview shows the menu's own lead (the featured
+	 * safari, a featured stay, a place to start).
+	 */
+	type MenuCard = { key: string; href: string; image: string; title: string; meta?: string; cta: string; interest?: string };
+	let shown = $state<MenuCard | null>(null);
+	const point = (card: MenuCard) => { if (card.image) shown = card; };
+	let counts = $derived(chromeLinksData(page.data).counts);
+	let chromeExtra = $derived((page.data.chrome ?? {}) as { stylePhotos?: Record<string, string>; totalTours?: number | null });
+	let totalTours = $derived(chromeExtra.totalTours ?? 0);
+	// Styles with published safaris, the most first, each with a photo from its own safaris.
+	let styleTiles = $derived.by((): MenuCard[] => {
+		const photos = chromeExtra.stylePhotos ?? {};
+		const counted = counts?.styles;
+		return categories
+			.map((category, order) => ({ category, order, count: counted?.[category.id] ?? 0 }))
+			.filter(({ count }) => !counted || count > 0)
+			.sort((a, b) => b.count - a.count || a.order - b.order)
+			.slice(0, 8)
+			.map(({ category, count }) => ({ key: `s:${category.id}`, href: styleLink(category), image: photos[category.id] ?? '', title: category.name, meta: counted ? safariCount(count) : '', cta: counted ? `See ${safariCount(count)}` : 'See the safaris' }));
+	});
+	// Lengths with a page of their own, shortest first: drawn as bars.
+	let lengthBars = $derived((counts?.lengths ?? []).filter((item) => item.days > 0 && isIndexable(item.count)).sort((a, b) => a.days - b.days).map((item) => ({ ...item, href: lengthHref(item.days) })));
+	let mostAtOneLength = $derived(Math.max(1, ...lengthBars.map((bar) => bar.count)));
+	// Places whose safaris page exists, the most safaris first.
+	let placeRows = $derived.by((): MenuCard[] => {
+		const counted = counts?.places;
+		if (!counted) return [];
+		return destinations
+			.map((destination, order) => ({ destination, order, count: counted[destination.id] ?? 0 }))
+			.filter(({ destination, count }) => destination.slug && isIndexable(count))
+			.sort((a, b) => b.count - a.count || a.order - b.order)
+			.slice(0, 6)
+			.map(({ destination, count }) => ({ key: `p:${destination.id}`, href: placeSafarisHref(destination.slug), image: destinationImage(destination), title: destination.name, meta: safariCount(count), cta: `See ${safariCount(count)}` }));
+	});
+	let stayRows = $derived(menuStays.map((stay): MenuCard => ({ key: `st:${stay.id}`, href: `/stays/${encodeURIComponent(stay.slug)}`, image: ownStayPhoto(stay), title: stay.name, meta: stayMeta(stay), cta: 'See this stay' })));
+	let experienceRows = $derived(experienceGroups.map((group): MenuCard => ({ key: `e:${group.title}`, href: enquiryHref, image: group.image, title: group.title, meta: group.description, cta: 'Plan it into your safari', interest: group.title })));
+	let activityRows = $derived(activities.slice(0, 6).map((activity): MenuCard => ({ key: `a:${activity.id ?? activity.name}`, href: enquiryHref, image: safeUrl(activity.image_url_thumbnail || activity.image_url || activity.hero_image_url, ''), title: activity.name, cta: 'Add it to your safari', interest: activity.name })));
+	let circuitRows = $derived(circuits.map(({ group }): MenuCard => ({ key: `c:${group.circuit}`, href: `/destinations?circuit=${group.circuit}#destination-results`, image: group.image, title: group.title, meta: `${group.description} · ${placeCount(destinations.filter((destination) => circuitFor(destination) === group.circuit).length)}`, cta: 'Explore the circuit' })));
+	let popularPlaces = $derived(bySafaris(homeFirst(destinations), counts).slice(0, 6).map((destination): MenuCard => {
+		const count = counts?.places[destination.id] ?? 0;
+		return { key: `v:${destination.id}`, href: destinationHref(destination), image: destinationImage(destination), title: destination.name, meta: count ? safariCount(count) : destination.country?.trim() || '', cta: 'Read the guide' };
+	}));
+	let previewDefault = $derived.by((): MenuCard | null => {
+		if (menu === 'tours') {
+			const tour = menuTours[0];
+			if (!tour) return { key: 'd:tours', href: '/tours', image: PHOTO.balloonPlains, title: 'Ready-made journeys, shaped around you', cta: 'Browse all tours' };
+			const price = tourFromPrice(tour);
+			return { key: 'd:tours', href: `/tours/${encodeURIComponent(tour.slug)}`, image: menuPhotos[0], title: tour.title, meta: [tourDuration(tour.duration_days), price ? `From ${price}` : ''].filter(Boolean).join(' · '), cta: 'View the itinerary' };
+		}
+		if (menu === 'stays') {
+			const stay = stayRows.find((row) => row.image);
+			return stay ? { ...stay, key: 'd:stays' } : { key: 'd:stays', href: '/stays', image: PHOTO.guidePicnic, title: 'Wake up somewhere wild', cta: 'Browse all stays' };
+		}
+		if (menu === 'experiences') return { key: 'd:experiences', href: enquiryHref, image: PHOTO.acaciaHaze, title: 'Extraordinary days, planned around you', cta: 'Create your safari', interest: 'A Tanzania safari' };
+		if (menu === 'destinations') return { key: 'd:destinations', href: '/destinations', image: PHOTO.wildebeest, title: abroad.length ? 'Find your corner of East Africa' : 'Find your corner of Tanzania', cta: 'Explore all destinations' };
+		return null;
+	});
+	// Moving from one open menu straight to another only swaps the card's contents.
+	let lastMenu = '';
+	let switching = $state(false);
+	$effect(() => {
+		const current = menu;
+		switching = Boolean(lastMenu && current && current !== lastMenu);
+		if (current !== lastMenu) shown = null;
+		lastMenu = current;
+	});
+	// The notch under the open item, in the header's own coordinates.
+	let notchX = $state<number | null>(null);
+	$effect(() => {
+		const current = menu;
+		const header = headerElement;
+		if (!current || !header) return;
+		const place = () => {
+			const control = header.querySelector(`[data-menu="${current}"]`);
+			if (!control) return;
+			const box = control.getBoundingClientRect();
+			notchX = (box.left + box.right) / 2 - header.getBoundingClientRect().left;
+		};
+		place();
+		window.addEventListener('resize', place);
+		return () => window.removeEventListener('resize', place);
+	});
+	// The bar above the header (wide screens): who we are and how to reach us, from Settings.
+	type ContactBar = { city: string; phone: string; phoneHref: string; email: string; whatsappUrl: string; whatsappNumber: string; hours: string };
+	let contactBar = $derived((page.data.contactBar ?? null) as ContactBar | null);
+	let review = $derived(page.data.reviewSummary as { rating: string; count: string; links: { label: string; href: string }[] } | null | undefined);
+	// The rating in the bar: the one set in Settings → Social, linked to its review site;
+	// until then the approved guest reviews' own average and count, linked to them on About.
+	let topRating = $derived.by(() => {
+		const stats = (page.data.chrome?.reviewStats ?? null) as { average: number | null; total: number } | null;
+		if (review?.rating && review.count) {
+			const site = review.links[0];
+			return { rating: review.rating, text: site ? `${review.count} reviews on ${site.label}` : `${review.count} reviews`, href: site?.href ?? '/about#reviews-section', external: Boolean(site) };
+		}
+		if (stats?.average && stats.total) return { rating: stats.average.toFixed(1), text: `${stats.total} guest ${stats.total === 1 ? 'review' : 'reviews'}`, href: '/about#reviews-section', external: false };
+		return null;
+	});
+	let servedIn = $derived.by(() => {
+		const names = ((page.data.areaServed ?? []) as string[]).filter(Boolean);
+		return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '';
+	});
 	// Labels are real links; the adjacent chevron retains the accessible disclosure.
 	function mainLink(id: string) {
 		if (id === 'tours' || id === 'stays' || id === 'destinations') return `/${id}`;
@@ -170,7 +278,47 @@
 	}
 </script>
 
-<header class="site-header" bind:this={headerElement}>
+{#snippet previewCard()}
+	{@const card = shown ?? previewDefault}
+	{#if card}
+		<div class="mm-aside">
+			<NavigationMenu.Link href={card.href} onclick={() => (card.interest ? choose(card.interest) : closeMenu())} class="mm-preview">
+				{#key card.key}
+					<img {...ladder(card.image, '340px')} alt="" width="680" height="900" decoding="async" />
+					<span class="mm-caption"><strong>{card.title}</strong>{#if card.meta}<small>{card.meta}</small>{/if}<span class="mm-cta">{card.cta} <ArrowRight /></span></span>
+				{/key}
+			</NavigationMenu.Link>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet strip(href: string, label: string, Icon: Component)}
+	<div class="mm-strip">
+		<NavigationMenu.Link {href} onclick={closeMenu} class="mm-strip-link"><span class="mm-strip-icon"><Icon strokeWidth={1.7} /></span>{label}<ArrowRight class="mm-arrow" /></NavigationMenu.Link>
+		{#if !onPlanner}<NavigationMenu.Link href={planHref({ from: 'header' })} onclick={closeMenu} data-cta="plan_my_trip" data-cta-location="mega_menu" class="mm-strip-link"><span class="mm-strip-icon"><Route strokeWidth={1.7} /></span><span class="mm-muted">Not sure yet?</span> Plan my safari<ArrowRight class="mm-arrow" /></NavigationMenu.Link>{/if}
+	</div>
+{/snippet}
+
+<div class="utility-bar">
+	<div class="utility-shell">
+		<ul class="utility-info">
+			{#if contactBar?.city}<li><MapPin aria-hidden="true" />Locally owned in {contactBar.city}{#if servedIn}<span class="utility-quiet">&nbsp;· safaris in {servedIn}</span>{/if}</li>{/if}
+			{#if contactBar?.whatsappNumber}<li><a href={contactBar.whatsappUrl} target="_blank" rel="noopener noreferrer" data-cta="whatsapp" data-cta-location="top_bar"><MessageCircle aria-hidden="true" />{contactBar.whatsappNumber}</a></li>{/if}
+			{#if contactBar?.phone}<li><a href={contactBar.phoneHref}><Phone aria-hidden="true" />{contactBar.phone}</a></li>{/if}
+			{#if contactBar?.email}<li><a href={`mailto:${contactBar.email}`}><Mail aria-hidden="true" />{contactBar.email}</a></li>{/if}
+			{#if contactBar?.hours}<li><Clock aria-hidden="true" />{contactBar.hours}</li>{/if}
+		</ul>
+		<div class="utility-actions">
+			{#if topRating}
+				{#if topRating.external}<a class="utility-rating" href={topRating.href} target="_blank" rel="noopener noreferrer"><Star aria-hidden="true" /><strong>{topRating.rating}</strong>{topRating.text}<span class="sr-only"> (opens in a new tab)</span></a>
+				{:else}<a class="utility-rating" href={topRating.href}><Star aria-hidden="true" /><strong>{topRating.rating}</strong>{topRating.text}</a>{/if}
+			{/if}
+			<LanguagePicker /><CurrencyPicker />
+		</div>
+	</div>
+</div>
+
+<header class="site-header" bind:this={headerElement} data-menu-switch={switching || undefined}>
 	<div class="header-shell" bind:this={shellElement}>
 		<a href="/" class="flex shrink-0 items-center gap-3 text-primary" aria-label={`${siteInfo.brand} home`}>
 			{#if logo}
@@ -184,133 +332,171 @@
 			<NavigationMenu.List class="gap-0">
 				{#each navigation as item}
 					<NavigationMenu.Item value={item.id} openOnHover={false} class="mega-menu-item" onpointerenter={(event) => hoverMenu(event, item.id)}>
-                        <div class="main-menu-control" class:menu-open={menu === item.id}>
+                        <div class="main-menu-control" class:menu-open={menu === item.id} data-menu={item.id}>
                             <NavigationMenu.Link href={mainLink(item.id)} onclick={closeMenu} active={isCurrent(item.id)} class="main-menu-link">{item.label}</NavigationMenu.Link>
                             <NavigationMenu.Trigger class="main-menu-trigger" aria-label={`${item.label} menu`} />
                         </div>
 						<NavigationMenu.Content class="mega-panel">
-							<div class="mega-inner">
+							<div class="mm-card">
 								{#if item.id === 'tours'}
-									<div class="mega-grid">
-										{#if categories.length}
-											<div class="mega-col">
-												<p class="mega-title">Safari styles</p>
-												<ul class="mega-list">
-													{#each categories.slice(0, 7) as category (category.id)}
-														<li><NavigationMenu.Link href={styleLink(category)} onclick={closeMenu} class="mega-link">{category.name}<ArrowRight /></NavigationMenu.Link></li>
-													{/each}
-												</ul>
-											</div>
-										{/if}
-										<div class="mega-col">
-											<p class="mega-title">{toursHeading}</p>
-											{#if menuTours.length}
-												<ul class="mega-index">
-													{#each menuTours as tour, i (tour.id)}
-														{@const price = tourFromPrice(tour)}
-														<li><NavigationMenu.Link href={`/tours/${encodeURIComponent(tour.slug)}`} onclick={closeMenu} class="mega-trip"><img src={menuPhotos[i]} alt="" loading="lazy" /><span class="mega-trip-name"><strong>{tour.title}</strong>{#if tourDuration(tour.duration_days)}<small>{tourDuration(tour.duration_days)}</small>{/if}</span><span class="mega-trip-price">{#if price}<small>From</small>{price}{:else}<small>Price</small>On request{/if}</span></NavigationMenu.Link></li>
+									<div class="mm-body">
+										<section class="mm-col" aria-labelledby="mm-styles">
+											<h2 class="mm-title" id="mm-styles">How would you like to travel?</h2>
+											{#if styleTiles.length}
+												<ul class="mm-list mm-list-2">
+													{#each styleTiles as tile (tile.key)}
+														<li><NavigationMenu.Link href={tile.href} onclick={closeMenu} class={['mm-row mm-row-tile', { 'is-shown': shown?.key === tile.key }]} onpointerenter={() => point(tile)} onfocus={() => point(tile)}>
+															<span class="mm-thumb">{#if tile.image}<img {...ladder(tile.image, '56px')} alt="" width="56" height="56" decoding="async" />{:else}<Binoculars strokeWidth={1.6} />{/if}</span>
+															<span class="mm-text"><strong>{tile.title}</strong>{#if tile.meta}<small>{tile.meta}</small>{/if}</span>
+														</NavigationMenu.Link></li>
 													{/each}
 												</ul>
 											{:else}
-												<p class="mega-empty">New itineraries are on their way. Browse our tours, or tell us the trip you have in mind.</p>
+												<p class="mm-empty">New itineraries are on their way. Browse our tours, or tell us the trip you have in mind.</p>
 											{/if}
-										</div>
-										<NavigationMenu.Link href="/tours" onclick={closeMenu} class="mega-feature">
-											<img src={PHOTO.balloonPlains} alt="" loading="lazy" />
-											<span class="mega-feature-copy"><strong>Ready-made journeys, shaped around you</strong><span>Browse all tours <ArrowRight /></span></span>
-										</NavigationMenu.Link>
+											{#if lengthBars.length}
+												<div class="mm-sub">
+													<h3 class="mm-subtitle" id="mm-lengths">How many days?</h3>
+													<ol class="mm-bars" aria-labelledby="mm-lengths" style:--most={mostAtOneLength}>
+														{#each lengthBars as bar, i (bar.days)}
+															<li style:--n={bar.count} style:--i={i}><NavigationMenu.Link href={bar.href} onclick={closeMenu} class="mm-bar" aria-label={`${bar.days}-day safaris, ${safariCount(bar.count)}`} title={`${bar.days} days · ${safariCount(bar.count)}`}><span class="mm-bar-fill" aria-hidden="true"><span class="mm-bar-count">{bar.count}</span></span><span class="mm-bar-day" aria-hidden="true">{bar.days}</span></NavigationMenu.Link></li>
+														{/each}
+													</ol>
+													<p class="mm-bars-key" aria-hidden="true"><span>Days</span><span>Taller bar, more safaris</span></p>
+												</div>
+											{/if}
+										</section>
+										{#if placeRows.length}
+											<section class="mm-col" aria-labelledby="mm-places">
+												<h2 class="mm-title" id="mm-places">Safaris by place</h2>
+												<ul class="mm-list">
+													{#each placeRows as row (row.key)}
+														<li><NavigationMenu.Link href={row.href} onclick={closeMenu} class={['mm-row mm-row-place', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+															<span class="mm-thumb">{#if row.image}<img {...ladder(row.image, '44px')} alt="" width="44" height="44" decoding="async" />{:else}<MapPin strokeWidth={1.6} />{/if}</span>
+															<span class="mm-text"><strong>{row.title}</strong><small>{row.meta}</small></span>
+															<ArrowRight class="mm-go" />
+														</NavigationMenu.Link></li>
+													{/each}
+												</ul>
+												<NavigationMenu.Link href="/destinations" onclick={closeMenu} class="mm-more">All destinations <ArrowRight /></NavigationMenu.Link>
+											</section>
+										{/if}
+										{@render previewCard()}
 									</div>
+									{@render strip('/tours', totalTours ? `All ${totalTours} safaris` : 'All safaris', Binoculars)}
 								{:else if item.id === 'stays'}
-									<div class="mega-grid">
-										<div class="mega-col">
-											<p class="mega-title">By comfort</p>
-											<ul class="mega-list">
+									<div class="mm-body">
+										<section class="mm-col" aria-labelledby="mm-stays">
+											<h2 class="mm-title" id="mm-stays">{staysHeading}</h2>
+											{#if stayRows.length}
+												<ul class="mm-list mm-list-2">
+													{#each stayRows as row (row.key)}
+														<li><NavigationMenu.Link href={row.href} onclick={closeMenu} class={['mm-row mm-row-tile', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+															<span class="mm-thumb">{#if row.image}<img {...ladder(row.image, '56px')} alt="" width="56" height="56" decoding="async" />{:else}<BedDouble strokeWidth={1.5} />{/if}</span>
+															<span class="mm-text"><strong>{row.title}</strong>{#if row.meta}<small>{row.meta}</small>{/if}</span>
+														</NavigationMenu.Link></li>
+													{/each}
+												</ul>
+											{:else}
+												<p class="mm-empty">Our lodges and camps are on their way. Tell us where you would like to stay.</p>
+											{/if}
+										</section>
+										<section class="mm-col" aria-labelledby="mm-comfort">
+											<h2 class="mm-title" id="mm-comfort">How comfortable?</h2>
+											<ul class="mm-list">
 												{#each STAY_STYLES as style (style.id)}
 													{@const StyleIcon = STYLE_ICONS[style.id]}
-													<li><NavigationMenu.Link href={`/stays?style=${style.id}`} onclick={closeMenu} class="mega-link mega-style" style={styleVars(style.id)}><span class="mega-style-mark"><StyleIcon strokeWidth={1.7} /></span><span><strong>{style.label}</strong><small>{style.hint}</small></span><ArrowRight /></NavigationMenu.Link></li>
+													<li><NavigationMenu.Link href={`/stays?style=${style.id}`} onclick={closeMenu} class="mm-row mm-row-comfort" style={styleVars(style.id)}>
+														<span class="mm-thumb mm-mark"><StyleIcon strokeWidth={1.7} /></span>
+														<span class="mm-text"><strong>{style.label} stays</strong><small>{style.hint}</small></span>
+														<ArrowRight class="mm-go" />
+													</NavigationMenu.Link></li>
 												{/each}
 											</ul>
-										</div>
-										<div class="mega-col">
-											<p class="mega-title">{staysHeading}</p>
-											{#if menuStays.length}
-												<ul class="mega-rows">
-													{#each menuStays as stay (stay.id)}
-														{@const photo = ownStayPhoto(stay)}
-														<li><NavigationMenu.Link href={`/stays/${encodeURIComponent(stay.slug)}`} onclick={closeMenu} class="mega-row">{#if photo}<img src={photo} alt="" loading="lazy" />{:else}<span class="mega-row-mark"><BedDouble strokeWidth={1.5} /></span>{/if}<span><strong>{stay.name}</strong>{#if stayMeta(stay)}<small>{stayMeta(stay)}</small>{/if}</span></NavigationMenu.Link></li>
-													{/each}
-												</ul>
-											{:else}
-												<p class="mega-empty">Our lodges and camps are on their way. Tell us where you would like to stay.</p>
-											{/if}
-										</div>
-										<NavigationMenu.Link href="/stays" onclick={closeMenu} class="mega-feature">
-											<img src={PHOTO.guidePicnic} alt="" loading="lazy" />
-											<span class="mega-feature-copy"><strong>Wake up somewhere wild</strong><span>Browse all stays <ArrowRight /></span></span>
-										</NavigationMenu.Link>
+										</section>
+										{@render previewCard()}
 									</div>
+									{@render strip('/stays', 'All stays', BedDouble)}
 								{:else if item.id === 'experiences'}
-									<div class="mega-grid">
-										{#if activities.length}
-											<div class="mega-col">
-												<p class="mega-title">Activities</p>
-												<ul class="mega-list">
-													{#each activities.slice(0, 7) as activity (activity.id ?? activity.name)}
-														<li><NavigationMenu.Link href={enquiryHref} onclick={() => choose(activity.name)} class="mega-link">{activity.name}<ArrowRight /></NavigationMenu.Link></li>
-													{/each}
-												</ul>
-											</div>
-										{/if}
-										<div class="mega-col">
-											<p class="mega-title">What moves you?</p>
-											<ul class="mega-rows">
-												{#each experienceGroups as group (group.title)}
-													<li><NavigationMenu.Link href={enquiryHref} onclick={() => choose(group.title)} class="mega-row"><img src={group.image} alt="" loading="lazy" /><span><strong>{group.title}</strong><small>{group.description}</small></span></NavigationMenu.Link></li>
+									<div class="mm-body">
+										<section class="mm-col" aria-labelledby="mm-moves">
+											<h2 class="mm-title" id="mm-moves">What moves you?</h2>
+											<ul class="mm-list mm-list-2">
+												{#each experienceRows as row (row.key)}
+													<li><NavigationMenu.Link href={enquiryHref} onclick={() => choose(row.title)} class={['mm-row mm-row-tile', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+														<span class="mm-thumb"><img {...ladder(row.image, '56px')} alt="" width="56" height="56" decoding="async" /></span>
+														<span class="mm-text"><strong>{row.title}</strong><small>{row.meta}</small></span>
+													</NavigationMenu.Link></li>
 												{/each}
 											</ul>
-										</div>
-										<NavigationMenu.Link href={enquiryHref} onclick={() => choose('A Tanzania safari')} class="mega-feature">
-											<img src={PHOTO.acaciaHaze} alt="" loading="lazy" />
-											<span class="mega-feature-copy"><strong>Extraordinary days, planned around you</strong><span>Create your safari <ArrowRight /></span></span>
-										</NavigationMenu.Link>
-									</div>
-								{:else if item.id === 'destinations'}
-									<div class="mega-grid mega-grid-places" style:--cols={circuits.length + (abroad.length ? 1 : 0)}>
-										{#each circuits as { group, places } (group.circuit)}
-											<div class="mega-col">
-												<NavigationMenu.Link href={`/destinations?circuit=${group.circuit}#destination-results`} onclick={closeMenu} class="mega-circuit"><strong>{group.title}</strong><small>{group.description}</small></NavigationMenu.Link>
-												<ul class="mega-list">
-													{#each places as destination (destination.id)}
-														<li><NavigationMenu.Link href={destinationHref(destination)} onclick={closeMenu} class="mega-link">{destination.name}<ArrowRight /></NavigationMenu.Link></li>
+										</section>
+										{#if activityRows.length}
+											<section class="mm-col" aria-labelledby="mm-activities">
+												<h2 class="mm-title" id="mm-activities">Add to your days</h2>
+												<ul class="mm-list">
+													{#each activityRows as row (row.key)}
+														<li><NavigationMenu.Link href={enquiryHref} onclick={() => choose(row.title)} class={['mm-row mm-row-place', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+															<span class="mm-thumb">{#if row.image}<img {...ladder(row.image, '44px')} alt="" width="44" height="44" decoding="async" />{:else}<Compass strokeWidth={1.6} />{/if}</span>
+															<span class="mm-text"><strong>{row.title}</strong></span>
+															<ArrowRight class="mm-go" />
+														</NavigationMenu.Link></li>
 													{/each}
 												</ul>
-											</div>
-										{/each}
-										{#if abroad.length}
-											<div class="mega-col">
-												<NavigationMenu.Link href="/destinations#countries" onclick={closeMenu} class="mega-circuit"><strong>Across East Africa</strong><small>Country by country</small></NavigationMenu.Link>
-												<ul class="mega-list">
-													{#each countries as country (country.slug)}
-														<li><NavigationMenu.Link href={country.href} onclick={closeMenu} class="mega-link mega-country">{country.name}<small>{placeCount(country.count)}</small><ArrowRight /></NavigationMenu.Link></li>
-													{/each}
-												</ul>
-											</div>
+											</section>
 										{/if}
-										<NavigationMenu.Link href="/destinations" onclick={closeMenu} class="mega-feature">
-											<img src={PHOTO.wildebeest} alt="" loading="lazy" />
-											<span class="mega-feature-copy"><strong>{abroad.length ? 'Find your corner of East Africa' : 'Find your corner of Tanzania'}</strong><span>Explore all destinations <ArrowRight /></span></span>
-										</NavigationMenu.Link>
+										{@render previewCard()}
 									</div>
+									{@render strip(anchor('experiences'), 'All experiences', Compass)}
+								{:else if item.id === 'destinations'}
+									<div class="mm-body">
+										<section class="mm-col" aria-labelledby="mm-circuits">
+											<h2 class="mm-title" id="mm-circuits">Where in Tanzania?</h2>
+											<ul class="mm-list mm-list-2">
+												{#each circuitRows as row (row.key)}
+													<li><NavigationMenu.Link href={row.href} onclick={closeMenu} class={['mm-row mm-row-tile', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+														<span class="mm-thumb"><img {...ladder(row.image, '56px')} alt="" width="56" height="56" decoding="async" /></span>
+														<span class="mm-text"><strong>{row.title}</strong><small>{row.meta}</small></span>
+													</NavigationMenu.Link></li>
+												{/each}
+											</ul>
+											{#if abroad.length}
+												<div class="mm-sub">
+													<h3 class="mm-subtitle">Across East Africa</h3>
+													<ul class="mm-chips">
+														{#each countries as country (country.slug)}<li><NavigationMenu.Link href={country.href} onclick={closeMenu} class="mm-chip">{country.name}<small>{country.count}</small></NavigationMenu.Link></li>{/each}
+													</ul>
+												</div>
+											{/if}
+										</section>
+										{#if popularPlaces.length}
+											<section class="mm-col" aria-labelledby="mm-popular">
+												<h2 class="mm-title" id="mm-popular">Where most safaris go</h2>
+												<ul class="mm-list">
+													{#each popularPlaces as row (row.key)}
+														<li><NavigationMenu.Link href={row.href} onclick={closeMenu} class={['mm-row mm-row-place', { 'is-shown': shown?.key === row.key }]} onpointerenter={() => point(row)} onfocus={() => point(row)}>
+															<span class="mm-thumb">{#if row.image}<img {...ladder(row.image, '44px')} alt="" width="44" height="44" decoding="async" />{:else}<MapPin strokeWidth={1.6} />{/if}</span>
+															<span class="mm-text"><strong>{row.title}</strong>{#if row.meta}<small>{row.meta}</small>{/if}</span>
+															<ArrowRight class="mm-go" />
+														</NavigationMenu.Link></li>
+													{/each}
+												</ul>
+											</section>
+										{/if}
+										{@render previewCard()}
+									</div>
+									{@render strip('/destinations', `All ${destinations.length} destinations`, Map)}
 								{/if}
 							</div>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
 				{/each}
-				{#if hasGuide}<NavigationMenu.Item value="guide" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href={GUIDE_PATH} onclick={closeMenu} active={isCurrent('guide')} class="main-menu-link plain-menu-link">Safari guide</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
-				{#if visible.includes('journal')}<NavigationMenu.Item value="journal" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/blog" onclick={closeMenu} active={isCurrent('journal')} class="main-menu-link plain-menu-link">Journal</NavigationMenu.Link></div></NavigationMenu.Item>{/if}
+				<!-- The safari guide and the journal are linked from the footer (and the phone menu). -->
+				<NavigationMenu.Item value="about" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/about" onclick={closeMenu} active={isCurrent('about')} class="main-menu-link plain-menu-link">About us</NavigationMenu.Link></div></NavigationMenu.Item>
+				<NavigationMenu.Item value="contact" class="mega-menu-item"><div class="main-menu-control"><NavigationMenu.Link href="/contact" onclick={closeMenu} active={isCurrent('contact')} class="main-menu-link plain-menu-link">Contact us</NavigationMenu.Link></div></NavigationMenu.Item>
 			</NavigationMenu.List>
 		</NavigationMenu.Root>
-		<div class="header-actions"><LanguagePicker /><CurrencyPicker /><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="ml-1 h-11 px-4 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
+		<span class="mm-notch" class:on={Boolean(menu) && notchX !== null} style:left={notchX !== null ? `${notchX}px` : undefined} aria-hidden="true"></span>
+		<div class="header-actions"><Button href={searchHref} onclick={openSearch} variant="ghost" size="icon" aria-label="Search safaris"><Search class="size-5" /></Button>{#if !onPlanner}<Button variant="safari" href={planHref({ from: 'header' })} data-cta="plan_my_trip" data-cta-location="header" class="ml-1 h-11 px-4 text-sm">Plan my safari <ArrowRight class="size-4" /></Button>{/if}</div>
 		<div class="mobile-actions">
 		<a href={searchHref} onclick={openSearch} class="mobile-search" aria-label="Search safaris"><Search class="size-[22px]" strokeWidth={1.9} /></a>
 		<Sheet.Root bind:open>
@@ -363,8 +549,6 @@
 <style>
 	/* Frosted glass: the page shows softly through the header as it scrolls beneath. */
 	.site-header { view-transition-name: site-header; position: sticky; top: 0; z-index: 50; border-bottom: 1px solid rgb(39 36 31 / .08); background: color-mix(in oklab, var(--background) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 -1px 0 rgb(255 255 255 / .4), 0 8px 24px -20px rgb(39 36 31 / .3); transition: transform .25s ease, background-color .2s ease; }
-	/* With a menu open the header joins the solid panel below it. */
-	.site-header:has(:global(.mega-panel[data-state='open'])) { background: var(--background); }
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .site-header { background: var(--background); } }
 	/* Photo heroes run up behind the glass, so it reads as glass from the first view. */
 	:global(.site-header + main > :first-child:is(.home-hero, .page-hero)) { margin-top: calc(-1 * var(--site-header-height) - 1px); padding-top: calc(var(--site-header-height) + 1px); }
@@ -377,10 +561,11 @@
 	:global(.desktop-navigation) { position: static; display: flex; flex: none; }
 	:global(.mega-menu-item) { position: static; }
 	.main-menu-control { display: flex; align-items: center; }
-	/* An underline right under the label, in the text's colour: solid on the page
-	   you are on (and while its menu is open), fainter on hover. */
+	/* A yellow bar on the header's bottom edge under the label: solid on the page
+	   you are on (and while its menu is open), fainter on hover. The link is 44px
+	   tall and centred in the header row, so the offset reaches the edge. */
 	:global(.main-menu-link) { position: relative; }
-	:global(.main-menu-link)::after { content: ''; position: absolute; z-index: 2; left: 12px; right: 3px; bottom: 6px; height: 3px; border-radius: 2px; background: currentColor; opacity: .35; transform: scaleX(0); transform-origin: left center; transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .2s ease; }
+	:global(.main-menu-link)::after { content: ''; position: absolute; z-index: 2; left: 12px; right: 3px; bottom: calc((44px - var(--site-header-height)) / 2); height: 3px; border-radius: 2px 2px 0 0; background: var(--sun); opacity: .45; transform: scaleX(0); transform-origin: left center; transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .2s ease; }
 	:global(.main-menu-link.plain-menu-link)::after { right: 12px; }
 	.main-menu-control:hover :global(.main-menu-link)::after { transform: scaleX(1); }
 	.main-menu-control.menu-open :global(.main-menu-link)::after, :global(.main-menu-link[data-active])::after { opacity: 1; transform: scaleX(1); }
@@ -392,71 +577,28 @@
 	:global(.main-menu-trigger) { height: 44px; width: 30px; padding: 0; border: 0; border-radius: 0 var(--radius-control) var(--radius-control) 0; background: transparent; color: var(--navy); }
 	:global(.main-menu-trigger > svg) { margin-left: 0; top: 0; }
 	:global(.main-menu-trigger:hover), :global(.main-menu-trigger[data-state="open"]), :global(.main-menu-trigger[data-open]), :global(.main-menu-trigger[data-popup-open]) { background: transparent; }
-	/* The menu panel runs the full width under the header; its content keeps the page's own margins. */
-	:global(.mega-panel) { position: absolute; top: 100%; left: 0; right: 0; width: auto; margin: 0; max-height: calc(100dvh - var(--site-header-height) - 24px); overflow-y: auto; overscroll-behavior: contain; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 0; background: var(--background); box-shadow: 0 28px 40px -28px rgb(39 36 31 / .28), 0 1px 0 var(--border); transform: none; animation: menu-enter 200ms cubic-bezier(.2, .7, .2, 1); }
-	@keyframes menu-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-	.mega-inner { width: min(84%, var(--page-max)); margin-inline: auto; padding-block: 32px 36px; }
-	.mega-grid { display: grid; grid-template-columns: 236px minmax(0, 1fr) 280px; gap: 56px; align-items: stretch; }
-	.mega-grid:not(:has(> .mega-col + .mega-col)) { grid-template-columns: minmax(0, 1fr) 272px; }
-	.mega-grid-places, .mega-grid-places:not(:has(> .mega-col + .mega-col)) { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)) 248px; gap: 36px; }
-	.mega-col { min-width: 0; }
-	.mega-title { margin: 0 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--muted-foreground); }
-	.mega-list, .mega-rows { margin: 0; padding: 0; list-style: none; }
-	:global(.mega-link) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-radius: 0; background: transparent; color: var(--navy); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
-	:global(.mega-link:hover), :global(.mega-link:focus) { background: transparent; color: var(--navy); }
-	:global(.mega-link > svg) { flex: none; width: 15px; height: 15px; color: var(--muted-foreground); opacity: 0; translate: -4px 0; transition: opacity .16s ease, translate .2s cubic-bezier(.2, .7, .2, 1); }
-	:global(.mega-link:hover > svg), :global(.mega-link:focus-visible > svg) { opacity: 1; translate: 0 0; }
-	/* Plain text links: the arrow trails the words without taking their room. */
-	:global(.mega-link:not(.mega-style)) { position: relative; width: fit-content; max-width: 100%; }
-	:global(.mega-link:not(.mega-style) > svg) { position: absolute; top: 50%; left: calc(100% + 6px); margin-top: -7.5px; }
-	:global(.mega-country) { gap: 8px; }
-	:global(.mega-country small) { font-size: var(--text-xs); font-weight: 500; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-	:global(.mega-link:focus-visible), :global(.mega-row:focus-visible), :global(.mega-feature:focus-visible), :global(.mega-circuit:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; }
-	:global(.mega-style) { justify-content: flex-start; padding-block: 10px; }
-	:global(.mega-style > span:nth-child(2)) { flex: 1; min-width: 0; }
-	:global(.mega-style strong) { display: block; font-weight: 600; }
-	:global(.mega-style small) { display: block; margin-top: 2px; font-size: var(--text-xs); font-weight: 400; line-height: 1.45; color: var(--muted-foreground); }
-	.mega-style-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 6px; background: var(--style-light); color: var(--style-ink); }
-	.mega-style-mark :global(svg) { width: 17px; height: 17px; }
-	.mega-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 28px; }
-	:global(.mega-row) { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 0; border-radius: 0; background: transparent; color: var(--navy); }
-	:global(.mega-row:hover), :global(.mega-row:focus) { background: transparent; color: var(--navy); }
-	:global(.mega-row > img), .mega-row-mark { width: 76px; height: 57px; border-radius: 6px; object-fit: cover; background: var(--secondary); transition: filter .2s ease; }
-	:global(.mega-row:hover > img) { filter: brightness(1.06) saturate(1.08); }
-	.mega-row-mark { display: grid; place-items: center; background: var(--navy); color: var(--sun); }
-	.mega-row-mark :global(svg) { width: 20px; height: 20px; }
-	:global(.mega-row strong) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: var(--text-sm); font-weight: 600; line-height: 1.4; transition: color .16s ease; }
-	:global(.mega-row:hover strong) { color: color-mix(in oklab, var(--navy) 72%, var(--sun)); }
-	:global(.mega-row small) { display: -webkit-box; margin-top: 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: var(--text-xs); line-height: 1.45; color: var(--muted-foreground); }
-	/* Tours: an index, one safari a row, the price lined up on the right. */
-	.mega-index { margin: 0; padding: 0; list-style: none; }
-	.mega-index li + li { border-top: 1px solid var(--border); }
-	:global(.mega-trip) { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 10px 0; border-radius: 0; background: transparent; color: var(--navy); }
-	:global(.mega-trip:hover), :global(.mega-trip:focus) { background: transparent; color: var(--navy); }
-	:global(.mega-trip:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; }
-	:global(.mega-trip > img) { width: 64px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--secondary); transition: filter .2s ease; }
-	:global(.mega-trip:hover > img) { filter: brightness(1.06) saturate(1.08); }
-	.mega-trip-name { display: grid; gap: 3px; min-width: 0; }
-	.mega-trip-name strong { overflow: hidden; font-size: var(--text-sm); font-weight: 600; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; transition: color .16s ease; }
-	:global(.mega-trip:hover) .mega-trip-name strong { color: color-mix(in oklab, var(--navy) 72%, var(--sun)); }
-	.mega-trip-name small, .mega-trip-price small { font-size: var(--text-xs); line-height: 1.3; color: var(--muted-foreground); }
-	.mega-trip-price { display: grid; justify-items: end; gap: 3px; font-size: var(--text-sm); font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
-	:global(.mega-circuit) { display: block; margin-bottom: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--navy); }
-	:global(.mega-circuit:hover), :global(.mega-circuit:focus) { background: transparent; color: var(--navy); }
-	:global(.mega-circuit strong) { display: block; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
-	:global(.mega-circuit small) { display: block; margin-top: 3px; font-size: var(--text-xs); line-height: 1.45; color: var(--muted-foreground); }
-	:global(.mega-feature) { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 236px; overflow: hidden; padding: 20px; border-radius: var(--radius-control); background: #2b2722; color: #fff; }
-	:global(.mega-feature:hover), :global(.mega-feature:focus) { background: #2b2722; color: #fff; }
-	:global(.mega-feature > img) { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: scale .6s cubic-bezier(.2, .7, .2, 1); }
-	:global(.mega-feature)::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(18 17 15 / 0) 30%, rgb(18 17 15 / .82) 100%); }
-	:global(.mega-feature:hover > img) { scale: 1.04; }
-	.mega-feature-copy { display: grid; gap: 12px; }
-	.mega-feature-copy strong { font-size: var(--text-lg); font-weight: 600; line-height: 1.3; letter-spacing: -.02em; text-wrap: balance; }
-	.mega-feature-copy > span { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 600; color: rgb(255 255 255 / .9); }
-	.mega-feature-copy > span :global(svg) { width: 15px; height: 15px; transition: translate .2s cubic-bezier(.2, .7, .2, 1); }
-	:global(.mega-feature:hover) .mega-feature-copy > span :global(svg) { translate: 3px 0; }
-	.mega-empty { max-width: 420px; margin: 8px 0 0; font-size: var(--text-sm); line-height: 1.7; color: var(--muted-foreground); }
-	@media (max-width: 1279px) { .mega-grid { gap: 32px; grid-template-columns: minmax(170px, 200px) minmax(0, 1fr) 220px; } .mega-grid-places, .mega-grid-places:not(:has(> .mega-col + .mega-col)) { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)) 200px; gap: 28px; } :global(.mega-row) { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; } :global(.mega-row > img), .mega-row-mark { width: 64px; height: 48px; } }
+	/* The bar above the header: scrolls away with the page, so the sticky header
+	   (and everything measured from --site-header-height) is unchanged. */
+	.utility-bar { position: relative; z-index: 51; background: var(--navy); color: rgb(255 255 255 / .82); font-size: var(--text-xs); }
+	.utility-shell { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(84%, var(--page-max)); height: 40px; margin-inline: auto; }
+	.utility-info { display: flex; align-items: center; gap: 22px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
+	.utility-info li { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+	.utility-info li:first-child { overflow: hidden; text-overflow: ellipsis; }
+	.utility-info :global(svg), .utility-rating :global(svg) { flex: none; width: 14px; height: 14px; color: var(--sun); }
+	.utility-info a { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; transition: color .15s ease; }
+	.utility-info a:hover { color: var(--sun); }
+	.utility-quiet { color: rgb(255 255 255 / .6); }
+	.utility-actions { display: flex; flex: none; align-items: center; gap: 4px; }
+	.utility-rating { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; color: rgb(255 255 255 / .82); text-decoration: none; transition: color .15s ease; }
+	.utility-rating strong { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+	.utility-rating :global(svg) { fill: var(--sun); }
+	a.utility-rating:hover { color: #fff; }
+	.utility-bar a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 2px; }
+	.utility-bar :global(.language-trigger), .utility-bar :global(.currency-trigger) { height: 30px; color: #fff; font-size: var(--text-xs); }
+	.utility-bar :global(.language-trigger:hover), .utility-bar :global(.language-trigger[data-state='open']), .utility-bar :global(.currency-trigger:hover), .utility-bar :global(.currency-trigger[data-state='open']) { background: rgb(255 255 255 / .1); }
+	.utility-bar :global(.trigger-chevron) { color: rgb(255 255 255 / .6) !important; }
+	@media (min-width: 1280px) and (max-width: 1439px) { .utility-shell { width: min(100% - 48px, var(--page-max)); } }
+	@media (max-width: 1279px) { .utility-bar { display: none; } }
 	.header-actions { display: flex; flex: none; align-items: center; gap: 2px; }
 	.mobile-menu-currency { flex-shrink: 0; padding: 0 22px; }
 	.mobile-menu-currency:has(:global(.sheet-picker)) { padding-top: 16px; border-top: 1px solid var(--border); }
@@ -509,5 +651,4 @@
 	@media (min-width: 1280px) and (max-width: 1439px) { .header-shell { width: min(100% - 48px, var(--page-max)); } }
 	/* Phones: a compact app bar, logo left, search and menu right. */
 	@media (max-width: 767px) { .header-shell { padding-inline: 5vw; } .site-logo { height: 44px; } }
-	@media (prefers-reduced-motion: reduce) { :global(.mega-panel) { animation: none; } :global(.mega-feature > img), :global(.mega-link > svg), .mega-feature-copy > span :global(svg) { transition: none; } }
 </style>

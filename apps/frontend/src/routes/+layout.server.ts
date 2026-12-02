@@ -32,5 +32,9 @@ export const load: LayoutServerLoad = async ({ fetch }) => {
 		: null;
 	// The review rating, count and review-site links (Settings → Social), for any page that shows them.
 	const reviewSummary = contact?.reviews ?? null;
-	return { branding, publisher, areaServed, reviewSummary, chrome };
+	// The thin bar above the header: only details set in Settings, never stand-ins.
+	const contactBar = contact
+		? { city: contact.city, phone: contact.phone, phoneHref: contact.phoneHref, email: contact.email, whatsappUrl: contact.whatsappUrl, whatsappNumber: contact.whatsappNumber, hours: contact.hours }
+		: null;
+	return { branding, publisher, areaServed, reviewSummary, contactBar, chrome };
 };
