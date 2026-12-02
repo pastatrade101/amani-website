@@ -1,6 +1,7 @@
 import { apiGet } from '$lib/server/api';
 import { loadContactDetails } from '$lib/server/company';
 import { servedCountries } from '$lib/server/served-countries';
+import { loadSiteChrome } from '$lib/server/site-chrome';
 import type { LayoutServerLoad } from './$types';
 
 export type Branding = { logo_url?: string | null; favicon_url?: string | null };
@@ -12,10 +13,14 @@ export type Publisher = { email: string; phone: string; city: string; sameAs: st
  */
 // Loaded once per full page load: reading `url` here would refetch on every navigation.
 export const load: LayoutServerLoad = async ({ fetch }) => {
-	const [branding, contact, areaServed] = await Promise.all([
+	const [branding, contact, areaServed, chrome] = await Promise.all([
 		apiGet<Branding>('branding', fetch).catch(() => ({}) as Branding),
 		loadContactDetails(fetch).catch(() => null),
-		servedCountries(fetch).catch((): string[] => [])
+		servedCountries(fetch).catch((): string[] => []),
+		// The header's and footer's menus (destinations, styles, a few tours and
+		// stays, which sections are on). Loaded here, once per visit, so moving
+		// between pages no longer downloads the same ~140 KB again each time.
+		loadSiteChrome(fetch)
 	]);
 	const publisher: Publisher | null = contact
 		? {
@@ -27,5 +32,5 @@ export const load: LayoutServerLoad = async ({ fetch }) => {
 		: null;
 	// The review rating, count and review-site links (Settings → Social), for any page that shows them.
 	const reviewSummary = contact?.reviews ?? null;
-	return { branding, publisher, areaServed, reviewSummary };
+	return { branding, publisher, areaServed, reviewSummary, chrome };
 };

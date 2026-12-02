@@ -49,7 +49,6 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 		reviewTotal: reviews?.pagination.total ?? 0,
 		reviewAverage: reviews ? averageRating(reviews.items) : null,
 		siteOrigin: url.origin,
-		...chrome,
 		counts: counts ?? chrome.counts,
 		// Every style, length and place page under the list, server-rendered so
 		// they are reachable from /tours whatever the filter shows. Published

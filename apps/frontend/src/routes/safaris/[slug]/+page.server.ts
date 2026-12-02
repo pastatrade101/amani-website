@@ -64,7 +64,6 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isD
 			kind: 'length' as const,
 			// Too few safaris to index (the layout also leaves out language alternates).
 			noindex: !isIndexable(list.length),
-			chrome,
 			siteOrigin: url.origin,
 			days,
 			tours: list.map((item) => item.tour),
@@ -82,7 +81,6 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isD
 	return {
 		kind: 'style' as const,
 		noindex: !isIndexable(list.length),
-		chrome,
 		siteOrigin: url.origin,
 		guide: style.guide,
 		faqs: style.faqs,

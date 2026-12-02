@@ -143,7 +143,7 @@
 		}
 	}
 	const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-	let canEnquire = $derived(data.visible.includes('enquiry'));
+	let canEnquire = $derived(data.chrome.visible.includes('enquiry'));
 </script>
 
 <!-- Someone's shortlist: worth sending, not worth indexing. -->
@@ -161,7 +161,7 @@
 {/snippet}
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
-<SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={() => {}} tours={data.navTours} categories={data.categories} stays={data.navStays} onPage={['top']} />
+<SiteHeader visible={data.chrome.visible} activities={data.chrome.activities} destinations={data.chrome.destinations} onInterest={() => {}} tours={data.chrome.navTours} categories={data.chrome.categories} stays={data.chrome.navStays} onPage={['top']} />
 <main id="main" class="compare-page">
 	<div class="page-container">
 		<nav aria-label="Breadcrumb" class="crumbs">
@@ -315,7 +315,7 @@
 		{/if}
 	</div>
 </main>
-<SiteFooter visible={data.visible} destinations={data.destinations} onInterest={() => {}} onPage={['top']} />
+<SiteFooter visible={data.chrome.visible} destinations={data.chrome.destinations} onInterest={() => {}} onPage={['top']} />
 
 <style>
 	.compare-page { padding: 28px 0 72px; background: oklch(0.985 0.006 85); }

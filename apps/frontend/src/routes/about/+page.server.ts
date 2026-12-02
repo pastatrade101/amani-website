@@ -50,7 +50,6 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 
 	const page = {
 		siteOrigin: url.origin,
-		chrome,
 		hero,
 		contact,
 		regions,
@@ -60,5 +59,5 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 		reviewAverage: reviews ? averageRating(reviews.items) : null
 	};
 	// Smaller copies of photos whose records came without them.
-	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
+	return { ...page, imageVariants: await imageVariantsFor({ ...page, chrome }, fetch) };
 };

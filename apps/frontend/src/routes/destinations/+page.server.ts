@@ -1,5 +1,4 @@
 import { destinationCatalogue } from '$lib/server/destinations';
-import { loadSiteChrome } from '$lib/server/site-chrome';
 import { allPublishedTours } from '$lib/server/tours';
 import { combinations, readQuery, regionsOf, safarisByPlace, sortsFor, toPlace } from '$lib/destination-explorer';
 import { enquire } from '$lib/server/enquiry';
@@ -10,7 +9,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 	// Always fresh: the page itself through lib/page-cache (which also lets Back
 	// and Forward restore it), its data for in-app navigation here.
 	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
-	const [chrome, catalogue, tours] = await Promise.all([loadSiteChrome(fetch), destinationCatalogue(fetch).catch(() => null), allPublishedTours(fetch)]);
+	const [catalogue, tours] = await Promise.all([destinationCatalogue(fetch).catch(() => null), allPublishedTours(fetch)]);
 	const all = catalogue ?? [];
 	const safaris = safarisByPlace(tours ?? []);
 	// Recommended order: featured places, then places with their own photo, then the CMS order.
@@ -25,7 +24,6 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 	}));
 	const featured = all.find((d) => d.is_featured && (d.banner_image_url || d.main_image_url || d.image_url)) ?? all.find((d) => d.banner_image_url || d.main_image_url || d.image_url) ?? null;
 	return {
-		chrome,
 		siteOrigin: url.origin,
 		unavailable: catalogue === null,
 		query: readQuery(url.searchParams),

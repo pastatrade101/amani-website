@@ -27,7 +27,6 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 	const inUse = new Set(places.map((place) => place.id));
 	const page = {
 		siteOrigin: url.origin,
-		...chrome,
 		stays,
 		staysUnavailable: all === null,
 		query: readStayQuery(url.searchParams),

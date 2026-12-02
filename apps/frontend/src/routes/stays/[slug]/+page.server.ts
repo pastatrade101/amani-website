@@ -30,9 +30,9 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isD
 	// Every other published stay at the same place, A to Z, less the cards above it.
 	const placeId = stay.destination_id ?? stay.destination?.id ?? null;
 	const moreStays = staysAtPlace(stayIndex, placeId, [stay.id, ...shownNearbyStays(stay).map((other) => other.id)]);
-	const page = { siteOrigin: url.origin, stay, chrome, navStays, safariCounts, moreStays };
+	const page = { siteOrigin: url.origin, stay, navStays, safariCounts, moreStays };
 	// Smaller copies of photos whose records came without them.
-	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
+	return { ...page, imageVariants: await imageVariantsFor({ ...page, chrome }, fetch) };
 };
 
 export const actions: Actions = {

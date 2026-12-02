@@ -44,9 +44,9 @@ export const load: PageServerLoad = async ({ fetch, params, url, request, setHea
 	// The route's places from the fresh record too: its listed places and every day's stop.
 	const routeIds = [...current.placeIds, ...(tour.itinerary_days ?? []).map((day) => day.destination?.id || day.destination_id || '').filter(Boolean)];
 	const links = tourLinks({ tour, days: current.days, routeIds, counts: catalogue?.counts ?? null, categories: chrome.categories, destinations });
-	const page = { siteOrigin: url.origin, tour, chrome, faqs, reviews: reviews.items, reviewTotal: reviews.total, related, relatedScored: Boolean(catalogue), links };
+	const page = { siteOrigin: url.origin, tour, faqs, reviews: reviews.items, reviewTotal: reviews.total, related, relatedScored: Boolean(catalogue), links };
 	// Smaller copies of the photos whose records came without them (itinerary stops, lodges).
-	return { ...page, imageVariants: await imageVariantsFor(page, fetch) };
+	return { ...page, imageVariants: await imageVariantsFor({ ...page, chrome }, fetch) };
 };
 
 export const actions: Actions = {

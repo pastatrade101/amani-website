@@ -22,7 +22,7 @@
 	let { data, form }: PageProps = $props();
 	let interest = $state('');
 	const chooseInterest = (name: string) => { interest = name; };
-	let enquiry = $derived(data.sections.find((section) => section.section_key === 'enquiry' && section.is_active !== false));
+	let enquiry = $derived(data.chrome.sections.find((section) => section.section_key === 'enquiry' && section.is_active !== false));
 	let onPage = $derived(['top', 'stay-results', ...(enquiry ? ['request-quote'] : [])]);
 	let comfort = $derived(STAY_STYLES.map((style) => ({ ...style, count: data.stays.filter((stay) => toStayItem(stay).style === style.id).length })));
 
@@ -74,7 +74,7 @@
 	jsonLd={[itemList]}
 />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
-<SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} {onPage} />
+<SiteHeader visible={data.chrome.visible} activities={data.chrome.activities} destinations={data.chrome.destinations} onInterest={chooseInterest} tours={data.chrome.navTours} categories={data.chrome.categories} stays={data.navStays} {onPage} />
 <main id="main">
 	<PageHero titleId="stays-title" asideWide image={PHOTO.tentPlains} imageAlt="A safari tent looking out over the Serengeti plains" crumbs={[{ label: 'Home', href: '/' }, { label: 'Stays' }]} eyebrow="Lodges & camps" title="Where you’ll stay in Tanzania" intro="Lodges and tented camps for every style of safari, from simple bush camps to the most exclusive hideaways. Find yours, then see the safaris that stay there.">
 		{#snippet actions()}
@@ -135,7 +135,7 @@
 		<Enquiry section={enquiry} {form} {interest} />
 	{/if}
 </main>
-<SiteFooter visible={data.visible} destinations={data.destinations} onInterest={chooseInterest} {onPage} />
+<SiteFooter visible={data.chrome.visible} destinations={data.chrome.destinations} onInterest={chooseInterest} {onPage} />
 
 <style>
 	/* Hero: the three comfort levels as a way in, in the same glass as the other finders. */

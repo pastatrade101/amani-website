@@ -66,7 +66,6 @@ export const load: PageServerLoad = async ({ fetch, url, params, setHeaders, isD
 	const cover = ordered.find(pictured) ?? null;
 	const others = countryGroups(catalogue ?? []).filter((country) => country.slug !== params.country);
 	return {
-		chrome,
 		siteOrigin: url.origin,
 		unavailable: catalogue === null,
 		country: {

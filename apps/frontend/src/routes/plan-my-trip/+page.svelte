@@ -18,11 +18,11 @@
 <Seo title="Plan your African safari" {description} canonical="/plan-my-trip" image={PHOTO.elephant} imageAlt="An elephant on safari in Tanzania" />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
-<SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={() => {}} tours={data.navTours} categories={data.categories} stays={data.navStays} onPage={['top']} />
+<SiteHeader visible={data.chrome.visible} activities={data.chrome.activities} destinations={data.chrome.destinations} onInterest={() => {}} tours={data.chrome.navTours} categories={data.chrome.categories} stays={data.chrome.navStays} onPage={['top']} />
 <main id="main" class="planner-page">
 	<div id="top" class="planner-card"><PlanForm data={data.planner} /></div>
 </main>
-<SiteFooter visible={data.visible} destinations={data.destinations} onInterest={() => {}} onPage={['top']} />
+<SiteFooter visible={data.chrome.visible} destinations={data.chrome.destinations} onInterest={() => {}} onPage={['top']} />
 
 <style>
 	.planner-page { padding: clamp(16px, 3vw, 40px) 16px clamp(28px, 4vw, 56px); background: var(--secondary); }

@@ -27,17 +27,17 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	// What the menus may link to; the FAQ section renders only with questions placed on the home page.
-	let visible = $derived([...linkedSections(data.sections, !data.faqs?.length), ...(data.hasJournal ? ['journal'] : [])]);
+	let visible = $derived([...linkedSections(data.chrome.sections, !data.faqs?.length), ...(data.hasJournal ? ['journal'] : [])]);
 	// The page itself, in the order set by HOME_LAYOUT.
-	let blocks = $derived(homeSections(data.sections));
+	let blocks = $derived(homeSections(data.chrome.sections));
 	let canEnquire = $derived(visible.includes('enquiry'));
 	// The published team behind the tours, when a tour names one with a photo.
 	// The tours list carries the same specialist as a tour page.
-	let team = $derived(([...data.tours, ...data.navTours] as TourDetail[]).map((tour) => tour.specialist).find((person) => person?.name && person.photo_url && person.status === 'published') ?? null);
-	let hero = $derived(data.sections.find((section) => section.section_key === 'hero'));
+	let team = $derived(([...data.tours, ...data.chrome.navTours] as TourDetail[]).map((tour) => tour.specialist).find((person) => person?.name && person.photo_url && person.status === 'published') ?? null);
+	let hero = $derived(data.chrome.sections.find((section) => section.section_key === 'hero'));
 	let photos = $derived(tourPhotos(data.tours));
 	// The hero form's destinations: the countries the CMS places are in.
-	let heroCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
+	let heroCountries = $derived(countryGroups(data.chrome.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
 	// The menus' interest links open the hero form; it has no interest field to fill.
 	const chooseInterest = (_name: string) => {};
 	// The questions the FAQ section shows, when it is drawn. The safari guide and
@@ -61,7 +61,7 @@
 />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <div id="top"></div>
-<SiteHeader {visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} />
+<SiteHeader {visible} activities={data.chrome.activities} destinations={data.chrome.destinations} onInterest={chooseInterest} tours={data.chrome.navTours} categories={data.chrome.categories} stays={data.chrome.navStays} />
 <main id="main" class="home-page">
 	{#each blocks as section (section.section_key)}
 		{#if section.section_key === 'hero'}
@@ -86,11 +86,11 @@
 				</div>
 			</section>
 		{:else if section.section_key === 'experiences'}
-			<Experiences items={data.activities} categories={data.categories} {section} />
+			<Experiences items={data.chrome.activities} categories={data.chrome.categories} {section} />
 		{:else if section.section_key === 'planning_cta'}
 			<HomeConsultant {section} {team} {canEnquire} />
 		{:else if section.section_key === 'safari_offers'}
-			<HomeOffers {section} categories={data.categories} destinations={data.destinations} {canEnquire} />
+			<HomeOffers {section} categories={data.chrome.categories} destinations={data.chrome.destinations} {canEnquire} />
 		{:else if section.section_key === 'trust_features'}
 			<HomeTrust {section} hasReviews={data.reviews.length > 0} />
 		{:else if section.section_key === 'reviews_section'}
@@ -108,4 +108,4 @@
 		{/if}
 	{/each}
 </main>
-<SiteFooter {visible} destinations={data.destinations} onInterest={chooseInterest} />
+<SiteFooter {visible} destinations={data.chrome.destinations} onInterest={chooseInterest} />

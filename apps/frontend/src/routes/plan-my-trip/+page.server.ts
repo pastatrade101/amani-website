@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 	if (isDataRequest) setHeaders({ 'cache-control': 'no-store' });
 	const chrome = loadSiteChrome(fetch);
 	const [site, planner] = await Promise.all([chrome, plannerData(fetch, url, chrome)]);
-	return { siteOrigin: url.origin, ...site, planner };
+	return { siteOrigin: url.origin, planner };
 };
 
 export const actions: Actions = {

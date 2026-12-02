@@ -38,7 +38,7 @@
 	let { data, form }: PageProps = $props();
 	let interest = $state('');
 	const chooseInterest = (name: string) => { interest = name; };
-	let enquiry = $derived(data.sections.find((section) => section.section_key === 'enquiry' && section.is_active !== false));
+	let enquiry = $derived(data.chrome.sections.find((section) => section.section_key === 'enquiry' && section.is_active !== false));
 	let onPage = $derived(['tour-results', ...(enquiry ? ['request-quote'] : [])]);
 
 	// The query lives here and in the URL. It resets when a link brings a new
@@ -56,7 +56,7 @@
 	let searchText = $derived(initial.search);
 	let facts = $derived(data.tours.map(tourFacts));
 	let results = $derived(filterTours(facts, query));
-	let groups = $derived(facetGroups(facts, query, { categories: data.categories, destinations: data.destinations }));
+	let groups = $derived(facetGroups(facts, query, { categories: data.chrome.categories, destinations: data.chrome.destinations }));
 	let ranges = $derived(rangeFacets(facts, query));
 	let flights = $derived(flightsFacet(facts, query));
 	let ages = $derived(ageChoices(facts, query));
@@ -72,7 +72,7 @@
 	const plural = (count: number) => `${count} ${count === 1 ? 'safari' : 'safaris'}`;
 	const tours = (count: number) => `${count} ${count === 1 ? 'tour' : 'tours'}`;
 	let heading = $derived(data.toursUnavailable ? 'Safari tours' : filtered ? `${results.length} of ${plural(facts.length)}` : plural(facts.length));
-	let faqStyleName = $derived(data.categories.find((item) => item.id === data.faqStyleId)?.name ?? '');
+	let faqStyleName = $derived(data.chrome.categories.find((item) => item.id === data.faqStyleId)?.name ?? '');
 	let showFaqs = $derived(data.faqs.length > 0 && query.styles.length === 1 && query.styles[0] === data.faqStyleId);
 
 	// Under the list, everything follows the safaris on show.
@@ -80,7 +80,7 @@
 	const hasPhoto = (place: Destination) => Boolean(place.main_image_url_thumbnail || place.image_url_thumbnail || place.main_image_url || place.image_url || place.banner_image_url || destinationFallbackPhoto(place));
 	let placeCards = $derived.by(() => {
 		const all = routePlaces(results)
-			.map((place) => ({ destination: data.destinations.find((item) => item.id === place.id), count: place.count }))
+			.map((place) => ({ destination: data.chrome.destinations.find((item) => item.id === place.id), count: place.count }))
 			.filter((item): item is { destination: Destination; count: number } => Boolean(item.destination));
 		const pictured = all.filter((item) => hasPhoto(item.destination));
 		// "Show its safaris" is a link to the place's own safaris page once the
@@ -94,11 +94,11 @@
 	// The planner opens on the chosen place and style, or on the one safari left.
 	let planLink = $derived(planHref({
 		tour: results.length === 1 ? results[0].tour.slug : null,
-		destination: data.destinations.find((item) => item.id === query.places[0])?.slug,
-		category: data.categories.find((item) => item.id === query.styles[0])?.slug,
+		destination: data.chrome.destinations.find((item) => item.id === query.places[0])?.slug,
+		category: data.chrome.categories.find((item) => item.id === query.styles[0])?.slug,
 		from: 'tours_results'
 	}));
-	let reviewSection = $derived(data.sections.find((section) => section.section_key === 'reviews_section' && section.is_active !== false) ?? ({ section_key: 'reviews_section', title: 'Reviews from real people' } as HomepageSection));
+	let reviewSection = $derived(data.chrome.sections.find((section) => section.section_key === 'reviews_section' && section.is_active !== false) ?? ({ section_key: 'reviews_section', title: 'Reviews from real people' } as HomepageSection));
 	let orderedReviews = $derived(reviewsFirst(data.reviews, new Set(results.map((item) => item.tour.id))).slice(0, 24));
 	let faqList = $derived(showFaqs ? data.faqs : data.generalFaqs);
 	const showSafaris = (id: string) => update({ ...query, places: query.places.includes(id) ? query.places : [...query.places, id] });
@@ -113,7 +113,7 @@
 	}
 
 	// The hero's planner card: the same where-and-when card as the home page.
-	let planCountries = $derived(countryGroups(data.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
+	let planCountries = $derived(countryGroups(data.chrome.destinations).map((country) => ({ slug: country.slug, name: country.name, flag: destinationFlag(country.name) })));
 
 	// The header's search button links here (/tours#tour-search): put the cursor in the box.
 	let searchInput = $state<HTMLInputElement>();
@@ -170,7 +170,7 @@
 	// The general questions are the home page's own FAQ, marked up there: Google
 	// asks for one marked-up copy of a repeated FAQ. This page marks up a safari
 	// style's own questions, or the general ones while the home page hides them.
-	let homeFaqOn = $derived(data.sections.some((section) => section.section_key === 'faq' && section.is_active !== false));
+	let homeFaqOn = $derived(data.chrome.sections.some((section) => section.section_key === 'faq' && section.is_active !== false));
 	// A style's own questions show only on /tours?category_id=…; they are marked
 	// up on the style's own page (/safaris/{slug}), so they stay out of the markup
 	// here. /tours marks up the general questions it shows, unless the home page
@@ -190,7 +190,7 @@
 	jsonLd={[itemList, faqSchema]}
 />
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
-<SiteHeader visible={data.visible} activities={data.activities} destinations={data.destinations} onInterest={chooseInterest} tours={data.navTours} categories={data.categories} stays={data.navStays} {onPage} />
+<SiteHeader visible={data.chrome.visible} activities={data.chrome.activities} destinations={data.chrome.destinations} onInterest={chooseInterest} tours={data.chrome.navTours} categories={data.chrome.categories} stays={data.chrome.navStays} {onPage} />
 <main id="main">
 	<PageHero titleId="tours-title" asideWide image={PHOTO.wildebeest} imageAlt="Wildebeest herds grazing on the Serengeti plains" crumbs={[{ label: 'Home', href: '/' }, { label: 'Tours' }]} title="Safari tours & itineraries" intro="Day-by-day journeys through Tanzania’s parks and coast, each ready to shape around your dates, pace and comfort.">
 		{#snippet actions()}
@@ -306,7 +306,7 @@
 	{/if}
 	{#if enquiry}<Enquiry section={enquiry} {form} {interest} />{/if}
 </main>
-<SiteFooter visible={data.visible} destinations={data.destinations} onInterest={chooseInterest} {onPage} />
+<SiteFooter visible={data.chrome.visible} destinations={data.chrome.destinations} onInterest={chooseInterest} {onPage} />
 
 <style>
 	.results { background: color-mix(in oklch, var(--secondary) 45%, white); padding-block: 28px 56px; }

@@ -376,12 +376,10 @@
 	:global(.desktop-navigation) { position: static; display: flex; flex: none; }
 	:global(.mega-menu-item) { position: static; }
 	.main-menu-control { display: flex; align-items: center; }
-	/* A sun-yellow rule sitting on the header's bottom edge, under the label: solid
-	   on the page you are on and while its menu is open, lighter on hover. The link is
-	   44px tall and centred, so half the leftover header height reaches the edge;
-	   one more pixel covers the header's border. */
+	/* An underline right under the label, in the text's colour: solid on the page
+	   you are on (and while its menu is open), fainter on hover. */
 	:global(.main-menu-link) { position: relative; }
-	:global(.main-menu-link)::after { content: ''; position: absolute; z-index: 2; left: 12px; right: 3px; bottom: calc((44px - var(--site-header-height)) / 2 - 1px); height: 3px; background: var(--sun); opacity: .5; transform: scaleX(0); transform-origin: center; transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .2s ease; }
+	:global(.main-menu-link)::after { content: ''; position: absolute; z-index: 2; left: 12px; right: 3px; bottom: 6px; height: 3px; border-radius: 2px; background: currentColor; opacity: .35; transform: scaleX(0); transform-origin: left center; transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .2s ease; }
 	:global(.main-menu-link.plain-menu-link)::after { right: 12px; }
 	.main-menu-control:hover :global(.main-menu-link)::after { transform: scaleX(1); }
 	.main-menu-control.menu-open :global(.main-menu-link)::after, :global(.main-menu-link[data-active])::after { opacity: 1; transform: scaleX(1); }

@@ -36,7 +36,6 @@ export const load: PageServerLoad = async ({ fetch, params, url, setHeaders, isD
 	return {
 		// Too few safaris to index (the layout also leaves out language alternates).
 		noindex: !isIndexable(list.length),
-		chrome,
 		siteOrigin: url.origin,
 		// Only what this page shows: the guide, scores and questions belong to the place's own page.
 		destination: {

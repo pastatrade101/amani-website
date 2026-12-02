@@ -42,7 +42,7 @@ export const load:PageServerLoad=async({fetch,params,url,setHeaders})=>{
   const stayCards=stays.status==='fulfilled'?stays.value.items:[];
   // Every other published stay whose place this is, A to Z, as linked names under the cards.
   const moreStays=staysAtPlace(stayIndexRead.status==='fulfilled'?stayIndexRead.value:null,destination.id,stayCards.map(s=>s.id));
-  return {destination,chrome,siteOrigin:url.origin,
+  return {destination,siteOrigin:url.origin,
     tours:tours.status==='fulfilled'?tours.value.items:[],tourTotal:tours.status==='fulfilled'?tours.value.pagination.total:0,
     safariCount,
     stays:stayCards,moreStays,stayTotal:stays.status==='fulfilled'?stays.value.pagination.total:0,
