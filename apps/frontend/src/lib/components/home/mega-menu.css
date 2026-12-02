@@ -155,15 +155,21 @@
 /* ── The strip: charcoal, the ways out ──────────────────────────────────── */
 .mm-strip {
 	position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-	gap: 10px 28px; margin-top: auto; padding: 12px 30px; background: var(--navy); color: rgb(255 255 255 / 82%);
+	gap: 10px 28px; margin-top: auto; padding: 12px 30px; background: var(--navy); color: #fff;
 }
-.mm-strip-link { display: inline-flex; align-items: center; gap: 10px; padding: 0; background: transparent; color: #fff; font-size: var(--text-sm); font-weight: 600; text-decoration: none; transition: color 140ms ease; }
+.mm-strip-link { display: inline-flex; align-items: center; gap: 10px; padding: 0; background: transparent; color: #fff; font-size: var(--text-base); font-weight: 700; text-decoration: none; transition: color 140ms ease, background-color 140ms ease; }
 .mm-strip-link:hover, .mm-strip-link:focus { background: transparent; color: var(--sun); }
-.mm-strip-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid color-mix(in oklab, var(--sun) 40%, transparent); border-radius: var(--radius-control); color: var(--sun); }
-.mm-strip-icon svg { width: 16px; height: 16px; }
-.mm-arrow { width: 14px; height: 14px; transition: translate 200ms ease; }
+/* Solid yellow tiles, so the way out reads at a glance on the charcoal. */
+.mm-strip-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-control); background: var(--sun); color: var(--navy); }
+.mm-strip-icon svg { width: 17px; height: 17px; }
+.mm-arrow { width: 16px; height: 16px; transition: translate 200ms ease; }
 .mm-strip-link:hover .mm-arrow { translate: 3px 0; }
-.mm-muted { color: rgb(255 255 255 / 62%); font-weight: 400; }
+.mm-strip-link:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; border-radius: var(--radius-control); }
+/* The plan link is the bar's one button: yellow, dark text. */
+.mm-strip-cta { gap: 8px; height: 44px; padding: 0 18px 0 6px; border-radius: var(--radius-control); background: var(--sun); color: var(--navy); }
+.mm-strip-cta:hover, .mm-strip-cta:focus { background: color-mix(in oklab, var(--sun) 88%, #fff); color: var(--navy); }
+.mm-strip-cta .mm-strip-icon { background: var(--navy); color: var(--sun); }
+.mm-muted { color: color-mix(in oklab, currentColor 72%, transparent); font-weight: 500; }
 
 .mm-card a:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 
@@ -194,9 +200,9 @@
 .mm-aside { animation: mm-wipe 760ms cubic-bezier(.16, 1, .3, 1) 140ms both; }
 @keyframes mm-wipe { from { clip-path: inset(100% 0 0 0 round var(--radius-control)); } to { clip-path: inset(0 0 0 0 round var(--radius-control)); } }
 .mm-aside .mm-caption { animation-delay: 380ms; }
-.mm-strip { animation: mm-strip 560ms cubic-bezier(.16, 1, .3, 1) 220ms both; }
-.mm-strip > * { animation: mm-in 520ms cubic-bezier(.16, 1, .3, 1) 300ms both; }
-.mm-strip > :nth-child(2) { animation-delay: 350ms; }
+.mm-strip { animation: mm-strip 420ms cubic-bezier(.16, 1, .3, 1) 60ms both; }
+.mm-strip > * { animation: mm-in 420ms cubic-bezier(.16, 1, .3, 1) 120ms both; }
+.mm-strip > :nth-child(2) { animation-delay: 160ms; }
 @keyframes mm-strip { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 
 /* Moving along the header from one menu to the next: the card stays put and

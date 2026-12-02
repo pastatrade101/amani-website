@@ -295,7 +295,7 @@
 {#snippet strip(href: string, label: string, Icon: Component)}
 	<div class="mm-strip">
 		<NavigationMenu.Link {href} onclick={closeMenu} class="mm-strip-link"><span class="mm-strip-icon"><Icon strokeWidth={1.7} /></span>{label}<ArrowRight class="mm-arrow" /></NavigationMenu.Link>
-		{#if !onPlanner}<NavigationMenu.Link href={planHref({ from: 'header' })} onclick={closeMenu} data-cta="plan_my_trip" data-cta-location="mega_menu" class="mm-strip-link"><span class="mm-strip-icon"><Route strokeWidth={1.7} /></span><span class="mm-muted">Not sure yet?</span> Plan my safari<ArrowRight class="mm-arrow" /></NavigationMenu.Link>{/if}
+		{#if !onPlanner}<NavigationMenu.Link href={planHref({ from: 'header' })} onclick={closeMenu} data-cta="plan_my_trip" data-cta-location="mega_menu" class="mm-strip-link mm-strip-cta"><span class="mm-strip-icon"><Route strokeWidth={1.7} /></span><span class="mm-muted">Not sure yet?</span> Plan my safari<ArrowRight class="mm-arrow" /></NavigationMenu.Link>{/if}
 	</div>
 {/snippet}
 
