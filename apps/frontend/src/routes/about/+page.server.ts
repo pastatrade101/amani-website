@@ -5,7 +5,7 @@ import { loadContactDetails } from '$lib/server/company';
 import { approvedReviews, averageRating, type GuestReview } from '$lib/homepage-guides';
 import { countryGroups } from '$lib/countries';
 import { safeUrl } from '$lib/home-content';
-import type { Country, Destination, Paginated } from '$lib/types/api';
+import type { Country, Destination, HomepageSection, Paginated } from '$lib/types/api';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -15,14 +15,26 @@ import type { PageServerLoad } from './$types';
  * approved ones. Each part fails soft, so a slow API never blanks the page.
  */
 export const load: PageServerLoad = async ({ fetch, url }) => {
-	const [chrome, contact, countries, tours, stays, reviews] = await Promise.all([
+	const [chrome, contact, countries, tours, stays, reviews, sections] = await Promise.all([
 		loadSiteChrome(fetch),
 		loadContactDetails(fetch),
 		apiGet<Paginated<Country>>('countries?limit=50', fetch).then((r) => r.items).catch(() => [] as Country[]),
 		apiGet<Paginated<{ id: string }>>('tours?status=published&limit=1', fetch).then((r) => r.pagination.total).catch(() => 0),
 		apiGet<Paginated<{ id: string }>>('lodges?status=published&limit=1', fetch).then((r) => r.pagination.total).catch(() => 0),
-		apiGet<Paginated<GuestReview>>('reviews?status=approved&limit=100', fetch).catch(() => null)
+		apiGet<Paginated<GuestReview>>('reviews?status=approved&limit=100', fetch).catch(() => null),
+		// The CMS's "About page hero" record (Admin → Homepage): its photos and words.
+		apiGet<HomepageSection[]>('homepage', fetch).catch(() => [] as HomepageSection[])
 	]);
+	const heroRow = (Array.isArray(sections) ? sections : []).find((s) => s.section_key === 'about_hero' && s.is_active !== false);
+	const savedPhotos = Array.isArray(heroRow?.extra_data?.hero_slides) ? (heroRow.extra_data.hero_slides as Array<Record<string, unknown>>) : [];
+	const hero = {
+		title: String(heroRow?.title ?? '').trim(),
+		intro: String(heroRow?.subtitle ?? heroRow?.content ?? '').trim(),
+		photos: savedPhotos
+			.map((slide) => ({ src: safeUrl(String(slide?.image_url ?? ''), ''), alt: String(slide?.alt ?? '').trim() }))
+			.filter((photo) => photo.src)
+			.slice(0, 5)
+	};
 
 	// Countries with published places, in the site's country order, each with
 	// its CMS photo or else the photo of one of its own places.
@@ -39,6 +51,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 	const page = {
 		siteOrigin: url.origin,
 		chrome,
+		hero,
 		contact,
 		regions,
 		counts: { tours, stays, places: places.length },

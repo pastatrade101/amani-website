@@ -54,25 +54,30 @@
 	].filter((item) => item !== null));
 	let across = $derived(data.regions.length > 1 ? ` across ${and(data.regions.map((r) => r.name))}` : '');
 
+	// The CMS's About page hero, when filled; the built-in photo and words otherwise.
+	const builtInAlt = 'A Key2africa safari vehicle on the road above the Ngorongoro Crater';
+	let heroPhotos = $derived(data.hero.photos.length ? data.hero.photos.map((photo) => ({ src: photo.src, alt: photo.alt || builtInAlt })) : [{ src: PHOTO.vehicleAbovePlains, alt: builtInAlt }]);
+	let heroTitle = $derived(data.hero.title || 'The local team behind your safari');
+	let heroIntro = $derived(data.hero.intro || 'Key2africa Tours and Safaris ltd is a safari company based in Arusha, Tanzania. We plan private safaris, Zanzibar stays and Kilimanjaro treks around your dates, budget and pace.');
+
 	const title = 'About us: a locally owned safari company in Arusha';
 	const description = 'A locally owned safari company in Arusha, Tanzania, planning private safaris, Zanzibar stays and Kilimanjaro treks around your dates and budget.';
 	let canonical = $derived(`${data.siteOrigin}/about`);
 	let structured = $derived({ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About us', url: canonical, about: { '@id': `${data.siteOrigin}/#organization` }, mainEntity: { '@id': `${data.siteOrigin}/#organization` } });
 </script>
 
-<Seo {title} {description} canonical="/about" image={PHOTO.vehicleAbovePlains} imageAlt="A safari vehicle above the plains of Tanzania" breadcrumbs={[{ name: 'About us', path: '/about' }]} jsonLd={[structured]} />
+<Seo {title} {description} canonical="/about" image={heroPhotos[0].src} imageAlt={heroPhotos[0].alt} breadcrumbs={[{ name: 'About us', path: '/about' }]} jsonLd={[structured]} />
 
 <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sun focus:p-4">Skip to content</a>
 <SiteHeader visible={chrome.visible} activities={chrome.activities} destinations={chrome.destinations} tours={chrome.navTours} stays={chrome.navStays} categories={chrome.categories} onInterest={chooseInterest} onPage={['top', 'reviews-section']} />
 <main id="main">
 	<PageHero
 		titleId="about-title"
-		image={PHOTO.vehicleAbovePlains}
-		imageAlt="A Key2africa safari vehicle on the road above the Ngorongoro Crater"
-		imagePosition="center 62%"
+		photos={heroPhotos}
+		imagePosition={data.hero.photos.length ? 'center' : 'center 62%'}
 		crumbs={[{ label: 'Home', href: '/' }, { label: 'About us' }]}
-		title="The local team behind your safari"
-		intro="Key2africa Tours and Safaris ltd is a safari company based in Arusha, Tanzania. We plan private safaris, Zanzibar stays and Kilimanjaro treks around your dates, budget and pace."
+		title={heroTitle}
+		intro={heroIntro}
 	>
 		{#snippet actions()}
 			<Button variant="safari" href={planHref({ from: 'about' })} data-cta="plan_my_trip" data-cta-location="about">Plan my safari <ArrowRight class="size-4" /></Button>

@@ -208,7 +208,7 @@
       </CmsLabel>
       <CmsLabel class="flex items-center gap-3 rounded-md border border-ink/10 bg-surface px-4 py-3 text-sm font-semibold text-ink">
         <Switch bind:checked={form.is_popular} aria-label="Popular tour" />
-        Popular tour
+        <span>Popular tour<span class="block text-xs font-normal text-ink/50">Shown on the homepage, under “Which safari should you choose?”</span></span>
       </CmsLabel>
     </div>
     <p class="-mt-2 text-xs text-ink/45">Publishing needs at least one destination, an “At a glance” description, published start and end points, and at least one itinerary day.</p>

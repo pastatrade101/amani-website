@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { ladder } from '$lib/image-ladder';
 	import type { Snippet } from 'svelte';
-	import { ChevronRight } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import { Button } from '$lib/components/ui/button';
 	import { cdnUrl } from '$lib/admin/img';
 	import { photoSources } from '$lib/media-photos';
 
@@ -10,13 +11,17 @@
 	 * one veil, the breadcrumb at the top and the words anchored bottom-left.
 	 * Pages pass their own photo (or a `media` snippet when the photo needs
 	 * fallbacks), their words, their buttons and, optionally, a card on the right.
+	 * Given several `photos` (a CMS hero), visitors step through them with the
+	 * arrows under the words; only the photo on show is loaded.
 	 */
 	type Crumb = { label: string; href?: string };
+	type Photo = { src: string; alt: string };
 	let {
 		id = 'top',
 		titleId,
 		image = '',
 		imageAlt = '',
+		photos = [],
 		imagePosition = 'center',
 		crumbs = [],
 		// Kept for old callers; the hero no longer shows a kicker over the title.
@@ -32,6 +37,7 @@
 		titleId: string;
 		image?: string;
 		imageAlt?: string;
+		photos?: Photo[];
 		imagePosition?: string;
 		crumbs?: Crumb[];
 		eyebrow?: string;
@@ -43,7 +49,10 @@
 		/** A wider card (a tool rather than a note) that only shows from 1024px up. */
 		asideWide?: boolean;
 	} = $props();
-	let sources = $derived(photoSources(image, '100vw', cdnUrl));
+	let index = $state(0);
+	let shown = $derived<Photo>(photos.length ? photos[index % photos.length] : { src: image, alt: imageAlt });
+	let sources = $derived(photoSources(shown.src, '100vw', cdnUrl));
+	const step = (by: number) => (index = (index + by + photos.length) % photos.length);
 </script>
 
 <section {id} class="page-hero" class:aside-wide={asideWide} aria-labelledby={titleId}>
@@ -54,10 +63,10 @@
 		<picture class="page-hero-media">
 			<source type="image/avif" srcset={sources.avif} sizes={sources.sizes} />
 			<source type="image/webp" srcset={sources.webp} sizes={sources.sizes} />
-			<img src={cdnUrl(image)} {...ladder(image, '100vw')} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
+			<img src={cdnUrl(shown.src)} {...ladder(shown.src, '100vw')} alt={shown.alt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
 		</picture>
-	{:else if image}
-		<img class="page-hero-media" src={image} {...ladder(image, '100vw')} alt={imageAlt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
+	{:else if shown.src}
+		<img class="page-hero-media" src={shown.src} {...ladder(shown.src, '100vw')} alt={shown.alt} width="1600" height="1000" fetchpriority="high" style:object-position={imagePosition} />
 	{/if}
 	<div class="page-hero-veil" aria-hidden="true"></div>
 	<div class="page-container page-hero-inner">
@@ -76,6 +85,13 @@
 				<h1 id={titleId} data-motion="hero" data-motion-delay="0.08">{title}</h1>
 				{#if intro}<p data-motion="hero" data-motion-delay="0.16" class="page-hero-intro">{intro}</p>{/if}
 				{#if actions}<div data-motion="hero" data-motion-delay="0.24" class="page-hero-actions">{@render actions()}</div>{/if}
+				{#if photos.length > 1}
+					<div class="page-hero-steps">
+						<Button variant="outline" size="icon" class="bg-white/10 text-white" aria-label="Previous photo" onclick={() => step(-1)}><ChevronLeft class="size-4" /></Button>
+						<span aria-live="polite">{(index % photos.length) + 1} / {photos.length}</span>
+						<Button variant="outline" size="icon" class="bg-white/10 text-white" aria-label="Next photo" onclick={() => step(1)}><ChevronRight class="size-4" /></Button>
+					</div>
+				{/if}
 			</div>
 			{#if aside}<div class="page-hero-aside">{@render aside()}</div>{/if}
 		</div>
@@ -109,6 +125,7 @@
 	/* The second button is always the quiet one: a white outline on the photo. */
 	.page-hero-actions :global([data-slot='button'] + [data-slot='button']) { border: 1px solid rgb(255 255 255 / 0.6); background: transparent; color: #fff; font-weight: 600; box-shadow: none; }
 	.page-hero-actions :global([data-slot='button'] + [data-slot='button']:hover) { border-color: #fff; background: rgb(255 255 255 / 0.1); color: #fff; }
+	.page-hero-steps { display: flex; align-items: center; gap: 12px; margin-top: 28px; font-size: var(--text-xs); color: rgb(255 255 255 / .8); }
 	.page-hero-aside { flex: none; width: min(280px, 100%); }
 	.aside-wide .page-hero-aside { width: min(400px, 100%); }
 	@media (max-width: 1023px) { .page-hero-main { gap: 28px; } .page-hero-aside { width: 220px; } .aside-wide .page-hero-aside { display: none; } }

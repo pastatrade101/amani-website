@@ -122,7 +122,7 @@
 		</div>
 
 		<input type="hidden" name="from" value={from} />
-		<button type="submit" class="submit" data-cta="plan_my_trip" data-cta-location={from}>Get my safari ideas<ArrowRight aria-hidden="true" /></button>
+		<button type="submit" class="submit" data-cta="plan_my_trip" data-cta-location={from}>Design My Africa Safari<ArrowRight aria-hidden="true" /></button>
 		<p class="note">Personalised recommendations from our local safari experts.</p>
 	</form>
 </aside>

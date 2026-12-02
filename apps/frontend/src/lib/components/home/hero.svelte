@@ -19,7 +19,8 @@
 	let extra = $derived(section.extra_data ?? {});
 	let slides = $derived.by(() => {
 		const saved = Array.isArray(extra.hero_slides) ? extra.hero_slides.filter((slide) => slide && typeof slide === 'object' && slide.image_url) : [];
-		return saved.length ? saved : [{ image_url: section.image_url || PHOTO.balloonPlains }];
+		// Five photos at most, as the CMS allows.
+		return saved.length ? saved.slice(0, 5) : [{ image_url: section.image_url || PHOTO.balloonPlains }];
 	});
 	let current = $derived(slides[index % slides.length] as Record<string, unknown>);
 	let title = $derived(textContent(String(current.title || section.title || 'Discover Tanzania. Your Way.')));
@@ -37,7 +38,7 @@
 			<source type="image/avif" srcset={sources.avif} sizes={sources.sizes} />
 			<source type="image/webp" srcset={sources.webp} sizes={sources.sizes} />
 		{/if}
-		<img class="hero-photo" src={sources ? cdnUrl(photo) : photo} alt="Safari landscape" fetchpriority="high" width="1920" height="1088" style={`object-fit:${['contain', 'scale-down'].includes(fit) ? fit : 'cover'}`} />
+		<img class="hero-photo" src={sources ? cdnUrl(photo) : photo} alt={String(current.alt || 'Safari landscape')} fetchpriority="high" width="1920" height="1088" style={`object-fit:${['contain', 'scale-down'].includes(fit) ? fit : 'cover'}`} />
 	</picture>
 	<div class="hero-shade" aria-hidden="true"></div>
 	<div class="home-container hero-grid">

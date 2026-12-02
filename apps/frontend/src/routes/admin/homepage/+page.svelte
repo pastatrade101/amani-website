@@ -425,6 +425,14 @@
       }
     },
     {
+      key: 'about_hero',
+      label: 'About page hero',
+      surface: 'public',
+      description: 'The photographs at the top of the About us page (/about), not the homepage. Add up to five; visitors step through them with the arrows. The heading and introduction replace the page’s built-in words when filled.',
+      fields: ['title', 'subtitle', 'extra: slides'],
+      preset: { title: 'The local team behind your safari', subtitle: 'Key2africa Tours and Safaris ltd is a safari company based in Arusha, Tanzania. We plan private safaris, Zanzibar stays and Kilimanjaro treks around your dates, budget and pace.', extra_data: { hero_slides: [] } }
+    },
+    {
       key: 'login_slider',
       label: 'Admin login slider',
       surface: 'orphan',
@@ -601,6 +609,8 @@
     tags: string[];
   };
   type HeroSlideRow = {
+    /** What the photo shows, read out to screen-reader users. */
+    alt: string;
     eyebrow: string;
     /** '' means "use the section setting". */
     image_fit: string;
@@ -697,12 +707,12 @@
   let heroImageFit = 'cover';
 
   const emptyHeroSlide = (): HeroSlideRow => ({
-    image_url: '', image_fit: '', eyebrow: '', title: '', title_highlight: '', subtitle: '', primary_label: '', primary_url: '', secondary_label: '', secondary_url: ''
+    image_url: '', alt: '', image_fit: '', eyebrow: '', title: '', title_highlight: '', subtitle: '', primary_label: '', primary_url: '', secondary_label: '', secondary_url: ''
   });
   const extraToHeroSlides = (ed: Record<string, unknown>): HeroSlideRow[] =>
     Array.isArray(ed.hero_slides)
       ? (ed.hero_slides as Array<Record<string, unknown>>).slice(0, 5).map((slide) => ({
-          image_url: String(slide.image_url ?? slide.imageUrl ?? ''), image_fit: HERO_FIT_VALUES.includes(String(slide.image_fit ?? '')) ? String(slide.image_fit) : '', eyebrow: String(slide.eyebrow ?? ''),
+          image_url: String(slide.image_url ?? slide.imageUrl ?? ''), alt: String(slide.alt ?? ''), image_fit: HERO_FIT_VALUES.includes(String(slide.image_fit ?? '')) ? String(slide.image_fit) : '', eyebrow: String(slide.eyebrow ?? ''),
           title: String(slide.title ?? ''), title_highlight: String(slide.title_highlight ?? slide.highlight ?? ''),
           subtitle: String(slide.subtitle ?? slide.description ?? ''), primary_label: String(slide.primary_label ?? slide.primaryLabel ?? ''),
           primary_url: String(slide.primary_url ?? slide.primaryHref ?? ''), secondary_label: String(slide.secondary_label ?? slide.secondaryLabel ?? ''),
@@ -712,7 +722,7 @@
   const heroSlidesToExtra = () => heroSlides
     .filter((slide) => slide.image_url.trim())
     .map((slide) => ({
-      image_url: slide.image_url.trim(), image_fit: slide.image_fit, eyebrow: slide.eyebrow.trim(), title: slide.title.trim(), title_highlight: slide.title_highlight.trim(), subtitle: slide.subtitle.trim(),
+      image_url: slide.image_url.trim(), alt: slide.alt.trim(), image_fit: slide.image_fit, eyebrow: slide.eyebrow.trim(), title: slide.title.trim(), title_highlight: slide.title_highlight.trim(), subtitle: slide.subtitle.trim(),
       primary_label: slide.primary_label.trim(), primary_url: slide.primary_url.trim(), secondary_label: slide.secondary_label.trim(), secondary_url: slide.secondary_url.trim()
     }));
   const addHeroSlide = () => { if (heroSlides.length < 5) heroSlides = [...heroSlides, emptyHeroSlide()]; };
@@ -905,7 +915,7 @@
     experienceBestForLabel = ['experiences','safari_offers'].includes(key) ? String(ed.best_for_label ?? 'Best for') : 'Best for';
     experiencePrimaryCtaPrefix = ['experiences','safari_offers'].includes(key) ? String(ed.primary_cta_prefix ?? 'Explore') : 'Explore';
     experiencePrimaryCount = ['experiences','safari_offers'].includes(key) ? String(ed.primary_count ?? 6) : '6';
-    heroSlides = key === 'hero' ? extraToHeroSlides(ed) : [];
+    heroSlides = key === 'hero' || key === 'about_hero' ? extraToHeroSlides(ed) : [];
     heroImageFit = key === 'hero' && HERO_FIT_VALUES.includes(String(ed.hero_image_fit ?? '')) ? String(ed.hero_image_fit) : 'cover';
   };
 
@@ -1265,6 +1275,15 @@
       }
     }
 
+    if (sectionKey === 'about_hero') {
+      const incompleteSlide = heroSlides.findIndex((slide) => !slide.image_url.trim());
+      if (incompleteSlide !== -1) {
+        validationError = `Photo ${incompleteSlide + 1} needs an image, or remove it.`;
+        showToast(validationError, 'error');
+        return;
+      }
+    }
+
     if (sectionKey === 'hero') {
       const incompleteSlide = heroSlides.findIndex((slide) => !slide.image_url.trim());
       if (incompleteSlide !== -1) {
@@ -1383,6 +1402,7 @@
     }
 
     if (form.section_key.trim() === 'company_intro') extra = {...extra, footnote: introFootnote.trim()};
+    if (form.section_key.trim() === 'about_hero') extra = { ...extra, hero_slides: heroSlidesToExtra().map(({ image_url, alt }) => ({ image_url, alt })) };
     if (form.section_key.trim() === 'hero') {
       extra = { ...extra, hero_slides: heroSlidesToExtra(), hero_image_fit: heroImageFit, form_title: heroFormTitle.trim(), form_intro: heroFormIntro.trim() };
     }
@@ -1826,6 +1846,37 @@
         {/if}
 
         {#if form.section_key.trim() === 'company_intro'}<AdminFormInput label="Reassurance below the introduction" name="intro_footnote" bind:value={introFootnote} />{/if}
+        {#if form.section_key.trim() === 'about_hero'}
+          <div class="grid gap-4 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.055] p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-heading">About page photos</p>
+                <p class="mt-1 max-w-2xl text-xs leading-5 text-ink/55">Pick up to five photographs from the media library. The first opens the page; visitors step through the rest with the arrows. With none, the page keeps its built-in photo.</p>
+              </div>
+              <CmsButton variant="ghost" type="button" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70 disabled:opacity-40" disabled={heroSlides.length >= 5} onclick={addHeroSlide}>
+                <Plus size={14} /> Add photo {heroSlides.length ? `(${heroSlides.length}/5)` : ''}
+              </CmsButton>
+            </div>
+            {#if heroSlides.length === 0}
+              <p class="rounded-xl border border-dashed border-ink/15 bg-surface/60 py-4 text-center text-xs text-ink/50">No photos yet. The About page shows its built-in photo until you add one.</p>
+            {/if}
+            {#each heroSlides as slide, i (i)}
+              <div class="grid gap-3 rounded-xl border border-ink/10 bg-surface p-3 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-sm font-bold text-heading">Photo {i + 1}{i === 0 ? ' (opens the page)' : ''}</span>
+                  <span class="flex shrink-0 items-center gap-1">
+                    <CmsButton variant="ghost" type="button" class="grid h-8 w-8 place-items-center rounded-xl border border-ink/10 text-ink/50 transition hover:bg-sand/60 disabled:opacity-30" aria-label="Move photo up" disabled={i === 0} onclick={() => moveHeroSlide(i, 'up')}><ArrowUp size={14} /></CmsButton>
+                    <CmsButton variant="ghost" type="button" class="grid h-8 w-8 place-items-center rounded-xl border border-ink/10 text-ink/50 transition hover:bg-sand/60 disabled:opacity-30" aria-label="Move photo down" disabled={i === heroSlides.length - 1} onclick={() => moveHeroSlide(i, 'down')}><ArrowDown size={14} /></CmsButton>
+                    <CmsButton variant="ghost" type="button" class="grid h-8 w-8 place-items-center rounded-xl border border-red-200 text-red-600 transition hover:bg-red-50" aria-label="Remove photo" onclick={() => removeHeroSlide(i)}><Trash2 size={14} /></CmsButton>
+                  </span>
+                </div>
+                <MediaPicker label="Photo" media={mediaItems} uploadFolder="about/hero" aspect="aspect-[16/9]" bind:value={slide.image_url} />
+                <AdminFormInput label="What the photo shows" name={`about_photo_${i}_alt`} bind:value={slide.alt} placeholder="Our safari vehicle above the Ngorongoro Crater" counter={120} />
+              </div>
+            {/each}
+          </div>
+        {/if}
+
         {#if form.section_key.trim() === 'hero'}
           <div class="grid gap-4 rounded-xl border border-ink/10 p-4"><AdminFormInput label="Enquiry card heading" name="hero_form_title" bind:value={heroFormTitle} /><AdminTextArea label="Enquiry card introduction" name="hero_form_intro" bind:value={heroFormIntro} rows={2} /></div>
           <div class="grid gap-5 rounded-xl border border-brand-gold/30 bg-brand-gold/[0.055] p-4">
@@ -1864,6 +1915,7 @@
                 </summary>
                 <div class="mt-4 grid gap-4 border-t border-ink/10 pt-4">
                   <MediaPicker label="Slide image" media={mediaItems} uploadFolder="homepage/hero-slides" aspect="aspect-[16/9]" bind:value={slide.image_url} />
+                  <AdminFormInput label="What the photo shows" name={`hero_slide_${i}_alt`} bind:value={slide.alt} placeholder="Hot-air balloons over the Serengeti at sunrise" counter={120} />
                   <AdminSelect label="Image fit for this slide" name={`hero_slide_${i}_fit`} bind:value={slide.image_fit} options={HERO_SLIDE_FIT_OPTIONS} />
                   <div class="grid gap-4 sm:grid-cols-2">
                     <AdminFormInput label="Eyebrow" name={`hero_slide_${i}_eyebrow`} bind:value={slide.eyebrow} placeholder="Tanzania & East Africa specialists" counter={70} />
