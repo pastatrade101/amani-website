@@ -8,7 +8,7 @@
  */
 import { hasRichContent, looksLikeHtml, toPlainText } from '../../../richText.js';
 import { normalizeSafariStyle } from '../../../../lodge-levels.js';
-import { SAFARI_STYLES, styleOf, type PricingSeason, type SafariStyle } from '../../../../safari-pricing.js';
+import { SAFARI_STYLES, seasonForStyle, styleOf, tiersForStyle, type PricingSeason, type SafariStyle } from '../../../../safari-pricing.js';
 import { TOUR_LIMITS, richTextLength } from '../../../../tour-limits.js';
 import type { ItineraryDay, Tour, TourContentBody, TourContentDay } from '../../../types.js';
 import type { ItineraryDay as PublicItineraryDay, Tour as PublicTour } from '../../../../types/api.js';
@@ -755,15 +755,18 @@ export const timelineDay = (day: DayDraft, index: number, lodges: readonly Lodge
 
 // ── Pricing ──────────────────────────────────────────────────────────────────
 
-/** Lowest fixed per-person price across every style's active seasons. */
-export const lowestFixedPrice = (seasons: readonly PricingSeason[]): { amount: number; currency: string } | null => {
+/**
+ * The "from" price the server will save from this table: the lowest fixed
+ * price above 0 in each style's current season (seasonForStyle), as the tour
+ * page quotes it, not the cheapest row of any season ever entered.
+ */
+export const lowestFixedPrice = (seasons: readonly PricingSeason[], today?: string): { amount: number; currency: string } | null => {
   let best: { amount: number; currency: string } | null = null;
-  for (const season of seasons) {
-    if (season.status !== 'ACTIVE' || season.pricing_basis !== 'PER_PERSON') continue;
-    for (const price of season.group_prices ?? []) {
-      if (price.price_status !== 'FIXED_PRICE' || price.price === null || price.price === undefined) continue;
-      const amount = Number(price.price);
-      if (Number.isFinite(amount) && (!best || amount < best.amount)) best = { amount, currency: season.currency || 'USD' };
+  for (const style of STYLE_KEYS) {
+    const season = seasonForStyle([...seasons], style, today);
+    if (!season) continue;
+    for (const tier of tiersForStyle([season], style, today)) {
+      if (tier.price !== null && (!best || tier.price < best.amount)) best = { amount: tier.price, currency: season.currency || 'USD' };
     }
   }
   return best;

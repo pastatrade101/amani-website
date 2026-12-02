@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pricingSummary, type SeasonForSummary } from './tour-pricing';
+import { businessToday, pricingSummary, seasonProblems, type SeasonForSummary } from './tour-pricing';
 
 /**
  * A tour card's "from" price must be one the tour page's price table actually
@@ -70,5 +70,46 @@ describe('tour pricing summary', () => {
 
   it('copes with no seasons at all', () => {
     assert.deepEqual(pricingSummary(null, TODAY), { styles: [], from: null, currency: null });
+  });
+});
+
+describe('business day', () => {
+  it('turns over at midnight in Tanzania, not UTC', () => {
+    assert.equal(businessToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
+    assert.equal(businessToday(new Date('2026-12-31T20:59:00Z')), '2026-12-31');
+  });
+});
+
+describe('season table checks', () => {
+  const table = (name: string, rows: Array<{ minimum_travelers: number; maximum_travelers?: number | null; price?: number | null; price_status?: string }>, extra: Record<string, string | null> = {}) => ({
+    season_name: name, safari_style: 'midrange', pricing_basis: 'PER_PERSON', status: 'ACTIVE', group_prices: rows.map((row) => ({ price_status: 'FIXED_PRICE', ...row })), ...extra
+  });
+
+  it('accepts a clean table, and seasons without dates', () => {
+    assert.deepEqual(seasonProblems([
+      table('Standard', [{ minimum_travelers: 1, maximum_travelers: 1, price: 3000 }, { minimum_travelers: 2, maximum_travelers: 3, price: 2500 }, { minimum_travelers: 4, maximum_travelers: null, price: 2100 }]),
+      table('Peak', [{ minimum_travelers: 1, maximum_travelers: null, price: 3400 }])
+    ]), []);
+  });
+
+  it('rejects a fixed price of 0', () => {
+    assert.equal(seasonProblems([table('Standard', [{ minimum_travelers: 1, maximum_travelers: 2, price: 0 }])]).length, 1);
+  });
+
+  it('rejects overlapping traveller rows, an open-ended row included', () => {
+    assert.equal(seasonProblems([table('Standard', [{ minimum_travelers: 1, maximum_travelers: 3, price: 2000 }, { minimum_travelers: 3, maximum_travelers: 4, price: 1800 }])]).length, 1);
+    assert.equal(seasonProblems([table('Standard', [{ minimum_travelers: 2, maximum_travelers: null, price: 2000 }, { minimum_travelers: 5, maximum_travelers: 6, price: 1800 }])]).length, 1);
+  });
+
+  it('rejects two active seasons of one style sharing a day, but not across styles or when inactive', () => {
+    const peak = (extra: Record<string, string | null>) => table('Peak', [{ minimum_travelers: 1, price: 3000 }], { start_date: '2026-07-01', end_date: '2026-09-30', ...extra });
+    const high = table('High', [{ minimum_travelers: 1, price: 2800 }], { start_date: '2026-09-30', end_date: '2026-10-31' });
+    assert.equal(seasonProblems([peak({}), high]).length, 1);
+    assert.equal(seasonProblems([peak({ safari_style: 'luxury' }), high]).length, 0);
+    assert.equal(seasonProblems([peak({ status: 'INACTIVE' }), high]).length, 0);
+  });
+
+  it('rejects an end date before the start date', () => {
+    assert.equal(seasonProblems([table('Green', [{ minimum_travelers: 1, price: 900 }], { start_date: '2026-05-01', end_date: '2026-04-01' })]).length, 1);
   });
 });

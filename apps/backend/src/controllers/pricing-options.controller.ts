@@ -3,6 +3,7 @@ import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
+import { seasonProblems } from '../utils/tour-pricing';
 import { getPagination, getQueryString, paginationMeta } from '../utils/query';
 
 const select = '*, tours(id,title,slug,duration_days,duration_nights,price_from,currency,status,destinations!tours_destination_id_fkey(name,slug,country))';
@@ -150,49 +151,76 @@ export const listTourPricingSeasons = asyncHandler(async (req, res) => {
 });
 
 export const saveTourPricingSeasons = asyncHandler(async (req, res) => {
-  const tourId = String(req.body.tour_id);
+  const tourId = String(req.params.tourId);
+  if (req.body.tour_id && String(req.body.tour_id) !== tourId) throw new AppError('These prices belong to another tour.', 422);
   const seasons = req.body.seasons as Array<Record<string, any>>;
-  const savedIds: string[] = [];
+  const problems = seasonProblems(seasons as unknown as Parameters<typeof seasonProblems>[0]);
+  if (problems.length) throw new AppError(problems[0], 422, problems.map((message) => ({ message })));
 
+  // What is there now, so a save that fails half way can put it back.
+  const { data: before, error: beforeError } = await supabase.from('tour_pricing_seasons').select(seasonSelect).eq('tour_id', tourId);
+  if (beforeError) throw new AppError('Unable to read the current season prices.', 500, [beforeError]);
+  const ownIds = new Set((before ?? []).map((season: Record<string, any>) => String(season.id)));
+  if (seasons.some((season) => season.id && !ownIds.has(String(season.id)))) throw new AppError('A season in this save belongs to another tour. Reload the page and try again.', 422);
+
+  try {
+    await writeSeasons(tourId, seasons);
+  } catch (failure) {
+    await restoreSeasons(tourId, before ?? []).catch((restoreError) => console.error('Season price restore failed', { tourId, restoreError }));
+    throw failure;
+  }
+
+  const { data, error } = await supabase.from('tour_pricing_seasons').select(seasonSelect).eq('tour_id', tourId).order('sort_order').order('minimum_travelers', { referencedTable: 'tour_group_prices' });
+  if (error) throw new AppError('Pricing saved, but could not be reloaded.', 500, [error]);
+  await syncTourStartingPrice(tourId);
+  await safeAudit({ action: 'update', entityId: tourId, entityType: 'tour_pricing_seasons', oldData: before, newData: data, req });
+  return sendSuccess(res, 'Season pricing saved successfully.', data ?? []);
+});
+
+const groupRows = (seasonId: string, prices: Array<Record<string, any>>) =>
+  prices.map((price, index) => ({
+    season_id: seasonId, minimum_travelers: price.minimum_travelers, maximum_travelers: price.maximum_travelers ?? null,
+    room_count: price.room_count, price: price.price_status === 'FIXED_PRICE' ? price.price : null,
+    price_status: price.price_status, sort_order: price.sort_order ?? index * 10
+  }));
+
+const seasonRow = (tourId: string, season: Record<string, any>, index: number) => ({
+  ...(season.id ? { id: season.id } : {}), tour_id: tourId, safari_style: season.safari_style ?? 'midrange', season_type: season.season_type,
+  season_name: season.season_name, start_date: season.start_date || null, end_date: season.end_date || null,
+  currency: season.currency, pricing_basis: season.pricing_basis, status: season.status, sort_order: season.sort_order ?? index * 10
+});
+
+const writeSeasons = async (tourId: string, seasons: Array<Record<string, any>>) => {
+  const savedIds: string[] = [];
   for (const [index, season] of seasons.entries()) {
-    const seasonPayload = {
-      ...(season.id ? { id: season.id } : {}), tour_id: tourId, safari_style: season.safari_style ?? 'midrange', season_type: season.season_type,
-      season_name: season.season_name, start_date: season.start_date || null, end_date: season.end_date || null,
-      currency: season.currency, pricing_basis: season.pricing_basis, status: season.status, sort_order: season.sort_order ?? index * 10
-    };
-    const { data: saved, error } = await supabase.from('tour_pricing_seasons').upsert(seasonPayload).select('id').single();
+    const { data: saved, error } = await supabase.from('tour_pricing_seasons').upsert(seasonRow(tourId, season, index)).select('id').single();
     if (error) throw new AppError('Unable to save pricing season.', 500, [error]);
     savedIds.push(saved.id);
-
     const { error: clearError } = await supabase.from('tour_group_prices').delete().eq('season_id', saved.id);
     if (clearError) throw new AppError('Unable to update season group prices.', 500, [clearError]);
-    const rows = (season.group_prices ?? []).map((price: Record<string, any>, priceIndex: number) => ({
-      season_id: saved.id, minimum_travelers: price.minimum_travelers, maximum_travelers: price.maximum_travelers ?? null,
-      room_count: price.room_count, price: price.price_status === 'FIXED_PRICE' ? price.price : null,
-      price_status: price.price_status, sort_order: price.sort_order ?? priceIndex * 10
-    }));
+    const rows = groupRows(saved.id, season.group_prices ?? []);
     if (rows.length) {
       const { error: pricesError } = await supabase.from('tour_group_prices').insert(rows);
       if (pricesError) throw new AppError('Unable to save season group prices.', 500, [pricesError]);
     }
   }
-
   let staleQuery = supabase.from('tour_pricing_seasons').delete().eq('tour_id', tourId);
   if (savedIds.length) staleQuery = staleQuery.not('id', 'in', `(${savedIds.join(',')})`);
   const { error: staleError } = await staleQuery;
   if (staleError) throw new AppError('Pricing saved, but removed seasons could not be cleared.', 500, [staleError]);
+};
 
-  const { data, error } = await supabase.from('tour_pricing_seasons').select(seasonSelect).eq('tour_id', tourId).order('sort_order');
-  if (error) throw new AppError('Pricing saved, but could not be reloaded.', 500, [error]);
-  const fixedPerPersonRates = (data ?? []).flatMap((season: Record<string, any>) =>
-    season.status === 'ACTIVE' && season.pricing_basis === 'PER_PERSON'
-      ? (season.group_prices ?? []).filter((price: Record<string, any>) => price.price_status === 'FIXED_PRICE' && price.price != null).map((price: Record<string, any>) => Number(price.price))
-      : []
-  ).filter((price: number) => Number.isFinite(price));
-  if (fixedPerPersonRates.length) {
-    const { error: tourPriceError } = await supabase.from('tours').update({ price_from: Math.min(...fixedPerPersonRates) }).eq('id', tourId);
-    if (tourPriceError) throw new AppError('Season pricing saved, but the tour starting price could not be synchronized.', 500, [tourPriceError]);
+/** Puts a tour's seasons and their rows back as they were read before a failed save. */
+const restoreSeasons = async (tourId: string, before: Array<Record<string, any>>) => {
+  const keep = before.map((season) => String(season.id));
+  let extra = supabase.from('tour_pricing_seasons').delete().eq('tour_id', tourId);
+  if (keep.length) extra = extra.not('id', 'in', `(${keep.join(',')})`);
+  await extra;
+  for (const [index, season] of before.entries()) {
+    const { group_prices: prices, ...row } = season;
+    await supabase.from('tour_pricing_seasons').upsert({ ...seasonRow(tourId, row, index), id: row.id });
+    await supabase.from('tour_group_prices').delete().eq('season_id', row.id);
+    const rows = groupRows(String(row.id), prices ?? []);
+    if (rows.length) await supabase.from('tour_group_prices').insert(rows);
   }
-  await safeAudit({ action: 'update', entityId: tourId, entityType: 'tour_pricing_seasons', newData: data, req });
-  return sendSuccess(res, 'Season pricing saved successfully.', data ?? []);
-});
+};

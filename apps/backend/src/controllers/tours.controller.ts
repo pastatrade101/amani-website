@@ -5,6 +5,7 @@ import { supabase } from '../config/supabase';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { safeAudit } from '../services/audit.service';
 import { createUniqueSlug } from '../services/slug.service';
+import { syncTourStartingPrice } from '../services/tour-starting-price.service';
 import {
   attachThumbnails,
   bulkSoftDeleteRecords,
@@ -451,6 +452,8 @@ export const updateTour = asyncHandler(async (req, res) => {
   if (error) throw new AppError('Unable to update tours.', 500, [error]);
 
   if (syncDestinations) await syncTourDestinations(req.params.id, destinationIds);
+  // A price table, when there is one, decides the "from" price, not the editor's field.
+  await syncTourStartingPrice(req.params.id);
 
   const record = await fetchTourById(data.id);
   await safeAudit({ action: 'update', entityId: req.params.id, entityType: 'tours', oldData: previous, newData: record, req });

@@ -20,6 +20,7 @@
     DEFAULT_STYLE,
     SAFARI_STYLES,
     groupLabel,
+    seasonTableProblem,
     standardGroupPrices,
     styleOf,
     type GroupPrice,
@@ -174,7 +175,7 @@
         if (price.price_status === 'FIXED_PRICE' && (price.price == null || Number.isNaN(Number(price.price)))) return { style, message: `${styleTitle(style)} · ${season.season_name}: enter a price for ${groupLabel(price)}, or set it to On request.` };
       }
     }
-    return null;
+    return seasonTableProblem(seasons);
   };
 
   const save = async () => {

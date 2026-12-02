@@ -70,6 +70,10 @@ export const standardGroupPrices = (): GroupPrice[] =>
 		sort_order: i * 10
 	}));
 
+/** The business's own calendar day (Arusha, UTC+3), YYYY-MM-DD, so a season starts on its Tanzanian date for every visitor. */
+export const businessToday = (now = new Date()): string =>
+	new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
 const inRange = (season: PricingSeason, today: string) =>
 	Boolean(season.start_date && season.end_date && season.start_date <= today && today <= season.end_date);
 
@@ -78,7 +82,7 @@ const inRange = (season: PricingSeason, today: string) =>
  * whose dates contain today, else the Standard Season, else the first by sort
  * order. Null when the style has nothing to show.
  */
-export function seasonForStyle(seasons: PricingSeason[], style: SafariStyle, today = new Date().toISOString().slice(0, 10)): PricingSeason | null {
+export function seasonForStyle(seasons: PricingSeason[], style: SafariStyle, today = businessToday()): PricingSeason | null {
 	const candidates = seasons
 		.filter((season) => styleOf(season) === style && season.status === 'ACTIVE' && season.pricing_basis === 'PER_PERSON')
 		.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
@@ -95,7 +99,8 @@ export function tiersForStyle(seasons: PricingSeason[], style: SafariStyle, toda
 		.map((price) => ({
 			key: `${price.minimum_travelers}-${price.maximum_travelers ?? 'plus'}`,
 			label: groupLabel(price),
-			price: price.price_status === 'FIXED_PRICE' && price.price != null ? Number(price.price) : null,
+			// A fixed price of 0 or less is a slip, never a real price: it shows as on request.
+			price: price.price_status === 'FIXED_PRICE' && Number(price.price) > 0 ? Number(price.price) : null,
 			status: price.price_status
 		}));
 	return tiers;
@@ -115,3 +120,32 @@ export const formatPrice = (amount: number, currency = 'USD') => {
 		return `${currency} ${Math.round(amount).toLocaleString('en-US')}`;
 	}
 };
+
+/**
+ * What would make a season table ambiguous (the server refuses the same):
+ * a fixed price of 0, two rows covering the same number of travellers, or two
+ * active seasons of one style sharing a day. Null when the table is clean.
+ */
+export function seasonTableProblem(seasons: readonly PricingSeason[]): { style: SafariStyle; message: string } | null {
+	const title = (season: PricingSeason) => SAFARI_STYLES.find((style) => style.id === styleOf(season))?.title ?? styleOf(season);
+	for (const season of seasons) {
+		const where = `${title(season)} · ${season.season_name}`;
+		const rows = [...season.group_prices].sort((a, b) => a.minimum_travelers - b.minimum_travelers);
+		for (const row of rows) {
+			if (row.price_status === 'FIXED_PRICE' && !(Number(row.price) > 0)) return { style: styleOf(season), message: `${where}: the price for ${groupLabel(row)} must be above 0.` };
+		}
+		for (let i = 1; i < rows.length; i += 1) {
+			if (rows[i].minimum_travelers <= (rows[i - 1].maximum_travelers ?? Number.POSITIVE_INFINITY)) return { style: styleOf(season), message: `${where}: the rows for ${groupLabel(rows[i - 1])} and ${groupLabel(rows[i])} overlap.` };
+		}
+	}
+	const dated = seasons.filter((season) => season.status !== 'INACTIVE' && season.start_date && season.end_date);
+	for (let i = 0; i < dated.length; i += 1) {
+		for (let j = i + 1; j < dated.length; j += 1) {
+			const [a, b] = [dated[i], dated[j]];
+			if (styleOf(a) === styleOf(b) && a.pricing_basis === b.pricing_basis && a.start_date! <= b.end_date! && b.start_date! <= a.end_date!) {
+				return { style: styleOf(a), message: `${title(a)}: ${a.season_name} and ${b.season_name} share travel dates; give each day one season.` };
+			}
+		}
+	}
+	return null;
+}

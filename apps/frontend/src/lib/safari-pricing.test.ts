@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatPrice, groupLabel, seasonForStyle, standardGroupPrices, stylesWithPrices, tiersForStyle, type PricingSeason } from './safari-pricing.js';
+import { businessToday, formatPrice, groupLabel, seasonForStyle, seasonTableProblem, standardGroupPrices, stylesWithPrices, tiersForStyle, type PricingSeason } from './safari-pricing.js';
 
 const season = (overrides: Partial<PricingSeason>): PricingSeason => ({
 	season_type: 'STANDARD_SEASON',
@@ -41,4 +41,23 @@ test('group labels and prices read naturally', () => {
 	assert.equal(groupLabel({ minimum_travelers: 7, maximum_travelers: null }), '7+ Pax');
 	assert.equal(groupLabel({ minimum_travelers: 7, maximum_travelers: 10 }), '7–10 Pax');
 	assert.equal(formatPrice(2650), '$2,650');
+});
+
+test('the pricing day is the Tanzanian date', () => {
+	assert.equal(businessToday(new Date('2026-12-31T21:30:00Z')), '2027-01-01');
+});
+
+const row = (min: number, max: number | null, price = 1000) => ({ minimum_travelers: min, maximum_travelers: max, price, price_status: 'FIXED_PRICE' as const });
+
+test('a fixed price of 0 never shows as $0', () => {
+	assert.equal(tiersForStyle([season({ safari_style: 'midrange', group_prices: [row(1, 1, 0)] })], 'midrange')[0].price, null);
+});
+
+test('the CMS stops overlapping rows, $0 prices and seasons sharing a day', () => {
+	assert.equal(seasonTableProblem([season({ group_prices: [row(1, 1), row(2, null)] })]), null);
+	assert.match(seasonTableProblem([season({ group_prices: [row(1, 3), row(3, 4)] })])!.message, /overlap/);
+	assert.match(seasonTableProblem([season({ group_prices: [row(1, 1, 0)] })])!.message, /above 0/);
+	const dated = (name: string, start: string, end: string) => season({ season_name: name, start_date: start, end_date: end, group_prices: [row(1, null)] });
+	assert.match(seasonTableProblem([dated('Peak', '2026-07-01', '2026-09-30'), dated('High', '2026-09-30', '2026-10-31')])!.message, /share travel dates/);
+	assert.equal(seasonTableProblem([dated('Peak', '2026-07-01', '2026-09-29'), dated('High', '2026-09-30', '2026-10-31')]), null);
 });
