@@ -506,7 +506,6 @@
                     <div class="mobile-brand"><span>{#if emblem}<img src={emblem} alt="" class="size-7 object-contain" />{:else}<Compass class="size-5" strokeWidth={1.5} />{/if}</span><div><Sheet.Title class="text-base font-semibold">{siteInfo.brand}</Sheet.Title><Sheet.Description class="mt-1 text-xs">Your Tanzania. Your way.</Sheet.Description></div></div>
                 </Sheet.Header>
                 <div class="mobile-menu-scroll">
-                    <p class="mobile-menu-eyebrow">LET THE EXPLORING BEGIN</p>
                     <Accordion.Root type="single" class="mobile-menu-accordion">
                         {#each navigation as item}
                             <Accordion.Item value={item.id} class="mobile-menu-section">
@@ -602,6 +601,8 @@
 	.header-actions { display: flex; flex: none; align-items: center; gap: 2px; }
 	.mobile-menu-currency { flex-shrink: 0; padding: 0 22px; }
 	.mobile-menu-currency:has(:global(.sheet-picker)) { padding-top: 16px; border-top: 1px solid var(--border); }
+    /* Above the phone tab bar (z-index 60), so the menu's own Plan button is not hidden under it. */
+    :global(.mobile-menu-panel), :global(body:has(.mobile-menu-panel) [data-slot='sheet-overlay']) { z-index: 70; }
     :global(.mobile-menu-panel) { display: flex; width: min(92vw,400px); flex-direction: column; gap: 0; padding: 0; overflow: hidden; background: white; }
     :global(.mobile-menu-header) { flex-shrink: 0; padding: 25px 22px; border-bottom: 1px solid var(--border); text-align: left; }
     .mobile-brand { display: flex; align-items: center; gap: 12px; }
@@ -609,7 +610,6 @@
     @media (max-width: 1279px) { .site-logo { height: 54px; } }
     .mobile-brand > span { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid var(--sun); border-radius: 50%; }
     .mobile-menu-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 16px; }
-    .mobile-menu-eyebrow { margin: 0 9px 16px; font-size: var(--text-xs); font-weight: 500; letter-spacing: .14em; color: var(--muted-foreground); }
     :global(.mobile-menu-accordion) { display: grid; gap: 8px; }
     :global(.mobile-menu-section) { overflow: hidden; border: 0; border-radius: var(--radius-surface); background: var(--secondary); }
     :global(.mobile-section-trigger) { min-height: 54px; padding: 16px; border: 0; font-size: var(--text-base); font-weight: 500; text-decoration: none; }
