@@ -425,6 +425,14 @@
       }
     },
     {
+      key: 'journal_highlights',
+      label: 'Travel journal',
+      surface: 'public',
+      description: 'The newest six published articles (Admin → Blog) in a slider at the foot of the homepage, just above the footer. Edit its heading, introduction and link here; switch it off to hide it. Hidden while no article is published.',
+      fields: ['title', 'subtitle', 'button'],
+      preset: { title: 'From our travel journal', subtitle: 'Planning guides and safari stories: when to go, where to stay and how to put a Tanzania trip together.', button_text: 'Read the journal', button_url: '/blog', sort_order: '60' }
+    },
+    {
       key: 'about_hero',
       label: 'About page hero',
       surface: 'public',

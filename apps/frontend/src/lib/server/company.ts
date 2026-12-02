@@ -1,6 +1,7 @@
 import { apiGet } from '$lib/server/api';
 import { safeUrl } from '$lib/home-content';
 import { TRIPADVISOR_URL, WHATSAPP_URL } from '$lib/homepage-refresh';
+import { reviewCount, reviewRating, type ReviewSummary } from '$lib/review-summary';
 
 /**
  * How to reach the company, from Settings → Contact and Social in the CMS.
@@ -21,7 +22,9 @@ export type ContactDetails = {
 	responseTime: string;
 	tripadvisorUrl: string;
 	social: { label: string; href: string }[];
+	reviews: ReviewSummary;
 };
+
 
 const SOCIAL: [key: string, label: string][] = [
 	['instagram_url', 'Instagram'],
@@ -76,6 +79,15 @@ export async function loadContactDetails(fetch: typeof globalThis.fetch): Promis
 		hours: get('business_hours'),
 		responseTime: get('default_response_time_message'),
 		tripadvisorUrl: external(get('tripadvisor_url')) || TRIPADVISOR_URL,
-		social: SOCIAL.map(([key, label]) => ({ label, href: external(get(key)) })).filter((link) => link.href)
+		social: SOCIAL.map(([key, label]) => ({ label, href: external(get(key)) })).filter((link) => link.href),
+		reviews: {
+			rating: reviewRating(get('review_rating')),
+			count: reviewCount(get('review_count')),
+			links: [
+				{ label: 'Tripadvisor', href: external(get('tripadvisor_url')) || TRIPADVISOR_URL },
+				{ label: 'Google Reviews', href: external(get('google_reviews_url')) },
+				{ label: 'SafariBookings', href: external(get('safaribookings_url')) }
+			].filter((link) => link.href)
+		}
 	};
 }

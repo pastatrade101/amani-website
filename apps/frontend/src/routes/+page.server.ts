@@ -7,6 +7,7 @@ import { mergeSections, tourFilters } from '$lib/home-content';
 import { referenceActivities, referenceDestinations } from '$lib/data/reference';
 import type { Activity, Category, Destination, HomepageSection, Paginated, Stay, Tour } from '$lib/types/api';
 import { fallbackSeasons, type Season } from '$lib/seasons';
+import type { JournalPost } from '$lib/journal';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataRequest }) => {
@@ -24,7 +25,8 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 		// Also sent before the search, for the same reason.
 		loadCatalogue(fetch),
 		// The travel journal is linked from the header and footer once it has a published article (as loadSiteChrome does).
-		apiGet<Paginated<{ id: string }>>('blog?view=card&limit=1', fetch),
+		// The newest articles for the journal section (newest first from the API).
+		apiGet<Paginated<JournalPost>>('blog?view=card&limit=6', fetch),
 		apiGet<Paginated<Stay>>('lodges?status=published&limit=4', fetch),
 		// The Tours menu shows the newest tours (sent first, so the list below stays the last tours request).
 		apiGet<Paginated<Tour>>('tours?status=published&limit=6', fetch),
@@ -47,6 +49,7 @@ export const load: PageServerLoad = async ({ fetch, url, setHeaders, isDataReque
 	return {
 		siteOrigin: url.origin,
 		hasJournal: journal.status === 'fulfilled' && journal.value.pagination.total > 0,
+		posts: journal.status === 'fulfilled' ? journal.value.items.filter((post) => post.slug && post.title) : [],
         optionalActivities: optionalActivities.status === 'fulfilled' ? optionalActivities.value : [],
 		gallery: gallery.status === 'fulfilled' ? publishedGallery(gallery.value.items) : [],
 		// The home reviews slider shows every approved review it was sent.

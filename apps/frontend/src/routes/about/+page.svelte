@@ -2,7 +2,7 @@
 	import { ladder } from '$lib/image-ladder';
 	import Seo from '$lib/components/seo.svelte';
 	import { ArrowRight, ArrowUpRight, Check } from '@lucide/svelte';
-	import StarRow from '$lib/components/star-row.svelte';
+	import ReviewSummary from '$lib/components/review-summary.svelte';
 	import PageHero from '$lib/components/page-hero.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import SiteHeader from '$lib/components/home/site-header.svelte';
@@ -84,15 +84,7 @@
 			<Button href="/contact" variant="outline">Contact us</Button>
 		{/snippet}
 		{#snippet aside()}
-			{#if data.reviewAverage && data.reviews.length}
-				<a class="rating-card" href="#reviews-section">
-					<span class="rating-stars" role="img" aria-label={`${data.reviewAverage.toFixed(1)} out of 5 stars`}>
-						<StarRow filled={Math.round(data.reviewAverage)} size={15} off="rgb(255 255 255 / .3)" />
-					</span>
-					<strong>{data.reviewAverage.toFixed(1)} <small>out of 5</small></strong>
-					<span>From {data.reviewTotal} guest {data.reviewTotal === 1 ? 'review' : 'reviews'}</span>
-				</a>
-			{/if}
+			<ReviewSummary summary={data.reviewSummary} average={data.reviewAverage} total={data.reviewTotal} card />
 		{/snippet}
 	</PageHero>
 
@@ -163,7 +155,7 @@
 	{/if}
 
 	{#if reviewsSection && data.reviews.length}
-		<HomeReviews section={reviewsSection as HomepageSection} reviews={data.reviews} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} />
+		<HomeReviews section={reviewsSection as HomepageSection} reviews={data.reviews} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} summary={data.reviewSummary} />
 	{/if}
 
 	<section class="about-band" aria-labelledby="how-title">
@@ -199,13 +191,6 @@
 	.catalogue a { color: var(--navy); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in oklch, var(--navy) 28%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: text-decoration-color 160ms ease-out; }
 	@media (hover: hover) and (pointer: fine) { .catalogue a:hover { text-decoration-color: var(--navy); } }
 
-	/* Rating card on the hero photo: the one fact a first-time visitor checks. */
-	.rating-card { display: grid; gap: 4px; padding: 18px 20px; border-radius: var(--radius-surface); background: #fff; color: var(--navy); text-decoration: none; box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6); transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
-	.rating-stars { display: flex; gap: 2px; color: #00aa6c; }
-	.rating-card strong { margin-top: 6px; font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
-	.rating-card strong small { font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; color: var(--muted-foreground); }
-	.rating-card > span:last-child { font-size: var(--text-sm); color: var(--muted-foreground); }
-	@media (hover: hover) and (pointer: fine) { .rating-card:hover { translate: 0 -2px; } }
 
 	/* Who we are: the words beside our own team photograph. */
 	.who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(40px, 6vw, 88px); align-items: center; }
@@ -278,6 +263,5 @@
 		.how-actions :global([data-slot='button']) { width: 100%; justify-content: center; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.rating-card, .region img, .region-text strong :global(svg), .catalogue a { transition: none; }
-	}
+		}
 </style>

@@ -96,7 +96,11 @@
       { key: 'youtube_url', label: 'YouTube', type: 'url', public: true },
       { key: 'tiktok_url', label: 'TikTok', type: 'url', public: true },
       { key: 'linkedin_url', label: 'LinkedIn', type: 'url', public: true },
-      { key: 'tripadvisor_url', label: 'TripAdvisor', type: 'url', public: true }
+      { key: 'tripadvisor_url', label: 'TripAdvisor', type: 'url', public: true },
+      { key: 'google_reviews_url', label: 'Google reviews', type: 'url', public: true, helper: 'The link to your Google reviews, shown with the rating on the About page and the homepage reviews.' },
+      { key: 'safaribookings_url', label: 'SafariBookings', type: 'url', public: true, helper: 'Your SafariBookings reviews page.' },
+      { key: 'review_rating', label: 'Overall review rating', type: 'text', public: true, helper: 'e.g. 5.0 — the rating guests give you across Tripadvisor, Google and SafariBookings. Leave empty to show the average of the reviews in Admin → Reviews.' },
+      { key: 'review_count', label: 'Total reviews', type: 'text', public: true, helper: 'e.g. 100+ — the number of reviews across those three sites together. Leave empty to count the reviews in Admin → Reviews.' }
     ] },
     { key: 'seo', label: 'SEO', icon: Search, fields: [
       { key: 'default_meta_title', label: 'Default meta title', type: 'text', public: true },

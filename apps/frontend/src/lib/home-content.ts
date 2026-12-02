@@ -8,6 +8,7 @@ import { countrySlug, isHomeCountry } from './countries';
 export const defaultSections: HomepageSection[] = [
 	...guideSections,
 	...refreshSections,
+	{ section_key: 'journal_highlights', title: 'From our travel journal', subtitle: 'TRAVEL JOURNAL', content: 'Planning guides and safari stories: when to go, where to stay and how to put a Tanzania trip together.', button_text: 'Read the journal', button_url: '/blog', sort_order: 60 },
 	{ section_key: 'gallery_preview', title: 'A thousand moments. Your next story.', subtitle: 'TANZANIA, THROUGH OUR LENS', content: 'A glimpse of the landscapes, wildlife and quiet moments waiting along the way.', sort_order: 42, is_active: false },
 	{ section_key: 'hero', title: 'Discover Tanzania. Your Way.', subtitle: 'TAILOR-MADE TANZANIA SAFARI HOLIDAYS', content: 'See Tanzania’s wildlife and national parks, and meet the people who live there, with a locally owned safari company in Arusha. We plan each trip around your interests, your travel style and your budget.', button_text: 'Start Planning', button_url: '#plan-form', sort_order: 0 },
 	{ section_key: 'why_us', title: 'More than a safari. A connection to Tanzania.', subtitle: 'THE KEY2AFRICA APPROACH', content: 'The best journeys feel personal. We bring local insight and thoughtful planning to the moments you’ve been dreaming of, and the ones you haven’t imagined yet.', button_text: 'Create my Tanzania journey', button_url: '#request-quote', sort_order: 5 },
@@ -30,7 +31,7 @@ export const GUIDE_PAGE_KEYS = ['why_tanzania', 'why_us', 'cost_ranges', 'safari
  * The hero comes first. A section not listed here is not drawn on the home page,
  * whatever its CMS switch says; the CMS still switches listed ones off.
  */
-export const HOME_LAYOUT = ['hero', 'company_intro', 'safari_packages', 'experiences', 'planning_cta', 'safari_offers', 'trust_features', 'reviews_section', 'faq'];
+export const HOME_LAYOUT = ['hero', 'company_intro', 'safari_packages', 'experiences', 'planning_cta', 'safari_offers', 'trust_features', 'reviews_section', 'faq', 'journal_highlights'];
 /** CMS switches that are not home page blocks: enquiries on or off, and the destination links. */
 const SITE_SWITCHES = ['enquiry', 'destinations'];
 

@@ -16,6 +16,7 @@
 	import Hero from '$lib/components/home/hero.svelte';
 	import Experiences from '$lib/components/home/experiences.svelte';
 	import TourCard from '$lib/components/tours/tour-card.svelte';
+	import JournalPostCard from '$lib/components/journal/journal-post-card.svelte';
 	import Seo from '$lib/components/seo.svelte';
 	import { faqPageSchema } from '$lib/seo';
 	import { siteInfo, websiteSchema } from '$lib/site-info';
@@ -93,7 +94,15 @@
 		{:else if section.section_key === 'trust_features'}
 			<HomeTrust {section} hasReviews={data.reviews.length > 0} />
 		{:else if section.section_key === 'reviews_section'}
-			<HomeReviews {section} reviews={data.reviews} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} />
+			<HomeReviews {section} reviews={data.reviews} reviewTotal={data.reviewTotal} reviewAverage={data.reviewAverage} summary={data.reviewSummary} />
+		{:else if section.section_key === 'journal_highlights' && data.posts.length}
+			<section id="travel-journal" class="home-band" aria-label="Travel journal">
+				<div class="home-container">
+					{#snippet journalHead()}<h2 class="home-heading">{section.title}</h2>{#if textContent(section.content)}<p class="home-copy mt-3">{textContent(section.content)}</p>{/if}{/snippet}
+					{#snippet journalActions()}<a href={section.button_url || '/blog'} class="home-see-all">{section.button_text || 'Read the journal'} <ArrowRight /></a>{/snippet}
+					<div data-motion="reveal"><HomeCarousel items={data.posts} label="articles" columns={3} head={journalHead} actions={journalActions}>{#snippet card(post)}<JournalPostCard {post} />{/snippet}</HomeCarousel></div>
+				</div>
+			</section>
 		{:else if section.section_key === 'faq'}
 			<Faq {section} faqs={data.faqs} {canEnquire} />
 		{/if}

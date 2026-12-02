@@ -25,5 +25,7 @@ export const load: LayoutServerLoad = async ({ fetch }) => {
 				sameAs: [...contact.social.map((link) => link.href), contact.tripadvisorUrl].filter(Boolean)
 			}
 		: null;
-	return { branding, publisher, areaServed };
+	// The review rating, count and review-site links (Settings → Social), for any page that shows them.
+	const reviewSummary = contact?.reviews ?? null;
+	return { branding, publisher, areaServed, reviewSummary };
 };

@@ -110,7 +110,7 @@ test('a section that is off by default stays off until a CMS record switches it 
 
 test('the home page draws its sections in the set order and leaves the others off', () => {
 	const keys = homeSections(mergeSections([])).map((section) => section.section_key);
-	assert.deepEqual(keys, ['hero', 'company_intro', 'safari_packages', 'experiences', 'planning_cta', 'safari_offers', 'trust_features', 'reviews_section', 'faq']);
+	assert.deepEqual(keys, ['hero', 'company_intro', 'safari_packages', 'experiences', 'planning_cta', 'safari_offers', 'trust_features', 'reviews_section', 'faq', 'journal_highlights']);
 	// A CMS switch still takes a listed section off.
 	const without = homeSections(mergeSections([{ section_key: 'planning_cta', is_active: false }])).map((section) => section.section_key);
 	assert.equal(without.includes('planning_cta'), false);
