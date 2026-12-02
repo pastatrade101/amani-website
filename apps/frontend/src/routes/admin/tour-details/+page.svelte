@@ -461,7 +461,7 @@
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {#each filteredTours as tour (tour.id)}
           <CmsButton variant="ghost"
-            class="rounded-xl border border-ink/10 bg-sand/20 p-4 text-left transition hover:border-brand-gold/45 hover:bg-sand/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/20"
+            class="h-auto w-full min-w-0 flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border border-ink/10 bg-sand/20 p-4 text-left transition hover:border-brand-gold/45 hover:bg-sand/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/20"
             type="button"
             onclick={() => selectTour(tour.id)}
           >
