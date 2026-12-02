@@ -91,5 +91,10 @@ export function ladderFrom(url: string | null | undefined, sizes: string, known:
 	return srcset ? { srcset, sizes } : {};
 }
 
-/** ladderFrom with the current page's data: call it in a component's markup or $derived. */
-export const ladder = (url: string | null | undefined, sizes: string): Ladder => (url ? ladderFrom(url, sizes, variantsOnPage()) : {});
+/**
+ * ladderFrom with the current page's data: call it in a component's markup or $derived.
+ * It also returns `src` on the media domain (cdnUrl), so spread it after the tag's own
+ * src: the fallback src then loads from PUBLIC_MEDIA_CDN_URL, not a stored r2.dev URL.
+ */
+export const ladder = (url: string | null | undefined, sizes: string): Ladder & { src?: string } =>
+	url ? { src: cdnUrl(url), ...ladderFrom(url, sizes, variantsOnPage()) } : {};

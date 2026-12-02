@@ -62,14 +62,14 @@
 		window.location.assign(next);
 	});
 	// CMS favicon when one is set; the built-in mark otherwise.
-	let icon = $derived(safeUrl(data.branding?.favicon_url, ''));
+	let icon = $derived(cdnUrl(safeUrl(data.branding?.favicon_url, '')));
 	let isPublic = $derived(!isAdminPath(page.url.pathname));
 	// The company, once on every public page; tours, articles and the website point to its @id.
 	let organization = $derived(
 		isPublic
 			? jsonLdText(
 					organizationSchema(page.url.origin, {
-						logo: safeUrl(data.branding?.logo_url, '') || null,
+						logo: cdnUrl(safeUrl(data.branding?.logo_url, '')) || null,
 						email: data.publisher?.email,
 						phone: data.publisher?.phone,
 						locality: data.publisher?.city,

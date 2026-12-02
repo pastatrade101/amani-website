@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cdnText, cdnUrl } from '$lib/admin/img';
 	import { page } from '$app/state';
 	import { absoluteUrl, breadcrumbSchema, CARD_DESCRIPTION_MAX, clampDescription, fitTitle, jsonLdText, shareImageUrl, shareTitle, type Crumb } from '$lib/seo';
 	import { siteInfo } from '$lib/site-info';
@@ -32,11 +33,11 @@
 	const cardTitle = $derived(shareTitle(title));
 	const metaDescription = $derived(clampDescription(description || siteInfo.description));
 	const cardDescription = $derived(clampDescription(description || siteInfo.description, CARD_DESCRIPTION_MAX));
-	const imageUrl = $derived(shareImageUrl(origin, image));
+	const imageUrl = $derived(shareImageUrl(origin, cdnUrl(image)));
 	const blocks = $derived(
 		[...(breadcrumbs.length ? [breadcrumbSchema(origin, breadcrumbs)] : []), ...jsonLd]
 			.filter(Boolean)
-			.map((block) => (typeof block === 'string' ? block.replace(/</g, '\\u003c') : jsonLdText(block)))
+			.map((block) => cdnText(typeof block === 'string' ? block.replace(/</g, '\\u003c') : jsonLdText(block)))
 	);
 </script>
 

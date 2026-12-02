@@ -42,6 +42,15 @@ const fromR2Dev = (url: string, cdn: string): string => {
 };
 
 /**
+ * Every stored r2.dev photo address inside printed text (JSON-LD, sitemap XML)
+ * moved to the media domain. Leaves the text as it is when no CDN origin is set.
+ */
+export const cdnText = (text: string): string => {
+  const cdn = mediaCdnOrigin();
+  return cdn ? text.replace(/https:\/\/pub-[0-9a-f]{32}\.r2\.dev(?=\/)/gi, cdn) : text;
+};
+
+/**
  * Convert a managed storage URL to its Cloudflare delivery URL.
  * Never persist this result: callers must retain the raw DB URL as the lookup
  * key for media_library and the image-variant resolver.

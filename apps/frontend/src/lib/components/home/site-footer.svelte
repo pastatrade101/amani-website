@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cdnUrl } from '$lib/admin/img';
 	import { ArrowRight, ArrowUp, ChevronDown, Compass, MapPin, MessageCircle, Star } from '@lucide/svelte';
 	import { chromeLinksData, footerGroups } from '$lib/footer-links';
 	import { siteInfo } from '$lib/site-info';
@@ -62,7 +63,7 @@
 		<div class="columns" style:--groups={groups.length}>
 			<div class="brand" data-motion="reveal">
 				<a href="/" aria-label={`${siteInfo.brand} home`} class="brand-mark">
-					{#if logo}<span class="logo"><img src={logo} alt={siteInfo.brand} width="305" height="176" loading="lazy" /></span>
+					{#if logo}<span class="logo"><img src={cdnUrl(logo)} alt={siteInfo.brand} width="305" height="176" loading="lazy" /></span>
 					{:else}<span class="grid size-11 place-items-center rounded-full border-2 border-sun"><Compass class="size-6" strokeWidth={1.5} /></span><strong class="text-xl">Key2africa</strong>{/if}
 				</a>
 				<p class="about">{siteInfo.about}</p>

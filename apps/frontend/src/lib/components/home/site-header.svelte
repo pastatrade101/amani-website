@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cdnUrl } from '$lib/admin/img';
 	import { PHOTO } from '$lib/media-photos';
 	import { onDestroy } from 'svelte';
 	import { Menu, ArrowRight, ArrowUpRight, Search, Compass, Map, MapPin, Binoculars, BedDouble, BookOpen, Newspaper } from '@lucide/svelte';
@@ -173,7 +174,7 @@
 	<div class="header-shell" bind:this={shellElement}>
 		<a href="/" class="flex shrink-0 items-center gap-3 text-primary" aria-label={`${siteInfo.brand} home`}>
 			{#if logo}
-				<img src={logo} alt={siteInfo.brand} class="site-logo" width="305" height="176" />
+				<img src={cdnUrl(logo)} alt={siteInfo.brand} class="site-logo" width="305" height="176" />
 			{:else}
 				<span class="grid size-10 place-items-center rounded-full border-2 border-sun"><Compass class="size-5" strokeWidth={1.5} /></span>
 				<span class="leading-none"><span class="block text-lg font-bold">Key2africa</span><span class="mt-1 block text-xs font-semibold uppercase tracking-wider text-primary/65">Safaris</span></span>
