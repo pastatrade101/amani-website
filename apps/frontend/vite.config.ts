@@ -15,10 +15,10 @@ export default defineConfig({
 			},
 
 			adapter: adapter(),
-			// Small stylesheets go in the page itself: each one was a render-blocking
-			// request before the first paint (a dozen on a tour page). The shared
-			// sheet (about 34 KB) stays a cached file.
-			inlineStyleThreshold: 8192
+			// Every stylesheet goes in the page itself: each file was a render-blocking
+			// request before the first paint (five on the home page, the shared one
+			// ~21 KB compressed), which is what held back the phone speed score.
+			inlineStyleThreshold: 200_000
 		})
 	]
 });
