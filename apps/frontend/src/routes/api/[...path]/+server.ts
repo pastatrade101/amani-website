@@ -19,7 +19,17 @@ const proxy: RequestHandler = async ({ request, params, url, getClientAddress })
     return new Response('Invalid API path.', { status: 400 });
   }
   const headers = new Headers();
-  for (const name of ['accept', 'content-type', 'authorization']) {
+  // Webhook senders sign their deliveries in headers (Makutano Connect, Meta);
+  // without these the API refuses every event as unsigned.
+  for (const name of [
+    'accept',
+    'content-type',
+    'authorization',
+    'x-connect-signature',
+    'x-connect-timestamp',
+    'x-makutano-signature',
+    'x-hub-signature-256'
+  ]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
