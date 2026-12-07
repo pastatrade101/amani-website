@@ -9,7 +9,13 @@ import {
   templateNamePrefix,
   validateTemplateDraft
 } from '../services/whatsapp-templates.service';
-import type { RegistryTemplate } from '../services/whatsapp-templates.service';
+import type { MetaTemplate, RegistryTemplate } from '../services/whatsapp-templates.service';
+import {
+  connectConfigured,
+  listConnectTemplates,
+  refreshConnectTemplates
+} from '../services/makutano-connect.service';
+import type { ConnectTemplate } from '../services/makutano-connect.service';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
 
@@ -43,27 +49,54 @@ const readRegistry = async (): Promise<RegistryRow[]> => {
 };
 
 /**
- * The account and token templates are managed with, or why there are none.
+ * Where this site's templates are managed, or why nowhere.
  *
- * The phone number id is not needed for templates, only the WhatsApp Business
- * account id, which a server-configured number may lack even though it sends.
+ * Directly on Meta when this server holds the WhatsApp Business account id and
+ * key (a connected account, or the environment). Otherwise through Makutano
+ * Connect, which holds the account for this site: Connect can list the
+ * templates and refresh them from Meta, but new ones are written in Connect's
+ * Template Center, because its API does not create them.
+ *
+ * The phone number id is not needed for templates, only the account id, which a
+ * server-configured number may lack even though it sends.
  */
-const templateAccount = async (): Promise<
-  { ok: true; wabaId: string; accessToken: string } | { ok: false; reason: string }
-> => {
+type TemplateAccount =
+  | { ok: true; via: 'meta'; wabaId: string; accessToken: string }
+  | { ok: true; via: 'connect' }
+  | { ok: false; reason: string };
+
+const templateAccount = async (): Promise<TemplateAccount> => {
   const credentials = await resolveWhatsAppCredentials();
-  if (credentials.unavailableReason && credentials.source !== 'none') {
+  if (credentials.source === 'connected_account' && credentials.unavailableReason) {
     return { ok: false, reason: credentials.unavailableReason };
   }
-  if (!credentials.accessToken || !credentials.businessAccountId) {
-    return {
-      ok: false,
-      reason:
-        "Templates live on the WhatsApp Business account, and this website server has no account id and key for it. Set WHATSAPP_BUSINESS_ACCOUNT_ID and WHATSAPP_ACCESS_TOKEN in the server's settings, or connect the account in the website admin."
-    };
+  if (credentials.accessToken && credentials.businessAccountId) {
+    return { ok: true, via: 'meta', wabaId: credentials.businessAccountId, accessToken: credentials.accessToken };
   }
-  return { ok: true, wabaId: credentials.businessAccountId, accessToken: credentials.accessToken };
+  if (connectConfigured()) return { ok: true, via: 'connect' };
+  return {
+    ok: false,
+    reason:
+      "This website server is not linked to Makutano Connect, which holds the WhatsApp account. Add MAKUTANO_API_URL and MAKUTANO_API_KEY (a Connect API key with WhatsApp access) to the server's settings."
+  };
 };
+
+/** Connect's copy of a template, in the shape the registry check reads. */
+const fromConnect = (t: ConnectTemplate): MetaTemplate => ({
+  name: t.name,
+  language: t.language,
+  // Switched off in Connect's Template Center: Connect refuses sends with it.
+  status: t.enabled === false ? 'DISABLED' : t.status,
+  category: t.category,
+  rejectedReason: t.rejectedReason,
+  bodyText: t.body,
+  footerText: null,
+  quickReplies: null,
+  valueCount: t.variableCount ?? (Array.isArray(t.variables) ? t.variables.length : undefined)
+});
+
+const CONNECT_CREATES =
+  'New templates are written in Makutano Connect: open WhatsApp, then Templates, and create it there. Once WhatsApp approves it, press Check here and it is ready to send.';
 
 /** Every registered template, approved or not, and whether this server can manage them. */
 export const listManagedTemplates = asyncHandler(async (_req, res) => {
@@ -71,6 +104,9 @@ export const listManagedTemplates = asyncHandler(async (_req, res) => {
   return sendSuccess(res, 'Templates fetched successfully.', {
     templates,
     manageable: account.ok,
+    managed_by: account.ok ? account.via : null,
+    can_create: account.ok && account.via === 'meta',
+    create_hint: account.ok && account.via === 'connect' ? CONNECT_CREATES : null,
     unavailable_reason: account.ok ? null : account.reason,
     name_prefix: templateNamePrefix()
   });
@@ -89,7 +125,19 @@ export const checkTemplates = asyncHandler(async (req: Request, res) => {
   const account = await templateAccount();
   if (!account.ok) throw new AppError(account.reason, 503);
 
-  const [rows, meta] = await Promise.all([readRegistry(), listMetaTemplates(account.wabaId, account.accessToken)]);
+  let live: Promise<MetaTemplate[]>;
+  if (account.via === 'meta') {
+    live = listMetaTemplates(account.wabaId, account.accessToken);
+  } else {
+    // Ask Connect to refresh from Meta, then read its copy. The refresh is a
+    // background job, so a template approved this minute may need one more
+    // Check; a refresh that cannot be queued does not stop the read.
+    await refreshConnectTemplates().catch((error: Error) =>
+      console.error('[whatsapp-templates] Connect refresh not queued:', error.message)
+    );
+    live = listConnectTemplates().then((list) => list.map(fromConnect));
+  }
+  const [rows, meta] = await Promise.all([readRegistry(), live]);
   const { templates, changes } = matchRegistryWithMeta(rows, meta);
 
   const checkedAt = new Date().toISOString();
@@ -139,6 +187,7 @@ export const createTemplate = asyncHandler(async (req: Request, res) => {
 
   const account = await templateAccount();
   if (!account.ok) throw new AppError(account.reason, 503);
+  if (account.via === 'connect') throw new AppError(CONNECT_CREATES, 409, [{ code: 'CREATE_IN_CONNECT' }]);
 
   const created = await createMetaTemplate(account.wabaId, account.accessToken, draft);
 

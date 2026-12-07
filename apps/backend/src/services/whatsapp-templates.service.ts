@@ -200,7 +200,14 @@ export type MetaTemplate = {
   /** The BODY and FOOTER text, and how many quick-reply buttons it has. */
   bodyText: string | null;
   footerText: string | null;
-  quickReplies: number;
+  /** Quick-reply buttons, or null when the source does not say (Makutano Connect). */
+  quickReplies: number | null;
+  /**
+   * How many values the template takes, when the source counts them itself.
+   * Connect keeps readable names ({{first_name}}) for templates written in its
+   * Template Center, which placeholdersIn would not count.
+   */
+  valueCount?: number;
 };
 
 export type RegistryTemplate = {
@@ -226,7 +233,11 @@ export type CheckedTemplate<T extends RegistryTemplate> = T & {
   };
 };
 
-const sameText = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+/** Same words, ignoring spacing and how each value is named ({{1}} or {{first_name}}). */
+const sameText = (a: string, b: string): boolean => {
+  const flat = (t: string) => t.replace(PLACEHOLDER, '{{}}').replace(/\s+/g, ' ').trim();
+  return flat(a) === flat(b);
+};
 
 /**
  * Whether WhatsApp's template under this name is the one the website sends.
@@ -244,7 +255,7 @@ export const shapeMismatch = (row: RegistryTemplate, meta: MetaTemplate): string
   if (!variables.length && !body) {
     return "The website has no copy of this template's message to compare with WhatsApp's, so a person needs to approve it.";
   }
-  const values = placeholdersIn(meta.bodyText ?? '').length;
+  const values = meta.valueCount ?? placeholdersIn(meta.bodyText ?? '').length;
   if (variables.length !== values) {
     return `WhatsApp's template has ${values} value${values === 1 ? '' : 's'}; the website fills in ${variables.length}.`;
   }
@@ -255,7 +266,7 @@ export const shapeMismatch = (row: RegistryTemplate, meta: MetaTemplate): string
     }
   }
   const buttons = Array.isArray(row.quick_replies) ? row.quick_replies.length : 0;
-  if (buttons > meta.quickReplies) {
+  if (meta.quickReplies !== null && buttons > meta.quickReplies) {
     return `The website sends ${buttons} reply button${buttons === 1 ? '' : 's'}, but WhatsApp's template has ${meta.quickReplies}.`;
   }
   return null;

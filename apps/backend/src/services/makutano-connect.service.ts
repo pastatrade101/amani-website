@@ -21,6 +21,9 @@ const apiKey = (): string => process.env.MAKUTANO_API_KEY ?? '';
 
 const configured = (): boolean => Boolean(apiUrl() && apiKey());
 
+/** This site has a Makutano Connect URL and key, whatever it uses them for. */
+export const connectConfigured = configured;
+
 /** Outbound WhatsApp routes through Connect only when explicitly switched on. */
 export const connectTransportEnabled = (): boolean =>
   configured() && process.env.WHATSAPP_TRANSPORT === 'makutano';
@@ -324,4 +327,63 @@ export const syncQuotationToMakutano = async (quotation: Record<string, unknown>
   } catch (error) {
     console.error('[makutano-connect] quotation sync failed (local quotation unaffected):', (error as Error).message);
   }
+};
+
+// ── Templates ───────────────────────────────────────────────────────────────
+
+/** GET, checked the same way post is; a refused key is 502, never the admin's 401. */
+const get = async <T>(path: string): Promise<T> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  try {
+    const res = await fetch(`${apiUrl()}/api/v1${path}`, {
+      headers: { Authorization: `Bearer ${apiKey()}` },
+      signal: controller.signal
+    });
+    const payload = (await res.json().catch(() => null)) as Envelope<T> | null;
+    if (!payload) throw new AppError(`Makutano Connect returned a non-JSON response (HTTP ${res.status}).`, 502);
+    if (!payload.success) {
+      const keyRefused = res.status === 401 || res.status === 403;
+      throw new AppError(
+        keyRefused ? `Makutano Connect refused this website's key: ${payload.error.message}` : payload.error.message,
+        keyRefused ? 502 : res.status,
+        [{ code: payload.error.code }]
+      );
+    }
+    return payload.data;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const timedOut = error instanceof Error && error.name === 'AbortError';
+    throw new AppError(timedOut ? 'Makutano Connect timed out.' : 'Makutano Connect is unreachable.', 504);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export type ConnectTemplate = {
+  name: string;
+  language: string;
+  category: string | null;
+  status: string;
+  enabled?: boolean;
+  variables?: string[];
+  variableCount?: number;
+  body: string | null;
+  rejectedReason: string | null;
+  lastSyncedAt: string | null;
+};
+
+/**
+ * The templates on this site's WhatsApp account, as Makutano Connect holds
+ * them. Connect owns the account and its token; this site only reads.
+ */
+export const listConnectTemplates = (): Promise<ConnectTemplate[]> => get<ConnectTemplate[]>('/whatsapp/templates');
+
+/**
+ * Ask Connect to refresh its copy from Meta. Connect runs it as a background
+ * job, so what listConnectTemplates returns right after may still be the
+ * previous copy; Meta's status webhooks keep that copy current in between.
+ */
+export const refreshConnectTemplates = async (): Promise<void> => {
+  await post('/whatsapp/templates', {});
 };

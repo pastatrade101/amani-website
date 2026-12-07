@@ -206,6 +206,26 @@ describe('checking the registry against Meta', () => {
     assert.match(templates[1].live.mismatch ?? '', /1 value; the website fills in 2/);
   });
 
+  it("matches Makutano Connect's copy, which names its values and does not list buttons", () => {
+    const { templates, changes } = matchRegistryWithMeta(
+      [
+        row({ internal_key: 'gf_connect_named' }),
+        row({ internal_key: 'gf_connect_count', variables: ['a', 'b', 'c'] })
+      ],
+      [
+        meta({
+          name: 'gf_connect_named',
+          bodyText: 'Hello {{first_name}}, your booking {{code}} is confirmed.',
+          quickReplies: null,
+          valueCount: 2
+        }),
+        meta({ name: 'gf_connect_count', quickReplies: null, valueCount: 2 })
+      ]
+    );
+    assert.deepEqual(changes, [{ internal_key: 'gf_connect_named', status: 'approved', category: 'UTILITY' }]);
+    assert.match(templates[1].live.mismatch ?? '', /2 values; the website fills in 3/);
+  });
+
   it('carries a rejection reason through', () => {
     const { templates } = matchRegistryWithMeta(
       [row({ internal_key: 'gf_payment_request' })],
