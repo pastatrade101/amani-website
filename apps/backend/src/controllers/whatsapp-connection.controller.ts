@@ -18,6 +18,12 @@ import {
   storeConnectedAccount,
   toPublicAccount
 } from '../services/whatsapp-credentials.service';
+import {
+  connectTransportEnabled,
+  connectWebhookConfigured,
+  getConnectConnection
+} from '../services/makutano-connect.service';
+import type { ConnectConnection } from '../services/makutano-connect.service';
 
 /**
  * Connecting a business's own WhatsApp Business account.
@@ -52,7 +58,67 @@ const requireMetaId = (value: unknown, label: string): string => {
  * "still sending from this deployment's own environment credentials" — three
  * states that look identical if you only report a boolean.
  */
+/**
+ * The connection as it stands when the number lives in Makutano Connect.
+ *
+ * Same shape as the local summary, so the website admin and the phone app read
+ * it without a special case — plus `managed_by`, which tells them the number is
+ * connected, tested and disconnected in Connect, not here. Nothing secret is in
+ * Connect's answer either.
+ */
+const connectSummary = (live: ConnectConnection | null, lookupError: string | null) => {
+  const config = whatsappConfig();
+  const connection = live?.connection ?? null;
+  const connected = Boolean(live?.connected);
+  return {
+    connected,
+    source: 'makutano_connect',
+    managed_by: 'makutano_connect',
+    using_env_fallback: false,
+    unavailable_reason: lookupError
+      ? lookupError
+      : connected
+        ? null
+        : 'No WhatsApp number is connected in Makutano Connect yet. Connect it there, under Settings › WhatsApp number.',
+    can_store_secrets: canStoreSecrets(),
+    // Replies reach this site as Connect's signed events, which need the secret.
+    webhook_ready: connectWebhookConfigured(),
+    graph_version: config.graphVersion,
+    embedded_signup: { ready: false, app_id: null, config_id: null },
+    account: connection
+      ? {
+          display_phone_number: connection.displayPhoneNumber,
+          verified_name: connection.businessName,
+          status: connected ? 'connected' : 'error',
+          status_detail: connected
+            ? null
+            : `Makutano Connect reports the number as ${String(connection.status).toLowerCase()}.`,
+          connected_at: connection.connectedAt,
+          last_verified_at: connection.lastWebhookAt ?? connection.lastSuccessfulSendAt,
+          token_source: 'makutano_connect'
+        }
+      : null,
+    environment: { has_phone_number_id: false, has_access_token: false, has_business_account_id: false }
+  };
+};
+
+const readConnectConnection = async (): Promise<{ live: ConnectConnection | null; error: string | null }> => {
+  try {
+    return { live: await getConnectConnection(), error: null };
+  } catch (error) {
+    return {
+      live: null,
+      error: error instanceof AppError ? error.message : 'Makutano Connect could not be reached.'
+    };
+  }
+};
+
 const connectionSummary = async () => {
+  if (connectTransportEnabled()) {
+    const { live, error } = await readConnectConnection();
+    return connectSummary(live, error);
+  }
+
   const [account, credentials] = await Promise.all([liveWhatsAppAccount(), resolveWhatsAppCredentials()]);
   const config = whatsappConfig();
   const environment = envAccountCredentials();
@@ -81,6 +147,20 @@ const connectionSummary = async () => {
       has_business_account_id: Boolean(environment.businessAccountId)
     }
   };
+};
+
+/**
+ * While the number lives in Makutano Connect, connecting or disconnecting one
+ * here would change nothing that sends: say where to do it instead.
+ */
+const refuseWhileManagedByConnect = () => {
+  if (connectTransportEnabled()) {
+    throw new AppError(
+      'This website sends WhatsApp through Makutano Connect. Connect or disconnect the number there, under Settings › WhatsApp number.',
+      409,
+      [{ code: 'MANAGED_BY_MAKUTANO_CONNECT' }]
+    );
+  }
 };
 
 export const getConnection = asyncHandler(async (_req, res) => {
@@ -145,6 +225,7 @@ const finishConnection = async (input: {
  * was handed, and nothing else — it never sees or handles an access token.
  */
 export const connectAccount = asyncHandler(async (req, res) => {
+  refuseWhileManagedByConnect();
   if (!canStoreSecrets()) {
     throw new AppError(
       'This server cannot store credentials: CREDENTIALS_ENCRYPTION_KEY is missing or malformed. Set it to 32 bytes of hex (openssl rand -hex 32) and restart before connecting an account.',
@@ -168,6 +249,7 @@ export const connectAccount = asyncHandler(async (req, res) => {
  * arriving by hand earns no less scrutiny than one Meta issued directly.
  */
 export const connectAccountManually = asyncHandler(async (req, res) => {
+  refuseWhileManagedByConnect();
   if (!canStoreSecrets()) {
     throw new AppError(
       'This server cannot store credentials: CREDENTIALS_ENCRYPTION_KEY is missing or malformed. Set it to 32 bytes of hex (openssl rand -hex 32) and restart before connecting an account.',
@@ -195,6 +277,7 @@ export const connectAccountManually = asyncHandler(async (req, res) => {
  * messages is a worse failure than leaving a subscription in place.
  */
 export const disconnectAccount = asyncHandler(async (req, res) => {
+  refuseWhileManagedByConnect();
   const account = await disconnectWhatsAppAccount('Disconnected from the admin.');
   if (!account) throw new AppError('There is no connected WhatsApp account to disconnect.', 404);
 
@@ -222,6 +305,26 @@ export const disconnectAccount = asyncHandler(async (req, res) => {
  * result, and a working failure report is not an API error.
  */
 export const testConnection = asyncHandler(async (_req, res) => {
+  if (connectTransportEnabled()) {
+    // Asking Connect is the test: it holds the number and talks to Meta.
+    const checkedAt = new Date().toISOString();
+    const { live, error } = await readConnectConnection();
+    const connection = connectSummary(live, error);
+    const ok = Boolean(live?.connected);
+    return sendSuccess(res, ok ? 'The WhatsApp connection is working.' : 'The WhatsApp connection is not working.', {
+      ok,
+      source: 'makutano_connect',
+      checked_at: checkedAt,
+      ...(ok
+        ? {
+            display_phone_number: live?.connection?.displayPhoneNumber ?? null,
+            verified_name: live?.connection?.businessName ?? null
+          }
+        : { reason: connection.unavailable_reason ?? connection.account?.status_detail ?? 'Makutano Connect has no working number.' }),
+      connection
+    });
+  }
+
   const credentials = await resolveWhatsAppCredentials();
   if (!credentials.phoneNumberId || !credentials.accessToken) {
     throw new AppError(credentials.unavailableReason ?? 'No WhatsApp credentials are configured.', 503);

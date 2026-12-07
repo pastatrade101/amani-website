@@ -278,6 +278,26 @@ export const recordUntransported = async (message: UntransportedMessage): Promis
   }
 };
 
+/**
+ * Bring a thread to the top of the inbox.
+ *
+ * The inbox lists conversations by updated_at, and adding a message does not
+ * touch the conversation row, so without this a traveller's new message sat
+ * below every thread that had changed since. The update itself is the point:
+ * the table's trigger stamps updated_at. Best-effort — ordering is never worth
+ * failing a message over.
+ */
+export const touchConversation = async (conversationId: string): Promise<void> => {
+  try {
+    await supabase
+      .from('ai_conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', conversationId);
+  } catch {
+    // The message is recorded; only its place in the list is out of date.
+  }
+};
+
 /** Look up a contact for an outbound send. */
 export const contactByPhone = async (phone: string): Promise<WhatsAppContact | null> => {
   const { data } = await supabase
@@ -286,4 +306,163 @@ export const contactByPhone = async (phone: string): Promise<WhatsAppContact | n
     .eq('wa_id', toWaId(phone))
     .maybeSingle();
   return (data as WhatsAppContact | null) ?? null;
+};
+
+/**
+ * A quotation reference the traveller quoted back at us.
+ *
+ * The quote page prefills "…about quotation GFQ-XXXXXX", so when they tap
+ * through from a quotation the code arrives with their first message. Binding
+ * the thread to that quotation is what stops the reply landing in the inbox as
+ * an unrelated conversation the agent has to piece together.
+ */
+export const QUOTE_CODE = /\bGFQ-[A-Z0-9]{4,12}\b/i;
+
+/**
+ * Payloads that mean "the traveller says they have paid".
+ *
+ * Key2africa's own button carries `gf:payment_claim`. Connect's carries
+ * `connect:payment_report:<uuid>` — that one is recognised because Connect
+ * sends through the same WhatsApp number, so its taps arrive here too and are
+ * about the same traveller and the same money. Ignoring them would leave a
+ * claim visible to a third party and invisible to the business it concerns.
+ *
+ * Matched by prefix, because Connect's carries a per-request id.
+ */
+export const PAID_CLAIM_PREFIXES = ['gf:payment_report', 'gf:payment_claim', 'connect:payment_report'];
+
+/**
+ * Fallback for a button whose payload was configured differently from the
+ * registry. Deliberately loose about apostrophes and about "I have" vs "I've":
+ * Meta's editor turns a typed ' into a curly one, and the real button on this
+ * WABA reads "I have paid" — an earlier version of this matched neither.
+ */
+export const PAID_CLAIM_LABEL = /^i\s*(?:'|’)?\s*(?:ve|have)\s+paid$/i;
+
+/**
+ * The traveller tapping "I've paid".
+ *
+ * Recorded as a claim, never as a payment. Nothing here has seen any money —
+ * the tap means "go and check", and treating it as settlement would mark a trip
+ * paid on nothing but the customer's say-so. The booking's payment_status is
+ * deliberately untouched; only a recorded payment moves that.
+ *
+ * A note goes on the conversation so it surfaces where the team already looks.
+ */
+export const notePaymentClaim = async (
+  message: {
+    type?: string;
+    interactive?: { button_reply?: { id?: string; title?: string } };
+    button?: { text?: string; payload?: string };
+  },
+  contact: { id?: unknown; phone?: unknown; wa_id?: unknown },
+  conversationId: string
+) => {
+  // The payload is the reliable signal. A quick reply on a TEMPLATE arrives as
+  // `button` carrying the payload registered with the template; one on an
+  // interactive message arrives as `interactive.button_reply.id`.
+  const payload = message.button?.payload ?? message.interactive?.button_reply?.id ?? '';
+
+  // Label fallback, for a template configured with a different payload than the
+  // registry expects. Apostrophes are normalised because Meta's editor turns a
+  // typed ' into a curly ’, and matching on typography would silently drop the
+  // tap the traveller thinks they just made.
+  const label = (message.button?.text ?? message.interactive?.button_reply?.title ?? '')
+    .replace(/[‘’ʼ]/g, "'")
+    .trim();
+
+  const claimed =
+    PAID_CLAIM_PREFIXES.some((prefix) => payload.startsWith(prefix)) || PAID_CLAIM_LABEL.test(label);
+  if (!claimed) return;
+
+  try {
+    const now = new Date().toISOString();
+
+    // Our own button names the request it belongs to, so the tap resolves to
+    // exactly one row. Anything else — Connect's button, or a bare label —
+    // falls back to the newest open request for this number, which is a guess
+    // and is treated as one.
+    const ownId = payload.startsWith('gf:payment_report:')
+      ? payload.slice('gf:payment_report:'.length)
+      : '';
+
+    type ClaimedRequest = { id: string; amount: number; currency: string };
+    let request: ClaimedRequest | null = null;
+
+    if (ownId) {
+      const { data } = await supabase
+        .from('payment_requests')
+        .select('id, amount, currency')
+        .eq('id', ownId)
+        .maybeSingle();
+      request = (data as ClaimedRequest | null) ?? null;
+    }
+
+    if (!request) {
+      const phone = String(contact.phone ?? contact.wa_id ?? '');
+      if (!phone) return;
+
+      const { data: booking } = await supabase
+        .from('booking_requests')
+        .select('id')
+        .eq('phone', phone)
+        .is('deleted_at', null)
+        .in('payment_status', ['unpaid', 'partially_paid'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (booking) {
+        const { data } = await supabase
+          .from('payment_requests')
+          .select('id, amount, currency')
+          .eq('booking_request_id', booking.id)
+          .eq('status', 'sent')
+          .is('claimed_paid_at', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        request = (data as ClaimedRequest | null) ?? null;
+      }
+    }
+
+    if (request) await supabase.from('payment_requests').update({ claimed_paid_at: now }).eq('id', request.id);
+
+    await supabase.from('conversation_notes').insert({
+      conversation_id: conversationId,
+      author_id: null,
+      body: request
+        ? `The traveller says they have paid ${request.currency} ${Number(request.amount).toFixed(2)}. Nothing is recorded yet — check the account and record the payment to move the booking's status.`
+        : 'The traveller says they have paid, but there is no open payment request here to match it to. It may have been asked for elsewhere — check the account before recording anything.'
+    });
+  } catch {
+    // Best-effort context, never a reason to fail the webhook.
+  }
+};
+
+export const linkQuotationMentioned = async (text: string, conversationId: string) => {
+  const code = text.match(QUOTE_CODE)?.[0]?.toUpperCase();
+  if (!code) return;
+
+  try {
+    const { data } = await supabase
+      .from('quotations')
+      .select('id, conversation_id')
+      .ilike('quote_code', code)
+      .is('deleted_at', null)
+      .maybeSingle();
+
+    // Only ever fills a blank. A quotation already attached to a thread keeps
+    // it — someone forwarding a reference must not move another traveller's
+    // quotation onto their own conversation.
+    if (!data || data.conversation_id) return;
+
+    await supabase
+      .from('quotations')
+      .update({ conversation_id: conversationId, updated_at: new Date().toISOString() })
+      .eq('id', data.id)
+      .is('conversation_id', null);
+  } catch {
+    // Best-effort context, never a reason to fail the webhook.
+  }
 };

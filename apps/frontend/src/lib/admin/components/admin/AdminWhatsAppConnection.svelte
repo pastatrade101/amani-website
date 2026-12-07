@@ -158,10 +158,20 @@
     busy = 'test';
     try {
       const res = await api.whatsapp.testConnection();
-      const account = (res.data as any)?.account;
-      notice = account?.display_phone_number
-        ? `Meta confirms ${account.display_phone_number}${account.verified_name ? ` — ${account.verified_name}` : ''}.`
-        : 'Connection checked.';
+      const data = res.data as any;
+      if (data?.source === 'makutano_connect') {
+        // Connect holds the number, so Connect is what answers the check.
+        if (data.ok) {
+          notice = `Makutano Connect confirms ${data.display_phone_number ?? 'the number'}${data.verified_name ? ` — ${data.verified_name}` : ''}.`;
+        } else {
+          error = data.reason ?? 'Makutano Connect has no working number yet.';
+        }
+      } else {
+        const account = data?.account;
+        notice = account?.display_phone_number
+          ? `Meta confirms ${account.display_phone_number}${account.verified_name ? ` — ${account.verified_name}` : ''}.`
+          : 'Connection checked.';
+      }
       await refresh();
     } catch (e) {
       fail(e, 'The connection could not be verified.');
@@ -190,6 +200,9 @@
   $: signupReady = Boolean(connection?.embedded_signup?.ready);
   $: canStore = connection?.can_store_secrets !== false;
   $: onEnvFallback = connection?.using_env_fallback === true;
+  // The number lives in Makutano Connect: it is connected, changed and
+  // disconnected there, and this card only reports on it.
+  $: managedByConnect = connection?.managed_by === 'makutano_connect';
   $: when = (value: unknown) =>
     value ? new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(String(value))) : '';
 </script>
@@ -202,10 +215,51 @@
     <div class="min-w-0 flex-1">
       <p class="font-bold text-ink">Your WhatsApp Business account</p>
       <p class="mt-0.5 text-sm text-ink/55">
-        Connect your own account and messages to travellers will come from your number instead of ours.
+        {#if managedByConnect}
+          Your number is connected through Makutano Connect. Chats there, and replies your team sends from Connect, show in the inbox here too.
+        {:else}
+          Connect your own account and messages to travellers will come from your number instead of ours.
+        {/if}
       </p>
 
-      {#if connection?.connected && account}
+      {#if managedByConnect}
+        {#if connection?.connected && account}
+          <div class="mt-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
+            <p class="flex items-center gap-2 text-sm font-bold text-emerald-700">
+              <CheckCircle2 size={16} /> {account.display_phone_number ?? 'Connected'}
+            </p>
+            <dl class="mt-2 grid gap-1 text-xs text-ink/60">
+              {#if account.verified_name}<div class="flex gap-2"><dt class="shrink-0">Business</dt><dd class="min-w-0 break-words font-semibold text-ink">{account.verified_name}</dd></div>{/if}
+              <div class="flex gap-2"><dt class="shrink-0">Connected</dt><dd class="font-semibold text-ink">{account.connected_at ? `${when(account.connected_at)} · ` : ''}in Makutano Connect</dd></div>
+              {#if account.last_verified_at}<div class="flex gap-2"><dt class="shrink-0">Last activity</dt><dd class="font-semibold text-ink">{when(account.last_verified_at)}</dd></div>{/if}
+            </dl>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <AdminButton variant="secondary" size="sm" type="button" disabled={Boolean(busy)} on:click={test}>
+                {busy === 'test' ? 'Checking…' : 'Test connection'}
+              </AdminButton>
+              <span class="text-xs text-ink/50">To change or disconnect the number, use Makutano Connect.</span>
+            </div>
+          </div>
+        {:else}
+          <div class="mt-4 rounded-xl border border-brand-gold/35 bg-brand-gold/[0.08] p-4">
+            <p class="text-xs leading-5 text-ink/70">
+              {connection?.unavailable_reason ?? 'No WhatsApp number is connected in Makutano Connect yet.'}
+            </p>
+            <div class="mt-3">
+              <AdminButton variant="secondary" size="sm" type="button" disabled={Boolean(busy)} on:click={test}>
+                {busy === 'test' ? 'Checking…' : 'Check again'}
+              </AdminButton>
+            </div>
+          </div>
+        {/if}
+
+        {#if connection && connection.webhook_ready === false}
+          <p class="mt-3 flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/[0.08] px-3 py-2 text-xs leading-5 text-clay">
+            <AlertTriangle size={14} class="mt-0.5 shrink-0" />
+            <span>Messages can be sent, but incoming chats will not show here until the Makutano Connect webhook secret is set on the server.</span>
+          </p>
+        {/if}
+      {:else if connection?.connected && account}
         <div class="mt-4 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
           <p class="flex items-center gap-2 text-sm font-bold text-emerald-700">
             <CheckCircle2 size={16} /> {account.display_phone_number ?? 'Connected'}
@@ -277,7 +331,7 @@
         {/if}
       {/if}
 
-      {#if !canStore}
+      {#if !canStore && !managedByConnect}
         <p class="mt-3 flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/[0.08] px-3 py-2 text-xs leading-5 text-clay">
           <AlertTriangle size={14} class="mt-0.5 shrink-0" />
           <span>Credentials cannot be stored until <code class="font-semibold">CREDENTIALS_ENCRYPTION_KEY</code> is set on the server. Nothing will be saved unencrypted.</span>

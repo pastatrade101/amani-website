@@ -4,9 +4,12 @@ import { asyncHandler } from '../utils/async-handler';
 import { sendSuccess } from '../utils/api-response';
 import { supabase } from '../config/supabase';
 import { rollUpPaymentStatus } from '../services/payment-rollup.service';
+import { handleConnectMessageEvent, isConnectMessageEvent } from '../services/connect-whatsapp-events.service';
 
 /**
- * Payment events arriving from Makutano Connect.
+ * Events arriving from Makutano Connect: payments, and — when the business's
+ * WhatsApp number lives in Connect — its chats (message.* events, handled in
+ * connect-whatsapp-events.service; everything below about money is payments).
  *
  * Connect collects the money; this site shows it. The traveller's own trip page
  * prints their payment status, what they have paid and what is left — so with
@@ -71,6 +74,7 @@ type ConnectEvent = {
   event?: string;
   type?: string;
   occurred_at?: string;
+  occurredAt?: string;
   data?: Record<string, unknown>;
 };
 
@@ -146,6 +150,18 @@ export const receiveConnectWebhook = asyncHandler(async (req, res) => {
   }
 
   const data = (body.data ?? {}) as Record<string, unknown>;
+
+  // Chats. Recorded in the WhatsApp tables, which are their own record and
+  // their own idempotency, so they are not copied into the payment event log.
+  if (isConnectMessageEvent(eventType)) {
+    const result = await handleConnectMessageEvent(eventType, data, body.occurred_at ?? body.occurredAt);
+    if (result.outcome === 'retry') {
+      // 503, not 500: nothing is broken, it is "not yet", and Connect redelivers.
+      return res.status(503).json({ success: false, message: result.detail, errors: [] });
+    }
+    return sendSuccess(res, 'Received.', { handled: result.outcome === 'applied', outcome: result.outcome });
+  }
+
   const reference = text(data.external_reference ?? data.externalReference ?? data.booking_code, 60);
 
   // Events this site has no use for are acknowledged, not argued with. A 4xx

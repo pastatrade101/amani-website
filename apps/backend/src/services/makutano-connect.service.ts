@@ -332,9 +332,9 @@ export const syncQuotationToMakutano = async (quotation: Record<string, unknown>
 // ── Templates ───────────────────────────────────────────────────────────────
 
 /** GET, checked the same way post is; a refused key is 502, never the admin's 401. */
-const get = async <T>(path: string): Promise<T> => {
+const get = async <T>(path: string, { timeoutMs = 25_000 }: { timeoutMs?: number } = {}): Promise<T> => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 25_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${apiUrl()}/api/v1${path}`, {
       headers: { Authorization: `Bearer ${apiKey()}` },
@@ -386,4 +386,80 @@ export const listConnectTemplates = (): Promise<ConnectTemplate[]> => get<Connec
  */
 export const refreshConnectTemplates = async (): Promise<void> => {
   await post('/whatsapp/templates', {});
+};
+
+// ── Chats ───────────────────────────────────────────────────────────────────
+
+/**
+ * Whether this site can take Connect's signed events: a signing secret is set.
+ * Without it the webhook refuses everything, so travellers' messages that
+ * reach Connect would never be shown here.
+ */
+export const connectWebhookConfigured = (): boolean => Boolean(process.env.CONNECT_WEBHOOK_SECRET);
+
+export type ConnectConnection = {
+  connected: boolean;
+  connection: {
+    status: string;
+    displayPhoneNumber: string | null;
+    businessName: string | null;
+    connectedAt: string | null;
+    lastWebhookAt: string | null;
+    lastSuccessfulSendAt: string | null;
+    lastErrorAt: string | null;
+    lastErrorCode: string | null;
+  } | null;
+};
+
+/** The number Connect sends from for this site, with nothing secret in it. */
+export const getConnectConnection = (timeoutMs = 8_000): Promise<ConnectConnection> =>
+  get<ConnectConnection>('/whatsapp/connection', { timeoutMs });
+
+/**
+ * The name Connect holds for a contact, or null. WhatsApp profile names reach
+ * Connect but are not in its message event, so this is the only way to show a
+ * new chat under a name rather than a bare number. Best-effort by design: a
+ * slow or refused lookup costs the name, never the message.
+ */
+export const getConnectCustomerName = async (customerId: string): Promise<string | null> => {
+  try {
+    const customer = await get<{ firstName?: string | null; lastName?: string | null }>(
+      `/customers/${encodeURIComponent(customerId)}`,
+      { timeoutMs: 4_000 }
+    );
+    const name = [customer?.firstName, customer?.lastName]
+      .map((part) => (typeof part === 'string' ? part.trim() : ''))
+      .filter(Boolean)
+      .join(' ');
+    return name || null;
+  } catch {
+    return null;
+  }
+};
+
+export type ConnectMessage = {
+  id: string;
+  direction: string;
+  type: string | null;
+  body: string | null;
+  toAddress: string | null;
+  waMessageId: string | null;
+  /** Set when a person typed it in Connect; null for automated and API sends. */
+  sentByUserId: string | null;
+  createdAt: string | null;
+};
+
+/**
+ * One message from a Connect conversation — used for a reply the team sent
+ * from Connect's own inbox, whose status event says it went out but not what
+ * it said. Looks only at the newest page: such an event is about a message
+ * sent moments ago. Throws when Connect cannot be asked, so the caller can
+ * have the event redelivered rather than record a reply with no words in it.
+ */
+export const findConnectMessage = async (conversationId: string, messageId: string): Promise<ConnectMessage | null> => {
+  const items = await get<ConnectMessage[]>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages?limit=50`,
+    { timeoutMs: 5_000 }
+  );
+  return (Array.isArray(items) ? items : []).find((message) => message?.id === messageId) ?? null;
 };

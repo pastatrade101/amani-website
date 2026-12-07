@@ -4,7 +4,7 @@ import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
-import { connectTransportEnabled } from '../services/makutano-connect.service';
+import { connectTransportEnabled, connectWebhookConfigured } from '../services/makutano-connect.service';
 import {
   canSendSessionMessage,
   describeSendFailure,
@@ -17,11 +17,15 @@ import {
 import type { SendResult } from '../services/whatsapp-client.service';
 import { resolveWhatsAppCredentials } from '../services/whatsapp-credentials.service';
 import {
+  linkQuotationMentioned,
+  notePaymentClaim,
   recordConversationMessage,
   recordUntransported,
   resolveConversation,
+  touchConversation,
   upsertContact
 } from '../services/whatsapp-inbox.service';
+import { deliveryPatch } from '../services/whatsapp-delivery';
 
 // ── Webhook verification (GET) ──────────────────────────────────────────────
 
@@ -167,165 +171,6 @@ const inboundText = (message: NonNullable<WhatsAppValue['messages']>[number]): s
   message.interactive?.list_reply?.title ??
   `[${message.type ?? 'unsupported'} message]`;
 
-/**
- * A quotation reference the traveller quoted back at us.
- *
- * The quote page prefills "…about quotation GFQ-XXXXXX", so when they tap
- * through from a quotation the code arrives with their first message. Binding
- * the thread to that quotation is what stops the reply landing in the inbox as
- * an unrelated conversation the agent has to piece together.
- */
-const QUOTE_CODE = /\bGFQ-[A-Z0-9]{4,12}\b/i;
-
-/**
- * Payloads that mean "the traveller says they have paid".
- *
- * Key2africa's own button carries `gf:payment_claim`. Connect's carries
- * `connect:payment_report:<uuid>` — that one is recognised because Connect
- * sends through the same WhatsApp number, so its taps arrive here too and are
- * about the same traveller and the same money. Ignoring them would leave a
- * claim visible to a third party and invisible to the business it concerns.
- *
- * Matched by prefix, because Connect's carries a per-request id.
- */
-const PAID_CLAIM_PREFIXES = ['gf:payment_report', 'gf:payment_claim', 'connect:payment_report'];
-
-/**
- * Fallback for a button whose payload was configured differently from the
- * registry. Deliberately loose about apostrophes and about "I have" vs "I've":
- * Meta's editor turns a typed ' into a curly one, and the real button on this
- * WABA reads "I have paid" — an earlier version of this matched neither.
- */
-const PAID_CLAIM_LABEL = /^i\s*(?:'|’)?\s*(?:ve|have)\s+paid$/i;
-
-/**
- * The traveller tapping "I've paid".
- *
- * Recorded as a claim, never as a payment. Nothing here has seen any money —
- * the tap means "go and check", and treating it as settlement would mark a trip
- * paid on nothing but the customer's say-so. The booking's payment_status is
- * deliberately untouched; only a recorded payment moves that.
- *
- * A note goes on the conversation so it surfaces where the team already looks.
- */
-const notePaymentClaim = async (
-  message: {
-    type?: string;
-    interactive?: { button_reply?: { id?: string; title?: string } };
-    button?: { text?: string; payload?: string };
-  },
-  contact: { id?: unknown; phone?: unknown; wa_id?: unknown },
-  conversationId: string
-) => {
-  // The payload is the reliable signal. A quick reply on a TEMPLATE arrives as
-  // `button` carrying the payload registered with the template; one on an
-  // interactive message arrives as `interactive.button_reply.id`.
-  const payload = message.button?.payload ?? message.interactive?.button_reply?.id ?? '';
-
-  // Label fallback, for a template configured with a different payload than the
-  // registry expects. Apostrophes are normalised because Meta's editor turns a
-  // typed ' into a curly ’, and matching on typography would silently drop the
-  // tap the traveller thinks they just made.
-  const label = (message.button?.text ?? message.interactive?.button_reply?.title ?? '')
-    .replace(/[‘’ʼ]/g, "'")
-    .trim();
-
-  const claimed =
-    PAID_CLAIM_PREFIXES.some((prefix) => payload.startsWith(prefix)) || PAID_CLAIM_LABEL.test(label);
-  if (!claimed) return;
-
-  try {
-    const now = new Date().toISOString();
-
-    // Our own button names the request it belongs to, so the tap resolves to
-    // exactly one row. Anything else — Connect's button, or a bare label —
-    // falls back to the newest open request for this number, which is a guess
-    // and is treated as one.
-    const ownId = payload.startsWith('gf:payment_report:')
-      ? payload.slice('gf:payment_report:'.length)
-      : '';
-
-    type ClaimedRequest = { id: string; amount: number; currency: string };
-    let request: ClaimedRequest | null = null;
-
-    if (ownId) {
-      const { data } = await supabase
-        .from('payment_requests')
-        .select('id, amount, currency')
-        .eq('id', ownId)
-        .maybeSingle();
-      request = (data as ClaimedRequest | null) ?? null;
-    }
-
-    if (!request) {
-      const phone = String(contact.phone ?? contact.wa_id ?? '');
-      if (!phone) return;
-
-      const { data: booking } = await supabase
-        .from('booking_requests')
-        .select('id')
-        .eq('phone', phone)
-        .is('deleted_at', null)
-        .in('payment_status', ['unpaid', 'partially_paid'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (booking) {
-        const { data } = await supabase
-          .from('payment_requests')
-          .select('id, amount, currency')
-          .eq('booking_request_id', booking.id)
-          .eq('status', 'sent')
-          .is('claimed_paid_at', null)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        request = (data as ClaimedRequest | null) ?? null;
-      }
-    }
-
-    if (request) await supabase.from('payment_requests').update({ claimed_paid_at: now }).eq('id', request.id);
-
-    await supabase.from('conversation_notes').insert({
-      conversation_id: conversationId,
-      author_id: null,
-      body: request
-        ? `The traveller says they have paid ${request.currency} ${Number(request.amount).toFixed(2)}. Nothing is recorded yet — check the account and record the payment to move the booking's status.`
-        : 'The traveller says they have paid, but there is no open payment request here to match it to. It may have been asked for elsewhere — check the account before recording anything.'
-    });
-  } catch {
-    // Best-effort context, never a reason to fail the webhook.
-  }
-};
-
-const linkQuotationMentioned = async (text: string, conversationId: string) => {
-  const code = text.match(QUOTE_CODE)?.[0]?.toUpperCase();
-  if (!code) return;
-
-  try {
-    const { data } = await supabase
-      .from('quotations')
-      .select('id, conversation_id')
-      .ilike('quote_code', code)
-      .is('deleted_at', null)
-      .maybeSingle();
-
-    // Only ever fills a blank. A quotation already attached to a thread keeps
-    // it — someone forwarding a reference must not move another traveller's
-    // quotation onto their own conversation.
-    if (!data || data.conversation_id) return;
-
-    await supabase
-      .from('quotations')
-      .update({ conversation_id: conversationId, updated_at: new Date().toISOString() })
-      .eq('id', data.id)
-      .is('conversation_id', null);
-  } catch {
-    // Best-effort context, never a reason to fail the webhook.
-  }
-};
-
 const handleInbound = async (value: WhatsAppValue) => {
   for (const message of value.messages ?? []) {
     const waMessageId = message.id;
@@ -356,35 +201,13 @@ const handleInbound = async (value: WhatsAppValue) => {
       payload: message as unknown as Record<string, unknown>
     });
 
+    await touchConversation(conversationId);
     await linkQuotationMentioned(content, conversationId);
     await notePaymentClaim(message, contact, conversationId);
 
     // Blue ticks. Best-effort: a failure here must not fail the webhook.
     void markMessageRead(waMessageId).catch(() => undefined);
   }
-};
-
-const STATUS_TIMESTAMPS: Record<string, string> = {
-  sent: 'sent_at',
-  delivered: 'delivered_at',
-  read: 'read_at',
-  failed: 'failed_at'
-};
-
-/**
- * Status callbacks only ever move a message forward, never backwards.
- *
- * 'pending' sits below 'accepted' because it describes a row written before
- * Meta was known to have the request. 'skipped' has no rank and needs none: a
- * skipped row carries a local id, so no callback can ever find it.
- */
-const STATUS_RANK: Record<string, number> = {
-  pending: 0,
-  accepted: 1,
-  sent: 2,
-  delivered: 3,
-  read: 4,
-  failed: 5
 };
 
 const handleStatuses = async (value: WhatsAppValue) => {
@@ -403,15 +226,16 @@ const handleStatuses = async (value: WhatsAppValue) => {
     if (!existing) continue;
 
     // Meta can deliver 'sent' after 'read' on a retry; keep the furthest state.
-    if ((STATUS_RANK[next] ?? 0) < (STATUS_RANK[String(existing.status)] ?? 0) && next !== 'failed') continue;
-
-    const patch: Record<string, unknown> = { status: next, updated_at: new Date().toISOString() };
-    const column = STATUS_TIMESTAMPS[next];
-    if (column) patch[column] = new Date(Number(status.timestamp ?? 0) * 1000 || Date.now()).toISOString();
-    if (next === 'failed') {
-      patch.error_code = status.errors?.[0]?.code ? String(status.errors[0].code) : null;
-      patch.error_message = status.errors?.[0]?.title ?? status.errors?.[0]?.message ?? null;
-    }
+    const patch = deliveryPatch(
+      existing.status as string | null,
+      next,
+      new Date(Number(status.timestamp ?? 0) * 1000 || Date.now()),
+      {
+        code: status.errors?.[0]?.code ? String(status.errors[0].code) : null,
+        message: status.errors?.[0]?.title ?? status.errors?.[0]?.message ?? null
+      }
+    );
+    if (!patch) continue;
 
     await supabase.from('whatsapp_messages').update(patch).eq('id', existing.id);
   }
@@ -614,6 +438,7 @@ export const sendMessage = asyncHandler(async (req, res) => {
     sent_at: new Date().toISOString(),
     payload: result.raw
   });
+  await touchConversation(conversationId);
 
   await safeAudit({
     action: 'create',
@@ -650,6 +475,23 @@ export const listTemplates = asyncHandler(async (_req, res) => {
 /** Configuration health, without ever returning a credential. */
 export const whatsappStatus = asyncHandler(async (_req, res) => {
   const config = whatsappConfig();
+
+  // The number lives in Makutano Connect: this server holds no WhatsApp
+  // credential, sends through Connect's API and hears back on Connect's signed
+  // webhook. Reporting the absent local credentials would say "not set up".
+  if (connectTransportEnabled()) {
+    return sendSuccess(res, 'WhatsApp status.', {
+      configured: true,
+      webhook_ready: connectWebhookConfigured(),
+      graph_version: config.graphVersion,
+      credential_source: 'makutano_connect',
+      has_phone_number_id: false,
+      has_access_token: false,
+      has_app_secret: false,
+      has_business_account_id: false
+    });
+  }
+
   const credentials = await resolveWhatsAppCredentials();
   return sendSuccess(res, 'WhatsApp status.', {
     configured: Boolean(credentials.phoneNumberId && credentials.accessToken),
