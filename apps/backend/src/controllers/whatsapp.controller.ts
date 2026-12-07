@@ -125,6 +125,7 @@ type TemplateRow = {
   internal_key: string;
   meta_template_name: string;
   language: string;
+  category: string | null;
   variables: unknown;
   body_text: string | null;
 };
@@ -141,7 +142,7 @@ const approvedTemplate = async (name: string): Promise<TemplateRow | null> => {
 
   const { data } = await supabase
     .from('whatsapp_templates')
-    .select('internal_key, meta_template_name, language, variables, body_text')
+    .select('internal_key, meta_template_name, language, category, variables, body_text')
     .eq('status', 'approved')
     .or(`internal_key.eq.${name},meta_template_name.eq.${name}`)
     // Prefer the internal key, and take one: a future registration could in
@@ -521,6 +522,23 @@ export const sendMessage = asyncHandler(async (req, res) => {
         `This template needs ${expected.length} value${expected.length === 1 ? '' : 's'} (${expected.join(', ')}), but ${parameters.length} were given.`,
         422
       );
+    }
+
+    // The same consent rule the automatic notifications follow: a promotion
+    // goes only to someone who agreed to receive them, whoever presses Send.
+    if ((template.category ?? '').toUpperCase() === 'MARKETING') {
+      const { data: consent } = await supabase
+        .from('whatsapp_contacts')
+        .select('marketing_opt_in')
+        .eq('id', contact.id)
+        .maybeSingle();
+      if (!consent?.marketing_opt_in) {
+        throw new AppError(
+          "This is a marketing template, and this traveller hasn't agreed to receive marketing on WhatsApp. Choose a Utility template instead.",
+          409,
+          [{ code: 'MARKETING_OPT_IN_REQUIRED' }]
+        );
+      }
     }
   }
 

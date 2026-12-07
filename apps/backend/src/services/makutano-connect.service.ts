@@ -55,7 +55,16 @@ const post = async <T>(
     if (!payload) throw new AppError(`Makutano Connect returned a non-JSON response (HTTP ${res.status}).`, 502);
     if (!payload.success) {
       // Shape matches describeSendFailure's expectations: message + a coded first error.
-      throw new AppError(payload.error.message, res.status, [{ code: payload.error.code }]);
+      // Connect refusing THIS SERVER's key is an integration fault, not the
+      // admin's session ending: passed through as 401 it would sign the person
+      // out of the admin and the phone app for something only the server's
+      // configuration can fix.
+      const keyRefused = res.status === 401 || res.status === 403;
+      throw new AppError(
+        keyRefused ? `Makutano Connect refused this website's key: ${payload.error.message}` : payload.error.message,
+        keyRefused ? 502 : res.status,
+        [{ code: payload.error.code }]
+      );
     }
     return payload.data;
   } catch (error) {

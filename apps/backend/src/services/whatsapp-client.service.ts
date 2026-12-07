@@ -303,7 +303,7 @@ type GraphErrorBody = {
  * admin can act on; "connection failed" is not. Meta's error bodies never echo
  * the credential that was sent, so this is safe to return and safe to store.
  */
-const graphFailure = async (response: Response): Promise<AppError> => {
+export const graphFailure = async (response: Response): Promise<AppError> => {
   const detail = (await response.json().catch(() => ({}))) as GraphErrorBody;
   const message =
     detail.error?.error_user_msg ||

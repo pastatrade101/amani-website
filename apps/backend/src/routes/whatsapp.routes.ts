@@ -10,6 +10,11 @@ import {
   testConnection
 } from '../controllers/whatsapp-connection.controller';
 import {
+  checkTemplates,
+  createTemplate,
+  listManagedTemplates
+} from '../controllers/whatsapp-templates.controller';
+import {
   addConversationNote,
   getConversation,
   listAgents,
@@ -53,6 +58,13 @@ router.post('/send', authenticate, requirePermission('ai_conversations.handoff')
 // which is the existing right to take a conversation over from the assistant.
 router.get('/agents', authenticate, requirePermission('ai_conversations.view'), listAgents);
 router.get('/templates', authenticate, requirePermission('ai_conversations.view'), listTemplates);
+
+// Template management. Seeing every registered template, approved or not, is a
+// settings view; asking Meta (which rewrites statuses) and sending a new
+// template for review change what the site may send, so both need update.
+router.get('/templates/manage', authenticate, requirePermission('settings.view'), listManagedTemplates);
+router.post('/templates/check', authenticate, requirePermission('settings.update'), checkTemplates);
+router.post('/templates', authenticate, requirePermission('settings.update'), createTemplate);
 router.post('/conversations/:id/read', authenticate, requirePermission('ai_conversations.view'), markConversationRead);
 router.patch('/conversations/:id', authenticate, requirePermission('ai_conversations.handoff'), updateConversationState);
 router.post('/conversations/:id/notes', authenticate, requirePermission('ai_conversations.handoff'), addConversationNote);
