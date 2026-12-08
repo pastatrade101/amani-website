@@ -1,3 +1,4 @@
+import type { ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/admin/config/env';
 import type { EntityTranslations, Language, TranslationRecord } from '$lib/admin/types';
@@ -723,6 +724,14 @@ export const api = {
   exchangeRates: {
     status: () => apiRequest<CurrencyApiState & Record<string, unknown>>('/internal/exchange-rates'),
     refresh: () => apiRequest<CurrencyApiState & Record<string, unknown>>('/internal/exchange-rates/refresh', { method: 'POST' })
+  },
+  parkFees: {
+    list: () => apiRequest<ParkSummary[]>('/park-fees'),
+    get: (destinationId: string) => apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`),
+    save: (destinationId: string, body: { authority: string | null; source_reference: string | null; rates: ParkFeeRate[] }) =>
+      apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`, { method: 'PUT', body }),
+    saveExperiences: (destinationId: string, experiences: Array<{ activity_id: string; amount: number | null; currency: string; basis: string }>) =>
+      apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}/experiences`, { method: 'PUT', body: { experiences } })
   },
   branding: {
     get: () => apiRequest<Record<string, unknown>>('/branding'),

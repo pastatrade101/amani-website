@@ -62,6 +62,7 @@ import redirectsRoutes from './routes/redirects.routes';
 import errorLogsRoutes from './routes/error-logs.routes';
 import pageSeoRoutes from './routes/page-seo.routes';
 import exchangeRatesRoutes from './routes/exchange-rates.routes';
+import parkFeesRoutes from './routes/park-fees.routes';
 import { errorMiddleware } from './middleware/error.middleware';
 import { notFoundMiddleware } from './middleware/not-found.middleware';
 import { publicCache } from './middleware/public-cache.middleware';
@@ -194,6 +195,7 @@ app.use('/api/redirects', redirectsRoutes);
 app.use('/api/errors', errorLogsRoutes);
 app.use('/api/page-seo', pageSeoRoutes);
 app.use('/api/internal/exchange-rates', exchangeRatesRoutes);
+app.use('/api/park-fees', parkFeesRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
