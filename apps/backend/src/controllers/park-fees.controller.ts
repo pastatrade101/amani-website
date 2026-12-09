@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase';
-import { parkFeeRateProblems, type ParkFeeRate } from '../services/park-fees.service';
+import { experienceRateProblems, parkFeeRateProblems, type ExperienceRate, type ParkFeeRate } from '../services/park-fees.service';
 import { safeAudit } from '../services/audit.service';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
@@ -75,14 +75,18 @@ const readPark = async (destinationId: string) => {
     supabase.from('park_fee_parks').select('authority,source_reference,updated_at').eq('destination_id', destinationId).maybeSingle(),
     supabase
       .from('park_fee_rates')
-      .select('id,fee_kind,traveller_category,currency,valid_from,valid_to,min_age,max_age,amount,sort_order')
+      .select('id,fee_kind,traveller_category,currency,valid_from,valid_to,min_age,max_age,charging_unit,amount,sort_order')
       .eq('destination_id', destinationId)
       .order('sort_order'),
     ids.length
       ? supabase.from('activities').select('id,name,slug,status').in('id', ids).is('deleted_at', null).order('name')
       : Promise.resolve({ data: [], error: null }),
     ids.length
-      ? supabase.from('activity_cost_rates').select('activity_id,amount,currency,basis,updated_at').in('activity_id', ids)
+      ? supabase
+          .from('activity_cost_rates')
+          .select('id,activity_id,amount,currency,basis,valid_from,valid_to')
+          .in('activity_id', ids)
+          .order('valid_from')
       : Promise.resolve({ data: [], error: null })
   ]);
   const failed = park.error ?? rates.error ?? costs.error;
@@ -91,22 +95,19 @@ const readPark = async (destinationId: string) => {
     throw new AppError('Unable to load park fees.', 500, [failed]);
   }
   if (activities.error) throw new AppError('Unable to load the experiences.', 500, [activities.error]);
-  const costBy = new Map((costs.data ?? []).map((row) => [String(row.activity_id), row]));
+  const ratesBy = new Map<string, Array<Record<string, unknown>>>();
+  for (const row of costs.data ?? []) {
+    const list = ratesBy.get(String(row.activity_id)) ?? [];
+    list.push({ ...row, amount: Number(row.amount) });
+    ratesBy.set(String(row.activity_id), list);
+  }
   return {
     destination,
     authority: park.data?.authority ?? null,
     source_reference: park.data?.source_reference ?? null,
     updated_at: park.data?.updated_at ?? null,
     rates: (rates.data ?? []).map((row) => ({ ...row, amount: Number(row.amount) })),
-    experiences: (activities.data ?? []).map((a) => {
-      const cost = costBy.get(String(a.id));
-      return {
-        ...a,
-        amount: cost ? Number(cost.amount) : null,
-        currency: cost?.currency ?? 'USD',
-        basis: cost?.basis ?? 'per_participant'
-      };
-    })
+    experiences: (activities.data ?? []).map((a) => ({ ...a, rates: ratesBy.get(String(a.id)) ?? [] }))
   };
 };
 
@@ -146,39 +147,35 @@ export const saveParkFees = asyncHandler(async (req, res) => {
   return sendSuccess(res, 'Park fees saved.', after);
 });
 
-/** PUT /park-fees/:destinationId/experiences — the cost of each activity done here. */
+/**
+ * PUT /park-fees/:destinationId/experiences — every dated rate of the
+ * activities done here, replaced together. An experience with no rows has no
+ * agreed rate. The same rates show on every destination the activity is
+ * linked to: one source for the park page and the excursions sheet.
+ */
 export const saveExperienceRates = asyncHandler(async (req, res) => {
   const destinationId = String(req.params.destinationId);
-  const { experiences } = req.body as {
-    experiences: Array<{ activity_id: string; amount: number | null; currency: string; basis: string }>;
-  };
-  const allowed = new Set(await experienceIds(destinationId));
-  const stray = experiences.find((row) => !allowed.has(row.activity_id));
-  if (stray) throw new AppError('An experience is not linked to this destination.', 422);
+  const { rates } = req.body as { rates: ExperienceRate[] };
+  const before = await readPark(destinationId);
+  const ids = before.experiences.map((e) => String(e.id));
+  const allowed = new Set(ids);
+  if (rates.some((row) => !allowed.has(row.activity_id))) throw new AppError('An experience is not linked to this destination.', 422);
+  const problems = experienceRateProblems(rates, new Map(before.experiences.map((e) => [String(e.id), String(e.name)])));
+  if (problems.length) throw new AppError(problems[0], 422, problems.map((message) => ({ message })));
 
-  const set = experiences.filter((row) => row.amount !== null);
-  const cleared = experiences.filter((row) => row.amount === null).map((row) => row.activity_id);
-  if (set.length) {
-    const { error } = await supabase.from('activity_cost_rates').upsert(
-      set.map((row) => ({
-        activity_id: row.activity_id,
-        amount: row.amount,
-        currency: row.currency,
-        basis: row.basis,
-        updated_by: req.user?.sub ?? null,
-        updated_at: new Date().toISOString()
-      })),
-      { onConflict: 'activity_id' }
-    );
-    if (error) {
-      if (missingTables(error)) throw notMigrated();
-      throw new AppError('Unable to save the experience rates.', 500, [error]);
-    }
+  const { error } = await supabase.rpc('set_activity_cost_rates', { p_activity_ids: ids, p_rates: rates, p_user: req.user?.sub ?? null });
+  if (error) {
+    if (missingTables(error) || /set_activity_cost_rates/i.test(error.message ?? '')) throw notMigrated();
+    throw new AppError(error.code === '23514' ? error.message : 'Unable to save the experience rates.', error.code === '23514' ? 422 : 500, [error]);
   }
-  if (cleared.length) {
-    const { error } = await supabase.from('activity_cost_rates').delete().in('activity_id', cleared);
-    if (error) throw new AppError('Unable to save the experience rates.', 500, [error]);
-  }
-  await safeAudit({ action: 'experience_rates.update', entityType: 'destinations', entityId: destinationId, newData: { experiences }, req });
-  return sendSuccess(res, 'Experience rates saved.', await readPark(destinationId));
+  const after = await readPark(destinationId);
+  await safeAudit({
+    action: 'experience_rates.update',
+    entityType: 'destinations',
+    entityId: destinationId,
+    oldData: { experiences: before.experiences },
+    newData: { experiences: after.experiences },
+    req
+  });
+  return sendSuccess(res, 'Experience rates saved.', after);
 });

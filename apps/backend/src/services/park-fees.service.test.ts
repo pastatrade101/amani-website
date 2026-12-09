@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parkFeeRateProblems, type ParkFeeRate } from './park-fees.service';
+import { experienceRateProblems, parkFeeRateProblems, type ExperienceRate, type ParkFeeRate } from './park-fees.service';
 
 const rate = (over: Partial<ParkFeeRate> = {}): ParkFeeRate => ({
   fee_kind: 'entry',
@@ -10,6 +10,7 @@ const rate = (over: Partial<ParkFeeRate> = {}): ParkFeeRate => ({
   valid_to: '2027-12-31',
   min_age: 16,
   max_age: 120,
+  charging_unit: 'per_permit',
   amount: 50,
   ...over
 });
@@ -46,6 +47,29 @@ describe('park fee rates', () => {
     assert.deepEqual(parkFeeRateProblems([rate({ valid_from: '2027-12-31', valid_to: '2027-01-01', min_age: 30, max_age: 20 })]), [
       'Entry rate 1: the end date is before the start date.',
       'Entry rate 1: the maximum age is below the minimum age.'
+    ]);
+  });
+});
+
+describe('experience rate versions', () => {
+  const v = (over: Partial<ExperienceRate> = {}): ExperienceRate => ({
+    activity_id: 'canoe',
+    amount: 35,
+    currency: 'USD',
+    basis: 'per_participant',
+    valid_from: '2027-01-01',
+    valid_to: '2027-06-30',
+    ...over
+  });
+  const names = new Map([['canoe', 'Canoeing']]);
+
+  it('accepts back-to-back versions and other experiences on the same dates', () => {
+    assert.deepEqual(experienceRateProblems([v(), v({ valid_from: '2027-07-01', valid_to: '2027-12-31', amount: 40 }), v({ activity_id: 'boat' })], names), []);
+  });
+
+  it('refuses two versions on the same day', () => {
+    assert.deepEqual(experienceRateProblems([v(), v({ valid_from: '2027-06-30', valid_to: '2027-12-31' })], names), [
+      'Canoeing: two rates cover the same dates (2027-06-30 onward).'
     ]);
   });
 });

@@ -10,6 +10,7 @@ const rate = (over: Partial<ParkFeeRate> = {}): ParkFeeRate => ({
   valid_to: '2027-12-31',
   min_age: 16,
   max_age: 120,
+  charging_unit: 'per_permit',
   amount: 50,
   ...over
 });
@@ -28,7 +29,7 @@ describe('park fee quote', () => {
       { currency: 'USD', cents: 11500 },
       { currency: 'TZS', cents: 1000000 }
     ]);
-    assert.equal(q.lines[0], '2 × Non-resident, age 35 · USD 100.00');
+    assert.equal(q.lines[0], '2 × Non-resident, age 35 · 1 permit · USD 100.00');
   });
 
   it('includes the first and last day and age of a rate', () => {
@@ -39,11 +40,11 @@ describe('park fee quote', () => {
   it('says when no rate or two rates match', () => {
     assert.deepEqual(feeQuote(rates, 'entry', '2028-01-01', [{ category: 'non_resident', age: 35, count: 1 }]), {
       ok: false,
-      message: 'No matching rate for Non-resident, age 35.'
+      message: 'Needs review: no rate on this date for Non-resident, age 35.'
     });
     assert.deepEqual(feeQuote([...rates, rate({ min_age: 30 })], 'entry', '2027-07-10', [{ category: 'non_resident', age: 35, count: 1 }]), {
       ok: false,
-      message: 'Overlapping rates for Non-resident, age 35.'
+      message: 'Needs review: overlapping rates for Non-resident, age 35.'
     });
     assert.equal(feeQuote(rates, 'camping', '2027-07-10', [{ category: 'non_resident', age: 35, count: 1 }]).ok, false);
   });
@@ -61,33 +62,36 @@ describe('park fee quote', () => {
 });
 
 describe('experience quote', () => {
-  const ex = (over: Partial<Experience>): Experience => ({ id: 'x', name: 'X', slug: 'x', status: 'published', amount: 10, currency: 'USD', basis: 'per_participant', ...over });
+  const ver = (amount: number | string, basis: Experience['rates'][number]['basis'] = 'per_participant', from = '2027-01-01', to = '2027-12-31') => ({
+    amount, currency: 'USD', basis, valid_from: from, valid_to: to
+  });
+  const ex = (id: string, name: string, rates: Experience['rates']): Experience => ({ id, name, slug: id, status: 'published', rates });
   const list = [
-    ex({ id: 'canoe', name: 'Canoeing', amount: 35 }),
-    ex({ id: 'boat', name: 'Boat ride', amount: 80, basis: 'per_boat' }),
-    ex({ id: 'night', name: 'Night drive', amount: 90, basis: 'per_group' }),
-    ex({ id: 'walk', name: 'Walk', amount: null })
+    ex('materuni', 'Materuni Waterfalls', [ver(45)]),
+    ex('stonetown', 'Stone Town walk', [ver(50, 'per_group')]),
+    ex('boat', 'Boat safari', [ver(80, 'per_boat')]),
+    ex('walk', 'Walk', [])
   ];
 
-  it('counts participants, boats and groups, and keeps extras apart', () => {
-    const q = experienceQuote(
-      list,
-      {
-        canoe: { mode: 'included', selected: false, units: 1 },
-        boat: { mode: 'optional', selected: true, units: 2 },
-        night: { mode: 'optional', selected: false, units: 1 },
-        walk: { mode: 'not_offered', selected: false, units: 1 }
-      },
-      2
-    );
-    assert.deepEqual(q.included, [{ currency: 'USD', cents: 7000 }]);
-    assert.deepEqual(q.extras, [{ currency: 'USD', cents: 16000 }]);
-    assert.deepEqual(q.missing, []);
-    assert.equal(q.lines.length, 3);
+  it("matches the brief: an included $45 visit adds $90 for two; a $50 group walk is an extra once selected", () => {
+    const base = { boat: { mode: 'not_offered', selected: false, units: 1 }, walk: { mode: 'not_offered', selected: false, units: 1 } } as const;
+    const q = experienceQuote(list, { ...base, materuni: { mode: 'included', selected: false, units: 1 }, stonetown: { mode: 'optional', selected: false, units: 1 } }, 2, '2027-07-10');
+    assert.deepEqual(q.included, [{ currency: 'USD', cents: 9000 }]);
+    assert.deepEqual(q.extras, []);
+    const chosen = experienceQuote(list, { ...base, materuni: { mode: 'included', selected: false, units: 1 }, stonetown: { mode: 'optional', selected: true, units: 1 } }, 2, '2027-07-10');
+    assert.deepEqual(chosen.extras, [{ currency: 'USD', cents: 5000 }]);
   });
 
-  it('lists experiences that still need a rate', () => {
-    assert.deepEqual(experienceQuote(list, { walk: { mode: 'included', selected: false, units: 1 } }, 2).missing, ['Walk']);
+  it('counts boats and takes the version in force on the date', () => {
+    const boat = ex('boat', 'Boat safari', [ver(80, 'per_boat', '2027-01-01', '2027-06-30'), ver(90, 'per_boat', '2027-07-01', '2027-12-31')]);
+    const choice = { boat: { mode: 'included' as const, selected: false, units: 2 } };
+    assert.deepEqual(experienceQuote([boat], choice, 2, '2027-06-30').included, [{ currency: 'USD', cents: 16000 }]);
+    assert.deepEqual(experienceQuote([boat], choice, 2, '2027-07-01').included, [{ currency: 'USD', cents: 18000 }]);
+  });
+
+  it('flags experiences without one clear rate as needing review', () => {
+    assert.deepEqual(experienceQuote(list, { walk: { mode: 'included', selected: false, units: 1 } }, 2, '2027-07-10').missing, ['Walk (no rate yet)']);
+    assert.deepEqual(experienceQuote([list[0]], {}, 2, '2028-01-05').missing, ['Materuni Waterfalls (no rate on this date)']);
   });
 });
 
@@ -100,5 +104,16 @@ describe('rate problems', () => {
       'Entry rate 2 and rate 5 both cover Non-resident travellers aged 10–15 on the same dates.'
     ]);
     assert.deepEqual(rateProblems([rate({ amount: '', valid_to: '' })]), ['Entry rate 1: enter both dates.', 'Entry rate 1: enter the fee (0 for free entry).']);
+  });
+});
+
+describe('experience rate problems', () => {
+  it('names overlapping versions and empty fields', async () => {
+    const { experienceRateProblems } = await import('./park-fees');
+    const r = (from: string, to: string, amount: number | string = 10) => ({ amount, currency: 'USD', basis: 'per_group' as const, valid_from: from, valid_to: to });
+    assert.deepEqual(
+      experienceRateProblems([{ id: 'a', name: 'Canoeing', slug: 'a', status: 'published', rates: [r('2027-01-01', '2027-06-30'), r('2027-06-30', '2027-12-31', '')] }]),
+      ['Canoeing, rate 2: enter the amount (0 if free).', 'Canoeing: rates 1 and 2 cover the same dates.']
+    );
   });
 });

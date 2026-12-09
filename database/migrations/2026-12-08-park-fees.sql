@@ -4,14 +4,18 @@
 --                       where the rates come from (tariff document or page).
 -- park_fee_rates        one row per fee: kind (entry, camping, concession),
 --                       traveller category, currency, the dates it applies
---                       (inclusive), the ages it covers (inclusive) and the
---                       final amount per traveller per permit (entry) or per
---                       traveller per night (camping, concession), tax included.
+--                       (inclusive), the ages it covers (inclusive), the
+--                       charging unit (per traveller per permit, or per
+--                       traveller per night) and the final amount, tax included.
 --                       Two rates for the same park, kind and category may not
 --                       cover the same day and the same age: the database
 --                       refuses the overlap, so a traveller always matches one.
--- activity_cost_rates   what an activity (an experience) costs the company:
---                       amount, currency and charge basis.
+-- activity_cost_rates   what an activity (an experience or excursion) costs the
+--                       company, in dated versions: amount, currency, charging
+--                       unit (participant, group, vehicle, boat) and the dates
+--                       it applies. One source for the park page and the
+--                       excursions sheet; a quote takes the version for its
+--                       service date. Versions of one activity may not overlap.
 --
 -- These are internal costs. They live in their own tables, not on destinations
 -- or activities, because the public pages read those rows whole. RLS is on with
@@ -42,6 +46,7 @@ create table if not exists public.park_fee_rates (
   valid_to date not null,
   min_age smallint not null check (min_age between 0 and 120),
   max_age smallint not null check (max_age between 0 and 120),
+  charging_unit text not null check (charging_unit in ('per_permit', 'per_night')),
   amount numeric(12, 2) not null check (amount >= 0),
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
@@ -58,13 +63,23 @@ create table if not exists public.park_fee_rates (
 create index if not exists idx_park_fee_rates_destination on public.park_fee_rates (destination_id, fee_kind, sort_order);
 
 create table if not exists public.activity_cost_rates (
-  activity_id uuid primary key references public.activities(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
+  activity_id uuid not null references public.activities(id) on delete cascade,
   amount numeric(12, 2) not null check (amount >= 0),
   currency text not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
   basis text not null check (basis in ('per_participant', 'per_group', 'per_vehicle', 'per_boat')),
+  valid_from date not null,
+  valid_to date not null,
+  sort_order integer not null default 0,
   updated_by uuid references public.admin_users(id) on delete set null,
-  updated_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (valid_to >= valid_from),
+  constraint activity_cost_rates_no_overlap exclude using gist (
+    activity_id with =,
+    daterange(valid_from, valid_to, '[]') with &&
+  )
 );
+create index if not exists idx_activity_cost_rates_activity on public.activity_cost_rates (activity_id, valid_from);
 
 alter table public.park_fee_parks enable row level security;
 alter table public.park_fee_rates enable row level security;
@@ -91,10 +106,10 @@ begin
 
   delete from park_fee_rates where destination_id = p_destination_id;
   for item in select * from jsonb_array_elements(p_rates) loop
-    insert into park_fee_rates (destination_id, fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, amount, sort_order)
+    insert into park_fee_rates (destination_id, fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, charging_unit, amount, sort_order)
     values (p_destination_id, item->>'fee_kind', item->>'traveller_category', item->>'currency',
             (item->>'valid_from')::date, (item->>'valid_to')::date,
-            (item->>'min_age')::smallint, (item->>'max_age')::smallint, (item->>'amount')::numeric, n);
+            (item->>'min_age')::smallint, (item->>'max_age')::smallint, item->>'charging_unit', (item->>'amount')::numeric, n);
     n := n + 1;
   end loop;
 exception
@@ -103,6 +118,32 @@ exception
 end $$;
 revoke all on function public.set_park_fees(uuid, text, text, jsonb, uuid) from public, anon, authenticated;
 grant execute on function public.set_park_fees(uuid, text, text, jsonb, uuid) to service_role;
+
+-- Every rate version of the given activities, replaced together. Activities
+-- left out of p_activity_ids keep theirs.
+create or replace function public.set_activity_cost_rates(p_activity_ids uuid[], p_rates jsonb, p_user uuid)
+returns void language plpgsql set search_path = public as $$
+declare item jsonb; n integer := 0;
+begin
+  if p_rates is null or jsonb_typeof(p_rates) <> 'array' or jsonb_array_length(p_rates) > 500 then
+    raise exception 'Send up to 500 rates.' using errcode = '23514';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_rates) x where not ((x->>'activity_id')::uuid = any (p_activity_ids))) then
+    raise exception 'A rate belongs to an experience that was not sent.' using errcode = '23514';
+  end if;
+  delete from activity_cost_rates where activity_id = any (p_activity_ids);
+  for item in select * from jsonb_array_elements(p_rates) loop
+    insert into activity_cost_rates (activity_id, amount, currency, basis, valid_from, valid_to, sort_order, updated_by)
+    values ((item->>'activity_id')::uuid, (item->>'amount')::numeric, item->>'currency', item->>'basis',
+            (item->>'valid_from')::date, (item->>'valid_to')::date, n, p_user);
+    n := n + 1;
+  end loop;
+exception
+  when exclusion_violation then
+    raise exception 'Two rates for the same experience cover the same dates.' using errcode = '23514';
+end $$;
+revoke all on function public.set_activity_cost_rates(uuid[], jsonb, uuid) from public, anon, authenticated;
+grant execute on function public.set_activity_cost_rates(uuid[], jsonb, uuid) to service_role;
 
 notify pgrst, 'reload schema';
 commit;

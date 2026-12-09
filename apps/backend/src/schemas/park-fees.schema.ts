@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EXPERIENCE_BASES, FEE_KINDS, TRAVELLER_CATEGORIES } from '../services/park-fees.service';
+import { CHARGING_UNITS, EXPERIENCE_BASES, FEE_KINDS, TRAVELLER_CATEGORIES } from '../services/park-fees.service';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a full date.');
 const age = z.coerce.number().int().min(0).max(120);
@@ -18,6 +18,7 @@ export const parkFeeRateSchema = z.object({
   valid_to: isoDate,
   min_age: age,
   max_age: age,
+  charging_unit: z.enum(CHARGING_UNITS),
   amount: money
 });
 
@@ -28,16 +29,18 @@ export const parkFeesSaveSchema = z.object({
   rates: z.array(parkFeeRateSchema).max(300)
 });
 
-/** PUT /park-fees/:destinationId/experiences — what each linked activity costs; amount null clears it. */
+/** PUT /park-fees/:destinationId/experiences — every dated rate of the activities done here, replaced together. */
 export const experienceRatesSaveSchema = z.object({
-  experiences: z
+  rates: z
     .array(
       z.object({
         activity_id: z.string().uuid(),
-        amount: money.nullable(),
-        currency: currency.default('USD'),
-        basis: z.enum(EXPERIENCE_BASES)
+        amount: money,
+        currency,
+        basis: z.enum(EXPERIENCE_BASES),
+        valid_from: isoDate,
+        valid_to: isoDate
       })
     )
-    .max(100)
+    .max(500)
 });

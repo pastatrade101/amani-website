@@ -8,6 +8,11 @@ export const FEE_KINDS = ['entry', 'camping', 'concession'] as const;
 export const TRAVELLER_CATEGORIES = ['non_resident', 'resident', 'citizen'] as const;
 export const EXPERIENCE_BASES = ['per_participant', 'per_group', 'per_vehicle', 'per_boat'] as const;
 export const CURRENCIES = ['USD', 'TZS', 'KES'] as const;
+/** Entry follows the permit; camping and concession are charged per night inside the park. */
+export const CHARGING_UNITS = ['per_permit', 'per_night'] as const;
+export type ChargingUnit = (typeof CHARGING_UNITS)[number];
+export const UNIT_LABEL: Record<ChargingUnit, string> = { per_permit: 'Per traveller per permit', per_night: 'Per traveller per night' };
+export const DEFAULT_UNIT: Record<'entry' | 'camping' | 'concession', ChargingUnit> = { entry: 'per_permit', camping: 'per_night', concession: 'per_night' };
 
 export type FeeKind = (typeof FEE_KINDS)[number];
 export type TravellerCategory = (typeof TRAVELLER_CATEGORIES)[number];
@@ -21,12 +26,6 @@ export const BASIS_LABEL: Record<ExperienceBasis, string> = {
   per_vehicle: 'Per vehicle',
   per_boat: 'Per boat'
 };
-/** What a fee is charged per, as the editor explains it. */
-export const FEE_UNIT: Record<FeeKind, string> = {
-  entry: 'per traveller per permit',
-  camping: 'per traveller per night',
-  concession: 'per traveller per night'
-};
 
 export type ParkFeeRate = {
   id?: string;
@@ -37,7 +36,18 @@ export type ParkFeeRate = {
   valid_to: string;
   min_age: number | string;
   max_age: number | string;
+  charging_unit: ChargingUnit;
   amount: number | string;
+};
+
+/** One dated version of what an experience costs. */
+export type ExperienceRate = {
+  id?: string;
+  amount: number | string;
+  currency: string;
+  basis: ExperienceBasis;
+  valid_from: string;
+  valid_to: string;
 };
 
 export type Experience = {
@@ -45,9 +55,7 @@ export type Experience = {
   name: string;
   slug: string;
   status: string;
-  amount: number | string | null;
-  currency: string;
-  basis: ExperienceBasis;
+  rates: ExperienceRate[];
 };
 
 export type ParkFeesDetail = {
@@ -84,9 +92,10 @@ export type FeeQuote =
   | { ok: false; message: string };
 
 /**
- * What a group pays for one fee kind on one date: one permit per traveller
- * (entry) or one night per traveller (camping, concession). Every traveller
- * must match exactly one rate; totals stay per currency, never converted.
+ * What a group pays for one fee kind on one date: one permit or one night per
+ * traveller, as the matching rate's charging unit says. Every traveller must
+ * match exactly one rate, or the quote needs review; totals stay per
+ * currency, never converted.
  */
 export const feeQuote = (rates: ParkFeeRate[], kind: FeeKind, date: string, travellers: Travellers[]): FeeQuote => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !travellers.length) return { ok: false, message: 'Enter a date and at least one traveller.' };
@@ -109,12 +118,12 @@ export const feeQuote = (rates: ParkFeeRate[], kind: FeeKind, date: string, trav
         Number(r.min_age) <= age &&
         age <= Number(r.max_age)
     );
-    if (matches.length !== 1) return { ok: false, message: `${matches.length ? 'Overlapping rates' : 'No matching rate'} for ${detail}.` };
+    if (matches.length !== 1) return { ok: false, message: `Needs review: ${matches.length ? 'overlapping rates' : 'no rate on this date'} for ${detail}.` };
     const rate = matches[0];
-    if (!money(rate.amount)) return { ok: false, message: `Enter a valid fee for ${detail}.` };
+    if (!money(rate.amount)) return { ok: false, message: `Needs review: the fee for ${detail} is not a valid amount.` };
     const line = cents(rate.amount) * Number(group.count);
     totals.set(rate.currency, (totals.get(rate.currency) ?? 0) + line);
-    lines.push(`${group.count} × ${detail} · ${formatMoney(rate.currency, line)}`);
+    lines.push(`${group.count} × ${detail} · ${rate.charging_unit === 'per_night' ? '1 night' : '1 permit'} · ${formatMoney(rate.currency, line)}`);
   }
   return { ok: true, totals: [...totals].map(([currency, value]) => ({ currency, cents: value })), lines };
 };
@@ -128,15 +137,26 @@ export type ExperienceQuote = {
   missing: string[];
 };
 
+/** The version of an experience's rate in force on a date, or why there is none. */
+export const rateOn = (rates: ExperienceRate[], date: string): { rate: ExperienceRate } | { problem: string } => {
+  const matches = rates.filter((r) => r.valid_from && r.valid_to && r.valid_from <= date && date <= r.valid_to);
+  if (matches.length > 1) return { problem: 'overlapping rates' };
+  if (!matches.length) return { problem: rates.length ? 'no rate on this date' : 'no rate yet' };
+  if (!money(matches[0].amount)) return { problem: 'not a valid amount' };
+  return { rate: matches[0] };
+};
+
 /**
- * What the experiences of one day cost a group: included ones always, optional
- * ones only when selected. Per participant counts the participants, per
- * vehicle or boat the units entered, per group once.
+ * What the experiences of one day cost a group, at the rates in force on that
+ * date: included ones always, optional ones only when selected. Per
+ * participant counts the participants, per vehicle or boat the units entered,
+ * per group once. An experience without one clear rate needs review.
  */
 export const experienceQuote = (
   experiences: Experience[],
   choices: Record<string, ExperienceChoice>,
-  participants: number | string
+  participants: number | string,
+  date: string
 ): ExperienceQuote => {
   const included = new Map<string, number>();
   const extras = new Map<string, number>();
@@ -145,21 +165,49 @@ export const experienceQuote = (
   for (const e of experiences) {
     const choice = choices[e.id] ?? { mode: 'optional', selected: false, units: 1 };
     if (choice.mode === 'not_offered') continue;
-    const quantity = e.basis === 'per_participant' ? participants : e.basis === 'per_group' ? 1 : choice.units;
-    if (!money(e.amount) || !whole(quantity, 1, 1000)) {
-      missing.push(e.name);
+    const found = rateOn(e.rates, date);
+    if ('problem' in found) {
+      missing.push(`${e.name} (${found.problem})`);
       continue;
     }
-    const cost = cents(e.amount) * Number(quantity);
+    const r = found.rate;
+    const quantity = r.basis === 'per_participant' ? participants : r.basis === 'per_group' ? 1 : choice.units;
+    if (!whole(quantity, 1, 1000)) {
+      missing.push(`${e.name} (check the quantity)`);
+      continue;
+    }
+    const cost = cents(r.amount) * Number(quantity);
     const bucket = choice.mode === 'included' ? included : choice.selected ? extras : null;
-    if (bucket) bucket.set(e.currency, (bucket.get(e.currency) ?? 0) + cost);
+    if (bucket) bucket.set(r.currency, (bucket.get(r.currency) ?? 0) + cost);
     lines.push({
       name: e.name,
-      text: `${choice.mode === 'included' ? 'Included' : choice.selected ? 'Optional, selected' : 'Optional'} · ${formatMoney(e.currency, cost)}`
+      text: `${choice.mode === 'included' ? 'Included' : choice.selected ? 'Optional, selected' : 'Optional'} · ${quantity} × ${formatMoney(r.currency, cents(r.amount))} = ${formatMoney(r.currency, cost)}`
     });
   }
   const list = (m: Map<string, number>) => [...m].map(([currency, value]) => ({ currency, cents: value }));
   return { lines, included: list(included), extras: list(extras), missing };
+};
+
+/** Why experience rate versions cannot be saved: reversed dates, empty fields, two versions on one day. */
+export const experienceRateProblems = (experiences: Experience[]): string[] => {
+  const problems: string[] = [];
+  for (const e of experiences) {
+    e.rates.forEach((r, i) => {
+      if (!r.valid_from || !r.valid_to) problems.push(`${e.name}, rate ${i + 1}: enter both dates.`);
+      else if (r.valid_to < r.valid_from) problems.push(`${e.name}, rate ${i + 1}: the end date is before the start date.`);
+      if (!money(r.amount)) problems.push(`${e.name}, rate ${i + 1}: enter the amount (0 if free).`);
+    });
+    for (let i = 0; i < e.rates.length; i += 1) {
+      for (let j = i + 1; j < e.rates.length; j += 1) {
+        const a = e.rates[i];
+        const b = e.rates[j];
+        if (a.valid_from && a.valid_to && b.valid_from && b.valid_to && a.valid_from <= b.valid_to && b.valid_from <= a.valid_to) {
+          problems.push(`${e.name}: rates ${i + 1} and ${j + 1} cover the same dates.`);
+        }
+      }
+    }
+  }
+  return problems;
 };
 
 /**

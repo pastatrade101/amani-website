@@ -730,8 +730,10 @@ export const api = {
     get: (destinationId: string) => apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`),
     save: (destinationId: string, body: { authority: string | null; source_reference: string | null; rates: ParkFeeRate[] }) =>
       apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`, { method: 'PUT', body }),
-    saveExperiences: (destinationId: string, experiences: Array<{ activity_id: string; amount: number | null; currency: string; basis: string }>) =>
-      apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}/experiences`, { method: 'PUT', body: { experiences } })
+    saveExperiences: (
+      destinationId: string,
+      rates: Array<{ activity_id: string; amount: number; currency: string; basis: string; valid_from: string; valid_to: string }>
+    ) => apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}/experiences`, { method: 'PUT', body: { rates } })
   },
   branding: {
     get: () => apiRequest<Record<string, unknown>>('/branding'),

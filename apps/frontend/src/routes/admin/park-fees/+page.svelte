@@ -13,7 +13,11 @@
     EXPERIENCE_BASES,
     FEE_KINDS,
     FEE_KIND_LABEL,
-    FEE_UNIT,
+    CHARGING_UNITS,
+    DEFAULT_UNIT,
+    UNIT_LABEL,
+    experienceRateProblems,
+    rateOn,
     TRAVELLER_CATEGORIES,
     experienceQuote,
     feeQuote,
@@ -62,12 +66,12 @@
   let participants = $state<number | string>(2);
   let choices = $state<Record<string, ExperienceChoice>>({});
 
-  const fingerprint = () => JSON.stringify({ authority, source, rates, experiences: experiences.map((e) => [e.id, e.amount, e.currency, e.basis]) });
+  const fingerprint = () => JSON.stringify({ authority, source, rates, experiences: experiences.map((e) => [e.id, e.rates]) });
   const dirty = $derived(Boolean(parkId) && snapshot !== '' && fingerprint() !== snapshot);
   const kindRates = $derived(rates.filter((r) => r.fee_kind === kind));
-  const problems = $derived(rateProblems(rates));
+  const problems = $derived([...rateProblems(rates), ...experienceRateProblems(experiences)]);
   const feeResult = $derived(feeQuote(rates, kind, date, travellers));
-  const experienceResult = $derived(experienceQuote(experiences, choices, participants));
+  const experienceResult = $derived(experienceQuote(experiences, choices, participants, date));
   const countOf = (k: FeeKind) => rates.filter((r) => r.fee_kind === k).length;
 
   const loadList = async () => {
@@ -104,10 +108,13 @@
     parkName = d.destination.name;
     authority = d.authority ?? '';
     source = d.source_reference ?? '';
-    rates = d.rates.map(({ fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, amount }) => ({
-      fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, amount
+    rates = d.rates.map(({ fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, charging_unit, amount }) => ({
+      fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, charging_unit, amount
     }));
-    experiences = d.experiences.map((e) => ({ ...e, amount: e.amount ?? '' }));
+    experiences = d.experiences.map((e) => ({
+      ...e,
+      rates: e.rates.map(({ amount, currency, basis, valid_from, valid_to }) => ({ amount, currency, basis, valid_from, valid_to }))
+    }));
     const next: Record<string, ExperienceChoice> = {};
     for (const e of experiences) next[e.id] = choices[e.id] ?? { mode: 'optional', selected: false, units: 1 };
     choices = next;
@@ -116,10 +123,24 @@
 
   const addRate = () => {
     const year = new Date().getFullYear();
-    rates.push({ fee_kind: kind, traveller_category: 'non_resident', currency: 'USD', valid_from: `${year}-01-01`, valid_to: `${year}-12-31`, min_age: 0, max_age: 120, amount: '' });
+    rates.push({ fee_kind: kind, traveller_category: 'non_resident', currency: 'USD', valid_from: `${year}-01-01`, valid_to: `${year}-12-31`, min_age: 0, max_age: 120, charging_unit: DEFAULT_UNIT[kind], amount: '' });
   };
   const removeRate = (rate: ParkFeeRate) => {
     rates = rates.filter((r) => r !== rate);
+  };
+  /** A new version starts the day after the latest one ends, keeping its price basis. */
+  const addExperienceRate = (e: Experience) => {
+    const last = [...e.rates].sort((a, b) => (a.valid_to < b.valid_to ? -1 : 1)).at(-1);
+    const year = new Date().getFullYear();
+    let from = `${year}-01-01`;
+    let to = `${year}-12-31`;
+    if (last?.valid_to) {
+      const next = new Date(`${last.valid_to}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      from = next.toISOString().slice(0, 10);
+      to = `${from.slice(0, 4)}-12-31`;
+    }
+    e.rates.push({ amount: '', currency: last?.currency ?? 'USD', basis: last?.basis ?? 'per_participant', valid_from: from, valid_to: to });
   };
 
   const save = async () => {
@@ -136,12 +157,7 @@
       await api.parkFees.save(parkId, body);
       const res = await api.parkFees.saveExperiences(
         parkId,
-        experiences.map((e) => ({
-          activity_id: e.id,
-          amount: e.amount === '' || e.amount === null ? null : Number(e.amount),
-          currency: e.currency,
-          basis: e.basis
-        }))
+        experiences.flatMap((e) => e.rates.map((r) => ({ activity_id: e.id, ...r, amount: Number(r.amount) })))
       );
       apply(res.data);
       const count = rates.length;
@@ -236,51 +252,57 @@
             </div>
           </div>
           <p class="mt-3 max-w-[70ch] text-sm text-ink/60">
-            The final amount {FEE_UNIT[kind]}, tax included. Dates and ages include both ends. Enter 0 for free entry. Two rates for the same traveller category may not cover the same day and age.
+            The final amount per traveller, tax included, charged per permit (entry) or per night inside the park (camping, concession). Dates and ages include both ends. Enter 0 for free entry. Two rates for the same traveller category may not cover the same day and age.
           </p>
 
           {#if kindRates.length}
-            <div class="mt-4 hidden grid-cols-[1.3fr_0.8fr_1.2fr_1.2fr_0.7fr_0.7fr_1fr_2.25rem] gap-2 px-1 lg:grid" aria-hidden="true">
-              {#each ['Traveller category', 'Currency', 'Valid from', 'Valid through', 'Min age', 'Max age', 'Amount', ''] as h}
+            <div class="mt-4 hidden xl:grid-cols-[1.25fr_0.75fr_1.15fr_1.15fr_0.6fr_0.6fr_1.3fr_0.9fr_2.25rem] gap-2 px-1 xl:grid" aria-hidden="true">
+              {#each ['Traveller category', 'Currency', 'Valid from', 'Valid through', 'Min age', 'Max age', 'Charged', 'Amount', ''] as h}
                 <span class={labelText}>{h}</span>
               {/each}
             </div>
             <ol class="mt-2 grid gap-3 lg:gap-2">
               {#each kindRates as rate, i (rate)}
-                <li class="grid grid-cols-2 gap-2 rounded-lg border border-ink/10 p-3 sm:grid-cols-4 lg:grid-cols-[1.3fr_0.8fr_1.2fr_1.2fr_0.7fr_0.7fr_1fr_2.25rem] lg:items-center lg:border-0 lg:p-1">
-                  <label class="col-span-2 grid gap-1 sm:col-span-2 lg:col-span-1">
-                    <span class="{labelText} lg:sr-only">Traveller category</span>
+                <li class="grid grid-cols-2 gap-2 rounded-lg border border-ink/10 p-3 sm:grid-cols-4 xl:grid-cols-[1.25fr_0.75fr_1.15fr_1.15fr_0.6fr_0.6fr_1.3fr_0.9fr_2.25rem] xl:items-center xl:border-0 xl:p-1">
+                  <label class="col-span-2 grid gap-1 sm:col-span-2 xl:col-span-1">
+                    <span class="{labelText} xl:sr-only">Traveller category</span>
                     <select class={field} bind:value={rate.traveller_category} aria-label="Rate {i + 1} traveller category">
                       {#each TRAVELLER_CATEGORIES as c (c)}<option value={c}>{CATEGORY_LABEL[c]}</option>{/each}
                     </select>
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Currency</span>
+                    <span class="{labelText} xl:sr-only">Currency</span>
                     <select class={field} bind:value={rate.currency} aria-label="Rate {i + 1} currency">
                       {#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}
                     </select>
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Valid from</span>
+                    <span class="{labelText} xl:sr-only">Valid from</span>
                     <input class={field} type="date" bind:value={rate.valid_from} aria-label="Rate {i + 1} valid from" />
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Valid through</span>
+                    <span class="{labelText} xl:sr-only">Valid through</span>
                     <input class={field} type="date" bind:value={rate.valid_to} aria-label="Rate {i + 1} valid through" />
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Minimum age</span>
+                    <span class="{labelText} xl:sr-only">Minimum age</span>
                     <input class={field} type="number" min="0" max="120" step="1" bind:value={rate.min_age} aria-label="Rate {i + 1} minimum age" />
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Maximum age</span>
+                    <span class="{labelText} xl:sr-only">Maximum age</span>
                     <input class={field} type="number" min="0" max="120" step="1" bind:value={rate.max_age} aria-label="Rate {i + 1} maximum age" />
                   </label>
                   <label class="grid gap-1">
-                    <span class="{labelText} lg:sr-only">Amount</span>
+                    <span class="{labelText} xl:sr-only">Charged</span>
+                    <select class={field} bind:value={rate.charging_unit} aria-label="Rate {i + 1} charging unit">
+                      {#each CHARGING_UNITS as u (u)}<option value={u}>{UNIT_LABEL[u]}</option>{/each}
+                    </select>
+                  </label>
+                  <label class="grid gap-1">
+                    <span class="{labelText} xl:sr-only">Amount</span>
                     <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={rate.amount} aria-label="Rate {i + 1} amount" />
                   </label>
-                  <div class="col-span-2 flex justify-end sm:col-span-4 lg:col-span-1">
+                  <div class="col-span-2 flex justify-end sm:col-span-4 xl:col-span-1">
                     <button type="button" class="grid size-9 place-items-center rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive" aria-label="Remove rate {i + 1}" onclick={() => removeRate(rate)}>
                       <Trash2 size={16} />
                     </button>
@@ -301,27 +323,45 @@
             <h2 id="experiences" class="text-base font-semibold text-ink">Experiences at this park</h2>
             <a href="/admin/activities" class="text-sm font-medium text-forest hover:underline">Manage activities</a>
           </div>
-          <p class="mt-2 max-w-[70ch] text-sm text-ink/60">Activities linked to this destination, with what each costs us. Leave the amount empty when there is no agreed rate yet.</p>
+          <p class="mt-2 max-w-[70ch] text-sm text-ink/60">Activities linked to this destination, with what each costs us. Add a new dated rate when a price changes rather than editing the old one, so quotes for earlier dates keep their price. An experience linked to several destinations shows the same rates on each.</p>
           {#if experiences.length}
             <ul class="mt-4 grid gap-3">
               {#each experiences as e (e.id)}
-                <li class="grid gap-2 rounded-lg border border-ink/10 p-3 sm:grid-cols-[minmax(0,1.6fr)_1fr_0.8fr_1.2fr] sm:items-end">
-                  <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-ink">{e.name}</p>
-                    {#if e.status !== 'published'}<p class="text-xs text-ink/50">Not published</p>{/if}
+                <li class="rounded-lg border border-ink/10 p-3">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <p class="text-sm font-medium text-ink">{e.name}{#if e.status !== 'published'}<span class="ml-2 text-xs font-normal text-ink/50">Not published</span>{/if}</p>
+                    {#if !e.rates.length}<span class="text-xs text-clay">No rate yet</span>{/if}
                   </div>
-                  <label class="grid gap-1">
-                    <span class={labelText}>Amount</span>
-                    <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={e.amount} placeholder="No rate yet" />
-                  </label>
-                  <label class="grid gap-1">
-                    <span class={labelText}>Currency</span>
-                    <select class={field} bind:value={e.currency}>{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
-                  </label>
-                  <label class="grid gap-1">
-                    <span class={labelText}>Charge basis</span>
-                    <select class={field} bind:value={e.basis}>{#each EXPERIENCE_BASES as b (b)}<option value={b}>{BASIS_LABEL[b]}</option>{/each}</select>
-                  </label>
+                  {#each e.rates as r, j (r)}
+                    <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_0.7fr_1.2fr_1.15fr_1.15fr_2.25rem] sm:items-end">
+                      <label class="grid gap-1">
+                        <span class={labelText}>Amount</span>
+                        <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.amount} aria-label="{e.name} rate {j + 1} amount" />
+                      </label>
+                      <label class="grid gap-1">
+                        <span class={labelText}>Currency</span>
+                        <select class={field} bind:value={r.currency} aria-label="{e.name} rate {j + 1} currency">{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
+                      </label>
+                      <label class="col-span-2 grid gap-1 sm:col-span-1">
+                        <span class={labelText}>Charged</span>
+                        <select class={field} bind:value={r.basis} aria-label="{e.name} rate {j + 1} charging unit">{#each EXPERIENCE_BASES as b (b)}<option value={b}>{BASIS_LABEL[b]}</option>{/each}</select>
+                      </label>
+                      <label class="grid gap-1">
+                        <span class={labelText}>Valid from</span>
+                        <input class={field} type="date" bind:value={r.valid_from} aria-label="{e.name} rate {j + 1} valid from" />
+                      </label>
+                      <label class="grid gap-1">
+                        <span class={labelText}>Valid through</span>
+                        <input class={field} type="date" bind:value={r.valid_to} aria-label="{e.name} rate {j + 1} valid through" />
+                      </label>
+                      <div class="col-span-2 flex justify-end sm:col-span-1">
+                        <button type="button" class="grid size-9 place-items-center rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive" aria-label="Remove {e.name} rate {j + 1}" onclick={() => (e.rates = e.rates.filter((x) => x !== r))}>
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  {/each}
+                  <button type="button" class="mt-2 text-sm font-medium text-forest hover:underline" onclick={() => addExperienceRate(e)}>Add rate</button>
                 </li>
               {/each}
             </ul>
@@ -393,6 +433,8 @@
             <ul class="mt-3 grid gap-3">
               {#each experiences as e (e.id)}
                 {@const c = choices[e.id]}
+                {@const found = rateOn(e.rates, date)}
+                {@const current = 'rate' in found ? found.rate : null}
                 {#if c}
                   <li class="grid gap-2 rounded-lg border border-ink/10 p-3">
                     <p class="text-sm font-medium text-ink">{e.name}</p>
@@ -405,9 +447,9 @@
                           <option value="not_offered">Not offered</option>
                         </select>
                       </label>
-                      {#if e.basis === 'per_vehicle' || e.basis === 'per_boat'}
+                      {#if current && (current.basis === 'per_vehicle' || current.basis === 'per_boat')}
                         <label class="grid w-20 gap-1">
-                          <span class={labelText}>{e.basis === 'per_boat' ? 'Boats' : 'Vehicles'}</span>
+                          <span class={labelText}>{current.basis === 'per_boat' ? 'Boats' : 'Vehicles'}</span>
                           <input class={field} type="number" min="1" max="1000" bind:value={c.units} />
                         </label>
                       {/if}
