@@ -1,4 +1,5 @@
 import type { ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
+import type { LodgeRateSummary, LodgeRatesBody, LodgeRatesDetail } from '$lib/lodge-rates';
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/admin/config/env';
 import type { EntityTranslations, Language, TranslationRecord } from '$lib/admin/types';
@@ -724,6 +725,11 @@ export const api = {
   exchangeRates: {
     status: () => apiRequest<CurrencyApiState & Record<string, unknown>>('/internal/exchange-rates'),
     refresh: () => apiRequest<CurrencyApiState & Record<string, unknown>>('/internal/exchange-rates/refresh', { method: 'POST' })
+  },
+  lodgeRates: {
+    list: () => apiRequest<LodgeRateSummary[]>('/lodge-rates'),
+    get: (lodgeId: string) => apiRequest<LodgeRatesDetail>(`/lodge-rates/${lodgeId}`),
+    save: (lodgeId: string, body: LodgeRatesBody) => apiRequest<LodgeRatesDetail>(`/lodge-rates/${lodgeId}`, { method: 'PUT', body })
   },
   parkFees: {
     list: () => apiRequest<ParkSummary[]>('/park-fees'),
