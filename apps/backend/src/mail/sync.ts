@@ -106,7 +106,7 @@ export async function upsertFolders(db: Sql, accountId: string, remote: RemoteFo
   for (const f of remote) {
     await db`
       insert into mail_folders (account_id, path, name, delimiter, special_use, selectable, subscribed)
-      values (${accountId}, ${f.path}, ${f.name}, ${f.delimiter}, ${f.specialUse}, ${f.selectable}, ${f.subscribed})
+      values (${accountId}, ${f.path}, ${f.name}, ${f.delimiter}, ${f.specialUse}, ${f.selectable ?? true}, ${f.subscribed ?? true})
       on conflict (account_id, path) do update set name = excluded.name, delimiter = excluded.delimiter,
         special_use = excluded.special_use, selectable = excluded.selectable, subscribed = excluded.subscribed, removed_at = null`;
   }

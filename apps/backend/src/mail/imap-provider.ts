@@ -192,7 +192,7 @@ class ImapSession implements MailSession {
       delimiter: f.delimiter ?? null,
       specialUse: f.path.toUpperCase() === 'INBOX' ? 'inbox' : (f.specialUse && SPECIAL[f.specialUse]) || null,
       selectable: !f.flags.has('\\Noselect') && !f.flags.has('\\NonExistent'),
-      subscribed: f.subscribed,
+      subscribed: f.subscribed !== false, // DreamHost does not report it; a listed folder counts as subscribed
     }));
   }
 
