@@ -7,13 +7,16 @@
   import { groups, activeNavigation } from '$lib/admin/navigation';
   import { page } from '$app/state';
   import { safeUrl } from '$lib/home-content';
+  import { can } from '$lib/admin/access.svelte';
   let { collapsed = false, currentPath = '/admin', mobileOpen = false, onCloseMobile = () => {}, onToggleDesktop = () => {} }: { collapsed?: boolean; currentPath?: string; mobileOpen?: boolean; onCloseMobile?: () => void; onToggleDesktop?: () => void } = $props();
   let search = $state('');
   // CMS emblem (Branding → favicon_url); the full logo is too wide to read at sidebar size.
   const emblem = $derived(safeUrl(page.data.branding?.favicon_url, ''));
   let expanded = $state(['Workspace', 'Safaris & destinations', 'Bookings & guests']);
   const active = $derived(activeNavigation(currentPath));
-  const filtered = $derived(groups.map(group => ({ ...group, links: group.links.filter(link => `${group.label} ${link.label}`.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.links.length));
+  // Only the pages this role can open.
+  const visible = $derived(groups.map(group => ({ ...group, links: group.links.filter(link => can(link.permission)) })).filter(group => group.links.length));
+  const filtered = $derived(visible.map(group => ({ ...group, links: group.links.filter(link => `${group.label} ${link.label}`.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.links.length));
   $effect(() => {
     const group = groups.find(group => group.links.some(link => link.href === active?.href));
     if (group && !expanded.includes(group.label)) expanded = [...expanded, group.label];
@@ -34,7 +37,7 @@
   {/if}
   <nav class="cms-nav" aria-label="Main navigation">
     {#if compact}
-      {#each groups as group}
+      {#each visible as group}
         <div class="cms-compact-group">
           {#each group.links as link}
             <Button href={link.href} variant="ghost" size="icon" class={`cms-nav-link ${active?.href === link.href ? 'is-active' : ''}`} title={link.label} aria-label={link.label} aria-current={active?.href === link.href ? 'page' : undefined}><link.icon size={18}/></Button>
@@ -50,7 +53,7 @@
       {/each}
     {:else}
       <Accordion.Root type="multiple" bind:value={expanded}>
-        {#each groups as group}
+        {#each visible as group}
           <Accordion.Item value={group.label} class="border-0">
             <Accordion.Trigger class="cms-group-label hover:no-underline py-3">{group.label}</Accordion.Trigger>
             <Accordion.Content class="pb-2">

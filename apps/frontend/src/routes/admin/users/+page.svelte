@@ -1,382 +1,593 @@
 <script lang="ts">
-  import * as CmsDialog from '$lib/components/ui/dialog';
-
-  import { Label as CmsLabel } from '$lib/components/ui/label';
-  import { Input as CmsInput } from '$lib/components/ui/input';
-  import * as CmsTable from '$lib/components/ui/table';
-  import { Button as CmsButton } from '$lib/components/ui/button';
-  import { Checkbox as CmsCheckbox } from '$lib/components/ui/checkbox';
-
   import { onMount } from 'svelte';
-  import { fade, scale } from 'svelte/transition';
-  import { Edit, KeyRound, Plus, Power, Search, ShieldCheck, Trash2, UserPlus, X } from '@lucide/svelte';
-  import { api } from '$lib/admin/api/client';
+  import * as CmsDialog from '$lib/components/ui/dialog';
+  import { Check, Copy, KeyRound, MailOpen, PawPrint, Search, UserPlus } from '@lucide/svelte';
+  import { api, type Invite, type PermissionModule, type RoleRecord } from '$lib/admin/api/client';
+  import { can, session } from '$lib/admin/access.svelte';
+  import { accessSummary } from '$lib/admin/permission-levels';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
-  import AdminEmptyState from '$lib/admin/components/admin/AdminEmptyState.svelte';
-  import AdminFormInput from '$lib/admin/components/admin/AdminFormInput.svelte';
-  import AdminPageHeader from '$lib/admin/components/admin/AdminPageHeader.svelte';
-  import AdminSelect from '$lib/admin/components/admin/AdminSelect.svelte';
-  import AdminToolbar from '$lib/admin/components/admin/AdminToolbar.svelte';
   import ConfirmModal from '$lib/admin/components/admin/ConfirmModal.svelte';
-  import MediaPicker from '$lib/admin/components/admin/MediaPicker.svelte';
-  import RoleBadge from '$lib/admin/components/admin/RoleBadge.svelte';
   import ToastStack from '$lib/admin/components/admin/ToastStack.svelte';
-  import ErrorState from '$lib/admin/components/public/ErrorState.svelte';
   import LoadingState from '$lib/admin/components/public/LoadingState.svelte';
+  import ErrorState from '$lib/admin/components/public/ErrorState.svelte';
 
-  type Option = { label: string; value: string };
-  type Toast = { id: string; message: string; type: 'error' | 'success' };
+  /*
+   * CMS → Users & invites. Invite people by email with a role (they set their
+   * own password from a one-time link), or add an account with a password
+   * yourself. Roles decide what each person can see and change; they are
+   * edited on Roles & permissions.
+   */
+
   type User = {
-    avatar_url?: string | null;
-    created_at?: string;
-    email: string;
-    full_name: string;
     id: string;
-    is_active: boolean;
-    last_login_at?: string | null;
+    full_name: string;
+    email: string;
     phone?: string | null;
     role: string;
+    is_active: boolean;
+    last_login_at?: string | null;
+    created_at?: string;
   };
+  type Toast = { id: string; message: string; type: 'error' | 'success' };
 
-  const ROLES = ['super_admin', 'admin', 'content_manager', 'booking_manager', 'finance_manager', 'editor', 'viewer'];
-  const roleLabel = (r: string) => r.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  let users = $state<User[]>([]);
+  let invites = $state<Invite[]>([]);
+  let roles = $state<RoleRecord[]>([]);
+  let modules = $state<PermissionModule[]>([]);
+  let loading = $state(true);
+  let loadError = $state('');
+  let toasts = $state<Toast[]>([]);
 
-  let rows: User[] = [];
-  let loading = true;
-  let saving = false;
-  let savingPassword = false;
-  let deleting = false;
-  let error = '';
-  let search = '';
-  let roleFilter = 'all';
-  let statusFilter = 'all';
+  let search = $state('');
+  let roleFilter = $state('all');
+  let statusFilter = $state('all');
 
-  let currentRole = '';
-  let currentEmail = '';
-  $: isSuperAdmin = currentRole === 'super_admin';
-  // Roles a non-super-admin may assign (cannot grant super_admin).
-  $: assignableRoles = (isSuperAdmin ? ROLES : ROLES.filter((r) => r !== 'super_admin')).map((r) => ({ label: roleLabel(r), value: r }));
-
-  let toasts: Toast[] = [];
-  let modalOpen = false;
-  let editing: User | null = null;
-  let pwUser: User | null = null;
-  let confirmOpen = false;
-  let toDelete: User | null = null;
-  let newPassword = '';
-
-  const emptyForm = () => ({ full_name: '', email: '', password: '', phone: '', avatar_url: '', role: 'viewer', is_active: true });
-  let form = emptyForm();
-
-  $: stats = {
-    total: rows.length,
-    active: rows.filter((u) => u.is_active).length,
-    superAdmins: rows.filter((u) => u.role === 'super_admin').length
+  const me = $derived(session.user);
+  const isSuper = $derived(me?.role === 'super_admin');
+  const mine = $derived(new Set(me?.permissions ?? []));
+  const roleOf = (key: string) => roles.find((r) => r.key === key);
+  const roleName = (key: string) => roleOf(key)?.name ?? key.replace(/_/g, ' ');
+  /** Roles this admin may hand out: none that can do more than they can. */
+  const withinMine = (key: string) => {
+    if (isSuper) return true;
+    if (key === 'super_admin') return false;
+    const role = roleOf(key);
+    return !!role && role.permissions.every((p) => mine.has(p));
   };
+  const assignable = $derived(roles.filter((r) => withinMine(r.key)));
+  const canInvite = $derived(can('admin_users.create'));
+  const canUpdate = $derived(can('admin_users.update'));
+  const canDelete = $derived(can('admin_users.delete'));
+  const isSelf = (u: User) => u.id === me?.sub;
+  const canManage = (u: User) => canUpdate && withinMine(u.role);
 
-  const showToast = (message: string, type: Toast['type'] = 'success') => {
+  const shown = $derived(
+    users.filter((u) => {
+      const q = search.trim().toLowerCase();
+      if (q && !`${u.full_name} ${u.email} ${u.phone ?? ''}`.toLowerCase().includes(q)) return false;
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (statusFilter !== 'all' && String(u.is_active) !== statusFilter) return false;
+      return true;
+    })
+  );
+  const openInvites = $derived(invites.filter((i) => i.state === 'pending'));
+  const pastInvites = $derived(invites.filter((i) => i.state !== 'pending'));
+
+  const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
+  /** A steady, warm tint per person, so the list is easy to scan. */
+  const TINTS = ['bg-[#f6d21b]/70 text-[#2b2722]', 'bg-forest/15 text-forest', 'bg-clay/15 text-clay', 'bg-ink/10 text-ink/75'];
+  const tint = (id: string) => TINTS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
+
+  const date = (v?: string | null) => (v ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(v)) : '');
+  const dateTime = (v: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(v));
+
+  const toast = (message: string, type: Toast['type'] = 'success') => {
     const id = crypto.randomUUID();
     toasts = [{ id, message, type }, ...toasts].slice(0, 4);
-    setTimeout(() => { toasts = toasts.filter((t) => t.id !== id); }, 3500);
+    setTimeout(() => (toasts = toasts.filter((t) => t.id !== id)), 4000);
   };
-  const dismissToast = (e: CustomEvent<string>) => { toasts = toasts.filter((t) => t.id !== e.detail); };
+  const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
-  const fmtDate = (v?: string | null) => (v ? new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(v)) : 'Never');
-  const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
-
-  // A super-admin row can only be managed by a super admin.
-  const canManage = (u: User) => isSuperAdmin || u.role !== 'super_admin';
-  const isSelf = (u: User) => u.email.toLowerCase() === currentEmail.toLowerCase();
-
-  const load = async () => {
-    loading = true;
-    error = '';
+  async function load() {
+    loadError = '';
     try {
-      const res = await api.users.list({ search, role: roleFilter, is_active: statusFilter === 'all' ? undefined : statusFilter, limit: 200 });
-      rows = res.data.items as unknown as User[];
+      const [u, r, m, i] = await Promise.all([
+        api.users.list({ limit: 200 }),
+        api.roles.list(),
+        api.roles.modules(),
+        api.users.invites().catch(() => ({ data: [] as Invite[] }))
+      ]);
+      users = u.data.items as unknown as User[];
+      roles = r.data;
+      modules = m.data;
+      invites = i.data;
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Unable to load admin users.';
+      loadError = errorText(err, 'Unable to load users.');
     } finally {
       loading = false;
     }
+  }
+
+  /* Invite */
+  let inviteOpen = $state(false);
+  let inviteForm = $state({ email: '', full_name: '', role: '', note: '', send_email: true });
+  let inviting = $state(false);
+  let inviteError = $state('');
+  let made = $state<{ link: string; emailed: boolean; email: string; role: string; renewed?: boolean } | null>(null);
+  let copied = $state(false);
+
+  const roleAccess = (key: string) => {
+    const role = roleOf(key);
+    if (!role) return null;
+    if (key === 'super_admin') return { edit: ['everything'], view: [] };
+    return accessSummary(modules, new Set(role.permissions));
   };
 
-  const openCreate = () => { editing = null; form = emptyForm(); modalOpen = true; };
-  const openEdit = (u: User) => {
+  function openInvite() {
+    inviteForm = { email: '', full_name: '', role: assignable.find((r) => r.key !== 'super_admin' && r.key !== 'admin')?.key ?? assignable[0]?.key ?? '', note: '', send_email: true };
+    inviteError = '';
+    made = null;
+    copied = false;
+    inviteOpen = true;
+  }
+
+  async function sendInvite(event: SubmitEvent) {
+    event.preventDefault();
+    if (inviting) return;
+    inviting = true;
+    inviteError = '';
+    try {
+      const res = await api.users.invite({
+        email: inviteForm.email.trim().toLowerCase(),
+        full_name: inviteForm.full_name.trim() || null,
+        role: inviteForm.role,
+        note: inviteForm.note.trim() || null,
+        send_email: inviteForm.send_email,
+        origin: location.origin
+      });
+      made = { link: res.data.link, emailed: res.data.emailed, email: res.data.invite.email, role: res.data.invite.role_name };
+      invites = [res.data.invite, ...invites.filter((i) => !(i.email === res.data.invite.email && i.state === 'pending'))];
+    } catch (err) {
+      inviteError = errorText(err, 'Unable to create the invitation.');
+    } finally {
+      inviting = false;
+    }
+  }
+
+  async function renew(invite: Invite) {
+    try {
+      const res = await api.users.renewInvite(invite.id, { send_email: false, origin: location.origin });
+      made = { link: res.data.link, emailed: false, email: invite.email, role: invite.role_name, renewed: true };
+      copied = false;
+      inviteOpen = true;
+      invites = invites.map((i) => (i.id === invite.id ? res.data.invite : i.email === invite.email && i.state === 'pending' ? { ...i, state: 'revoked' } : i));
+    } catch (err) {
+      toast(errorText(err, 'Unable to make a new link.'), 'error');
+    }
+  }
+
+  async function copyLink() {
+    if (!made) return;
+    try {
+      await navigator.clipboard.writeText(made.link);
+      copied = true;
+    } catch {
+      toast('Copy did not work here. Select the link and copy it.', 'error');
+    }
+  }
+
+  let revoking = $state<Invite | null>(null);
+  async function revoke() {
+    const invite = revoking;
+    revoking = null;
+    if (!invite) return;
+    try {
+      await api.users.revokeInvite(invite.id);
+      invites = invites.map((i) => (i.id === invite.id ? { ...i, state: 'revoked', revoked_at: new Date().toISOString() } : i));
+      toast(`Invitation for ${invite.email} cancelled.`);
+    } catch (err) {
+      toast(errorText(err, 'Unable to cancel the invitation.'), 'error');
+    }
+  }
+
+  /* Add or edit a user */
+  let editing = $state<User | null>(null);
+  let userOpen = $state(false);
+  let userForm = $state({ full_name: '', email: '', phone: '', role: '', password: '', is_active: true });
+  let savingUser = $state(false);
+  let userError = $state('');
+
+  function openCreate() {
+    editing = null;
+    userForm = { full_name: '', email: '', phone: '', role: assignable.find((r) => r.key === 'viewer')?.key ?? assignable[0]?.key ?? '', password: '', is_active: true };
+    userError = '';
+    userOpen = true;
+  }
+
+  function openEdit(u: User) {
     editing = u;
-    form = { full_name: u.full_name, email: u.email, password: '', phone: u.phone ?? '', avatar_url: u.avatar_url ?? '', role: u.role, is_active: u.is_active };
-    modalOpen = true;
-  };
-  const closeModal = () => { modalOpen = false; editing = null; form = emptyForm(); };
+    userForm = { full_name: u.full_name, email: u.email, phone: u.phone ?? '', role: u.role, password: '', is_active: u.is_active };
+    userError = '';
+    userOpen = true;
+  }
 
-  const save = async () => {
-    if (!form.full_name.trim() || !form.email.trim()) { showToast('Name and email are required.', 'error'); return; }
-    if (!editing && form.password.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
-    saving = true;
+  async function saveUser(event: SubmitEvent) {
+    event.preventDefault();
+    if (savingUser) return;
+    if (!editing && userForm.password.length < 10) { userError = 'Use at least 10 characters for the password.'; return; }
+    savingUser = true;
+    userError = '';
+    const body: Record<string, unknown> = {
+      full_name: userForm.full_name.trim(),
+      email: userForm.email.trim().toLowerCase(),
+      phone: userForm.phone.trim() || null
+    };
+    if (!editing || editing.role !== userForm.role) body.role = userForm.role;
     try {
       if (editing) {
-        await api.users.update(editing.id, {
-          full_name: form.full_name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim() || null,
-          avatar_url: form.avatar_url.trim() || null,
-          role: form.role,
-          is_active: form.is_active
-        });
-        showToast('User updated successfully.');
+        await api.users.update(editing.id, body);
+        toast(`${body.full_name} saved.`);
       } else {
-        await api.users.create({
-          full_name: form.full_name.trim(),
-          email: form.email.trim(),
-          password: form.password,
-          phone: form.phone.trim() || null,
-          avatar_url: form.avatar_url.trim() || null,
-          role: form.role,
-          is_active: form.is_active
-        });
-        showToast('User created successfully.');
+        await api.users.create({ ...body, role: userForm.role, password: userForm.password, is_active: true });
+        toast(`${body.full_name} can sign in now.`);
       }
-      closeModal();
+      userOpen = false;
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to save user.', 'error');
+      userError = errorText(err, 'Unable to save.');
     } finally {
-      saving = false;
+      savingUser = false;
     }
-  };
+  }
 
-  const toggleStatus = async (u: User) => {
-    try {
-      await api.users.updateStatus(u.id, { is_active: !u.is_active });
-      showToast(u.is_active ? 'User deactivated.' : 'User activated.');
-      await load();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to update status.', 'error');
-    }
-  };
-
-  const openPassword = (u: User) => { pwUser = u; newPassword = ''; };
-  const closePassword = () => { pwUser = null; newPassword = ''; };
-  const savePassword = async () => {
-    if (!pwUser) return;
-    if (newPassword.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
+  /* Password, status, removal */
+  let pwUser = $state<User | null>(null);
+  let newPassword = $state('');
+  let savingPassword = $state(false);
+  async function savePassword(event: SubmitEvent) {
+    event.preventDefault();
+    if (!pwUser || savingPassword) return;
+    if (newPassword.length < 10) { toast('Use at least 10 characters.', 'error'); return; }
     savingPassword = true;
     try {
       await api.users.updatePassword(pwUser.id, { password: newPassword });
-      showToast('Password updated successfully.');
-      closePassword();
+      toast(`New password set for ${pwUser.full_name}. Tell them in person or by phone.`);
+      pwUser = null;
+      newPassword = '';
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to update password.', 'error');
+      toast(errorText(err, 'Unable to set the password.'), 'error');
     } finally {
       savingPassword = false;
     }
-  };
+  }
 
-  const openDelete = (u: User) => { toDelete = u; confirmOpen = true; };
-  const confirmDelete = async () => {
-    if (!toDelete) return;
-    deleting = true;
+  async function toggleActive(u: User) {
     try {
-      await api.users.remove(toDelete.id);
-      showToast('User removed.');
-      confirmOpen = false;
-      toDelete = null;
+      await api.users.updateStatus(u.id, { is_active: !u.is_active });
+      toast(u.is_active ? `${u.full_name} can no longer sign in.` : `${u.full_name} can sign in again.`);
       await load();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Unable to remove user.', 'error');
-    } finally {
-      deleting = false;
+      toast(errorText(err, 'Unable to change access.'), 'error');
     }
-  };
+  }
 
-  onMount(() => {
+  let removing = $state<User | null>(null);
+  async function remove() {
+    const u = removing;
+    removing = null;
+    if (!u) return;
     try {
-      const u = JSON.parse(localStorage.getItem('admin_user') ?? 'null');
-      currentRole = String(u?.role ?? '');
-      currentEmail = String(u?.email ?? '');
-    } catch {
-      currentRole = '';
+      await api.users.remove(u.id);
+      toast(`${u.full_name} removed.`);
+      await load();
+    } catch (err) {
+      toast(errorText(err, 'Unable to remove.'), 'error');
     }
-    load();
-  });
+  }
+
+  onMount(load);
+
+  const field = 'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 text-sm text-ink shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-sand/30';
+  const labelText = 'text-xs font-medium text-ink/60';
+  const card = 'rounded-xl border border-ink/10 bg-surface shadow-sm';
+  const linkButton = 'text-sm font-medium text-forest hover:underline disabled:text-ink/35 disabled:no-underline';
+  const th = 'px-4 py-2.5 text-xs font-medium text-ink/55';
 </script>
 
-<ToastStack {toasts} on:dismiss={dismissToast} />
+<ToastStack {toasts} on:dismiss={(e) => (toasts = toasts.filter((t) => t.id !== e.detail))} />
 
-<div class="mx-auto grid w-full max-w-[1500px] gap-6">
-  <AdminPageHeader
-    eyebrow="Administration"
-    title="Admin Users"
-    description="Manage CMS team accounts, roles, account status, and passwords."
-    actionLabel="New User"
-    actionIcon={Plus}
-    on:action={openCreate}
-  />
-
-  <div class="grid grid-cols-3 gap-3">
-    {#each [['Total users', stats.total, 'text-ink'], ['Active', stats.active, 'text-emerald-600'], ['Super admins', stats.superAdmins, 'text-brand-gold']] as [label, value, tone]}
-      <div class="rounded-2xl border border-ink/10 bg-surface p-4 shadow-sm">
-        <p class="text-xs font-semibold text-ink/50">{label}</p>
-        <p class={`mt-1 text-2xl font-extrabold ${tone}`}>{value}</p>
+<section class="grid gap-6">
+  <header class="flex w-full flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div class="max-w-3xl">
+      <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-[30px]">Users & invites</h1>
+      <p class="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        Invite people with the role that fits their work. They set their own password from the link.
+        What each role can see and change is on <a href="/admin/roles" class="font-medium text-forest hover:underline">Roles & permissions</a>.
+      </p>
+    </div>
+    {#if canInvite}
+      <div class="flex shrink-0 items-center gap-5 whitespace-nowrap md:ml-auto">
+        <button type="button" class={linkButton} onclick={openCreate}>Add with a password</button>
+        <AdminButton on:click={openInvite}><UserPlus size={16} /> Invite someone</AdminButton>
       </div>
-    {/each}
-  </div>
-
-  <AdminToolbar className="grid gap-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
-    <CmsLabel class="grid gap-2 text-sm font-medium text-ink">
-      <span>Search</span>
-      <span class="flex h-11 items-center gap-2 rounded-2xl border border-ink/10 bg-surface px-3 shadow-sm transition focus-within:border-forest/45 focus-within:ring-2 focus-within:ring-forest/10">
-        <Search size={16} class="text-ink/45" />
-        <CmsInput class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/35" bind:value={search} placeholder="Name, email, phone..." onkeydown={(e) => e.key === 'Enter' && load()} />
-      </span>
-    </CmsLabel>
-    <AdminSelect label="Role" name="role_filter" bind:value={roleFilter} options={[{ label: 'All roles', value: 'all' }, ...ROLES.map((r) => ({ label: roleLabel(r), value: r }))]} />
-    <AdminSelect label="Status" name="status_filter" bind:value={statusFilter} options={[{ label: 'All statuses', value: 'all' }, { label: 'Active', value: 'true' }, { label: 'Inactive', value: 'false' }]} />
-    <AdminButton variant="secondary" on:click={load}>Apply</AdminButton>
-  </AdminToolbar>
+    {/if}
+  </header>
 
   {#if loading}
     <LoadingState message="Loading users..." />
-  {:else if error}
-    <ErrorState message={error} />
-  {:else if rows.length === 0}
-    <AdminEmptyState title="No admin users found" message="Create your first CMS team member to grant access to the Key2africa admin." actionLabel="New User" icon={UserPlus} on:action={openCreate} />
+  {:else if loadError}
+    <ErrorState message={loadError} />
   {:else}
-    <div class="overflow-hidden rounded-xl border border-ink/10 bg-surface shadow-sm">
-      <div class="overflow-x-auto">
-        <CmsTable.Root class="w-full min-w-[900px] text-sm">
-          <CmsTable.Header class="bg-sand/70 text-xs uppercase tracking-[0.08em] text-ink/60">
-            <CmsTable.Row>
-              <CmsTable.Head class="px-4 py-3 text-left font-semibold">User</CmsTable.Head>
-              <CmsTable.Head class="px-4 py-3 text-left font-semibold">Role</CmsTable.Head>
-              <CmsTable.Head class="px-4 py-3 text-left font-semibold">Status</CmsTable.Head>
-              <CmsTable.Head class="px-4 py-3 text-left font-semibold">Last login</CmsTable.Head>
-              <CmsTable.Head class="px-4 py-3 text-right font-semibold">Actions</CmsTable.Head>
-            </CmsTable.Row>
-          </CmsTable.Header>
-          <CmsTable.Body class="divide-y divide-ink/10">
-            {#each rows as u (u.id)}
-              <CmsTable.Row class="transition hover:bg-sand/25">
-                <CmsTable.Cell class="px-4 py-3">
-                  <div class="flex items-center gap-3">
-                    <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-forest/10 text-xs font-bold text-forest">{initials(u.full_name)}</div>
-                    <div class="min-w-0">
-                      <p class="font-semibold text-ink">{u.full_name}{#if isSelf(u)}<span class="ml-1 text-[11px] font-medium text-ink/40">(you)</span>{/if}</p>
-                      <p class="truncate text-xs text-ink/55">{u.email}</p>
+    {#if openInvites.length}
+      <section class={card} aria-labelledby="open-invites">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 sm:px-5">
+          <h2 id="open-invites" class="flex items-center gap-2.5 text-base font-semibold text-ink"><span class="grid size-7 place-items-center rounded-md bg-[#f6d21b]/60 text-[#2b2722]"><MailOpen size={15} /></span>Waiting to join</h2>
+          <p class="text-xs text-ink/55">Links work once and expire after 7 days.</p>
+        </div>
+        <ul class="mt-2 divide-y divide-ink/5">
+          {#each openInvites as i (i.id)}
+            <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-ink">{i.full_name || i.email}</p>
+                <p class="truncate text-xs text-ink/55">{#if i.full_name}{i.email} · {/if}{i.role_name} · until {dateTime(i.expires_at)}{#if i.invited_by_name} · from {i.invited_by_name}{/if}</p>
+              </div>
+              {#if canInvite && withinMine(i.role)}
+                <div class="flex gap-4">
+                  <button type="button" class={linkButton} onclick={() => renew(i)}>New link</button>
+                  <button type="button" class="text-sm font-medium text-destructive hover:underline" onclick={() => (revoking = i)}>Cancel</button>
+                </div>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <section class={card} aria-labelledby="people">
+      <div class="flex flex-wrap items-end justify-between gap-3 px-4 pt-4 sm:px-5">
+        <h2 id="people" class="text-base font-semibold text-ink">Team <span class="font-normal text-ink/50">{users.length}</span></h2>
+        <div class="flex flex-wrap gap-2">
+          <label class="relative w-56">
+            <span class="sr-only">Search people</span>
+            <Search size={15} class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ink/40" />
+            <input class="{field} pl-8" type="search" placeholder="Name or email" bind:value={search} />
+          </label>
+          <label class="w-44">
+            <span class="sr-only">Role</span>
+            <select class={field} bind:value={roleFilter}>
+              <option value="all">All roles</option>
+              {#each roles as r (r.key)}<option value={r.key}>{r.name}</option>{/each}
+            </select>
+          </label>
+          <label class="w-36">
+            <span class="sr-only">Access</span>
+            <select class={field} bind:value={statusFilter}>
+              <option value="all">Everyone</option>
+              <option value="true">Can sign in</option>
+              <option value="false">Turned off</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {#if shown.length}
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full min-w-[46rem] border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-ink/10">
+                <th scope="col" class={th}>Person</th>
+                <th scope="col" class={th}>Role</th>
+                <th scope="col" class={th}>Access</th>
+                <th scope="col" class={th}>Last sign-in</th>
+                <th scope="col" class="{th} text-right"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each shown as u (u.id)}
+                <tr class="border-b border-ink/5 last:border-0">
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      <span class="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold {u.is_active ? tint(u.id) : 'bg-ink/5 text-ink/40'}">{initials(u.full_name)}</span>
+                      <div class="min-w-0">
+                        <p class="font-medium text-ink">{u.full_name}{#if isSelf(u)}<span class="ml-1.5 font-normal text-ink/45">you</span>{/if}</p>
+                        <p class="text-xs text-ink/55">{u.email}</p>
+                      </div>
                     </div>
-                  </div>
-                </CmsTable.Cell>
-                <CmsTable.Cell class="px-4 py-3"><RoleBadge role={u.role} /></CmsTable.Cell>
-                <CmsTable.Cell class="px-4 py-3">
-                  {#if u.is_active}
-                    <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">Active</span>
-                  {:else}
-                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">Inactive</span>
-                  {/if}
-                </CmsTable.Cell>
-                <CmsTable.Cell class="px-4 py-3 text-ink/65">{fmtDate(u.last_login_at)}</CmsTable.Cell>
-                <CmsTable.Cell class="px-4 py-3">
-                  <div class="flex justify-end gap-1.5">
+                  </td>
+                  <td class="px-4 py-3 text-ink/80">
+                    {#if can('roles.view')}<a href={`/admin/roles?role=${u.role}`} class="hover:underline">{roleName(u.role)}</a>{:else}{roleName(u.role)}{/if}
+                  </td>
+                  <td class="px-4 py-3">{#if u.is_active}<span class="text-ink/80">Can sign in</span>{:else}<span class="text-clay">Turned off</span>{/if}</td>
+                  <td class="px-4 py-3 text-ink/65">{date(u.last_login_at) || 'Never'}</td>
+                  <td class="px-4 py-3">
                     {#if canManage(u)}
-                      <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" aria-label="Edit" onclick={() => openEdit(u)}><Edit size={15} /></CmsButton>
-                      <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-ink/10 bg-surface text-ink/70 shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" aria-label="Change password" onclick={() => openPassword(u)}><KeyRound size={15} /></CmsButton>
-                      <CmsButton variant="ghost" class={`grid h-9 w-9 place-items-center rounded-xl border bg-surface shadow-sm transition ${u.is_active ? 'border-amber-200 text-amber-600 hover:bg-amber-50' : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'}`} type="button" aria-label={u.is_active ? 'Deactivate' : 'Activate'} onclick={() => toggleStatus(u)}><Power size={15} /></CmsButton>
-                      <CmsButton variant="ghost" class="grid h-9 w-9 place-items-center rounded-xl border border-red-200 bg-surface text-red-600 shadow-sm transition hover:bg-red-50 disabled:opacity-30" type="button" aria-label="Delete" disabled={isSelf(u)} onclick={() => openDelete(u)}><Trash2 size={15} /></CmsButton>
-                    {:else}
-                      <span class="inline-flex items-center gap-1 text-xs text-ink/35"><ShieldCheck size={13} />Super admin</span>
+                      <div class="flex justify-end gap-4 whitespace-nowrap">
+                        <button type="button" class={linkButton} onclick={() => openEdit(u)}>Edit</button>
+                        <button type="button" class={linkButton} onclick={() => { pwUser = u; newPassword = ''; }}>Password</button>
+                        {#if !isSelf(u)}
+                          <button type="button" class={linkButton} onclick={() => toggleActive(u)}>{u.is_active ? 'Turn off' : 'Turn on'}</button>
+                          {#if canDelete}<button type="button" class="text-sm font-medium text-destructive hover:underline" onclick={() => (removing = u)}>Remove</button>{/if}
+                        {/if}
+                      </div>
                     {/if}
-                  </div>
-                </CmsTable.Cell>
-              </CmsTable.Row>
-            {/each}
-          </CmsTable.Body>
-        </CmsTable.Root>
-      </div>
-    </div>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {:else}
+        <p class="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-ink/55 sm:px-5"><PawPrint size={20} class="text-ink/30" />No tracks here. Nobody matches that search.</p>
+      {/if}
+    </section>
+
+    {#if pastInvites.length}
+      <details class="{card} px-4 py-3 sm:px-5">
+        <summary class="cursor-pointer text-sm font-medium text-ink/70">Earlier invitations, last 30 days ({pastInvites.length})</summary>
+        <ul class="mt-2 divide-y divide-ink/5">
+          {#each pastInvites as i (i.id)}
+            <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2.5 text-sm">
+              <span class="min-w-0 truncate text-ink/80">{i.full_name || i.email} <span class="text-ink/50">· {i.role_name}</span></span>
+              <span class="flex items-center gap-4 text-xs text-ink/55">
+                {#if i.state === 'accepted'}Joined {date(i.accepted_at)}{:else if i.state === 'revoked'}Cancelled{:else}Expired {date(i.expires_at)}{/if}
+                {#if i.state !== 'accepted' && canInvite && withinMine(i.role)}<button type="button" class={linkButton} onclick={() => renew(i)}>Invite again</button>{/if}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
   {/if}
-</div>
+</section>
 
-<!-- create / edit modal -->
-{#if modalOpen}
-  <CmsDialog.Root open={true} onOpenChange={(next) => { if (!next) (closeModal)(); }}>
-    <CmsDialog.Content onInteractOutside={(event) => event.preventDefault()} showCloseButton={false} class="cms-editor-dialog gap-0 p-0 overflow-hidden max-h-[92dvh]" style="width:min(calc(100vw - 2rem),42rem);max-width:none">
-      <CmsDialog.Title class="sr-only">{editing ? editing.full_name : 'Create admin user'}</CmsDialog.Title>
-      <CmsDialog.Description class="sr-only">Review the details below. Save your changes or close to return to the list.</CmsDialog.Description>
-      <form class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-ink/10 bg-surface p-5 shadow-sm sm:p-6"  on:submit|preventDefault={save}>
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">{editing ? 'Edit user' : 'New user'}</p>
-          <h2 class="mt-1 text-2xl font-bold text-ink">{editing ? editing.full_name : 'Create admin user'}</h2>
+{#if inviteOpen}
+  <CmsDialog.Root open={true} onOpenChange={(next) => { if (!next) inviteOpen = false; }}>
+    <CmsDialog.Content class="max-h-[92dvh] overflow-y-auto" style="width:min(calc(100vw - 2rem),34rem);max-width:none">
+      {#if made}
+        <span class="grid size-12 place-items-center rounded-full bg-[#f6d21b] text-[#2b2722] shadow-[0_8px_22px_rgb(246_210_27/0.4)]" aria-hidden="true"><KeyRound size={22} /></span>
+        <CmsDialog.Title>{made.renewed ? 'New link ready' : made.emailed ? 'Invitation sent' : 'Invitation ready'}</CmsDialog.Title>
+        <CmsDialog.Description>
+          {#if made.emailed}We emailed {made.email} a link to join as {made.role}. You can also send them this link yourself.
+          {:else}Send this link to {made.email} by email or WhatsApp. They join as {made.role}.{/if}
+          {#if made.renewed} Earlier links for them no longer work.{/if}
+        </CmsDialog.Description>
+        <div class="mt-2 grid gap-2">
+          <label class="grid gap-1">
+            <span class={labelText}>Invitation link</span>
+            <input class="{field} font-mono text-xs" readonly value={made.link} onfocus={(e) => e.currentTarget.select()} />
+          </label>
+          <p class="text-xs text-ink/55">It is shown only now, works once, and expires in 7 days. Lost it? Use New link.</p>
         </div>
-        <CmsButton variant="ghost" class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-ink/10 bg-surface text-ink shadow-sm transition hover:bg-sand" type="button" aria-label="Close" onclick={closeModal}><X size={18} /></CmsButton>
-      </div>
-
-      <div class="mt-6 grid gap-4">
-        <div class="grid gap-4 sm:grid-cols-2">
-          <AdminFormInput label="Full name" name="full_name" bind:value={form.full_name} required />
-          <AdminFormInput label="Email" name="email" type="email" bind:value={form.email} required />
-        </div>
-        {#if !editing}
-          <AdminFormInput label="Password" name="password" type="password" bind:value={form.password} placeholder="At least 8 characters" required />
-        {/if}
-        <div class="grid gap-4 sm:grid-cols-2">
-          <AdminFormInput label="Phone" name="phone" bind:value={form.phone} />
-          <AdminSelect label="Role" name="role" bind:value={form.role} options={assignableRoles} />
-        </div>
-        <!-- Square: the topbar renders this in a round 9x9 frame with object-cover. -->
-        <MediaPicker label="Avatar" uploadFolder="users/avatars" aspect="aspect-square" bind:value={form.avatar_url} />
-        <CmsLabel class="flex cursor-pointer items-center gap-3 rounded-2xl border border-ink/10 bg-surface p-4 transition hover:bg-sand/30">
-          <CmsCheckbox class="h-4 w-4 accent-forest"  bind:checked={form.is_active} />
-          <div>
-            <p class="text-sm font-semibold text-ink">Active account</p>
-            <p class="text-xs text-ink/50">Inactive users cannot sign in to the admin.</p>
+        <CmsDialog.Footer class="mt-4">
+          <AdminButton variant="secondary" on:click={() => (inviteOpen = false)}>Done</AdminButton>
+          <AdminButton on:click={copyLink}>{#if copied}<Check size={16} /> Copied{:else}<Copy size={16} /> Copy link{/if}</AdminButton>
+        </CmsDialog.Footer>
+      {:else}
+        <span class="grid size-12 place-items-center rounded-full bg-[#f6d21b] text-[#2b2722] shadow-[0_8px_22px_rgb(246_210_27/0.4)]" aria-hidden="true"><UserPlus size={22} /></span>
+        <CmsDialog.Title>Invite someone</CmsDialog.Title>
+        <CmsDialog.Description>They get a link to set their own password and start with this role.</CmsDialog.Description>
+        <form class="mt-2 grid gap-4" onsubmit={sendInvite}>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="grid gap-1">
+              <span class={labelText}>Email</span>
+              <input class={field} type="email" required autocomplete="off" bind:value={inviteForm.email} placeholder="name@key2africasafaris.com" />
+            </label>
+            <label class="grid gap-1">
+              <span class={labelText}>Name <span class="font-normal text-ink/45">(optional)</span></span>
+              <input class={field} autocomplete="off" maxlength="120" bind:value={inviteForm.full_name} />
+            </label>
           </div>
-        </CmsLabel>
-      </div>
-
-      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <AdminButton variant="secondary" type="button" on:click={closeModal}>Cancel</AdminButton>
-        <AdminButton type="submit" disabled={saving}>{saving ? 'Saving...' : editing ? 'Save Changes' : 'Create User'}</AdminButton>
-      </div>
-    </form>
+          <label class="grid gap-1">
+            <span class={labelText}>Role</span>
+            <select class={field} bind:value={inviteForm.role} required>
+              {#each assignable as r (r.key)}<option value={r.key}>{r.name}</option>{/each}
+            </select>
+          </label>
+          {#if roleOf(inviteForm.role)}
+            {@const access = roleAccess(inviteForm.role)}
+            <div class="rounded-lg bg-sand/35 px-3.5 py-3 text-sm leading-6 text-ink/75">
+              {#if roleOf(inviteForm.role)?.description}<p>{roleOf(inviteForm.role)?.description}</p>{/if}
+              {#if access?.edit.length}<p><span class="font-medium text-ink">Can change:</span> {access.edit.join(', ')}</p>{/if}
+              {#if access?.view.length}<p><span class="font-medium text-ink">Can view:</span> {access.view.join(', ')}</p>{/if}
+              {#if access && !access.edit.length && !access.view.length}<p>This role has no access yet.</p>{/if}
+              {#if can('roles.view')}<a href={`/admin/roles?role=${inviteForm.role}`} class="font-medium text-forest hover:underline">Change what this role can do</a>{/if}
+            </div>
+          {/if}
+          <label class="grid gap-1">
+            <span class={labelText}>Note for them <span class="font-normal text-ink/45">(optional)</span></span>
+            <textarea class="{field} h-auto min-h-16 py-2" rows="2" maxlength="500" bind:value={inviteForm.note} placeholder="You'll keep the Serengeti camp rates up to date."></textarea>
+          </label>
+          <label class="inline-flex items-center gap-2 text-sm text-ink/80">
+            <input type="checkbox" class="size-4" bind:checked={inviteForm.send_email} />
+            Email them the invitation
+          </label>
+          {#if inviteError}<p class="text-sm text-destructive" role="alert">{inviteError}</p>{/if}
+          <CmsDialog.Footer>
+            <AdminButton variant="secondary" type="button" on:click={() => (inviteOpen = false)}>Cancel</AdminButton>
+            <AdminButton type="submit" disabled={inviting || !inviteForm.role}>{inviting ? 'Creating…' : inviteForm.send_email ? 'Send invitation' : 'Create link'}</AdminButton>
+          </CmsDialog.Footer>
+        </form>
+      {/if}
     </CmsDialog.Content>
   </CmsDialog.Root>
 {/if}
 
-<!-- change password modal -->
-{#if pwUser}
-  <CmsDialog.Root open={true} onOpenChange={(next) => { if (!next) (closePassword)(); }}>
-    <CmsDialog.Content onInteractOutside={(event) => event.preventDefault()} showCloseButton={false} class="cms-editor-dialog gap-0 p-0 overflow-hidden max-h-[92dvh]" style="width:min(calc(100vw - 2rem),28rem);max-width:none">
-      <CmsDialog.Title class="sr-only">{pwUser.full_name}</CmsDialog.Title>
-      <CmsDialog.Description class="sr-only">Review the details below. Save your changes or close to return to the list.</CmsDialog.Description>
-      <form class="w-full max-w-md rounded-xl border border-ink/10 bg-surface p-6 shadow-sm"  on:submit|preventDefault={savePassword}>
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-forest/70">Change password</p>
-          <h2 class="mt-1 text-xl font-bold text-ink">{pwUser.full_name}</h2>
+{#if userOpen}
+  <CmsDialog.Root open={true} onOpenChange={(next) => { if (!next) userOpen = false; }}>
+    <CmsDialog.Content class="max-h-[92dvh] overflow-y-auto" style="width:min(calc(100vw - 2rem),34rem);max-width:none">
+      <CmsDialog.Title>{editing ? editing.full_name : 'Add with a password'}</CmsDialog.Title>
+      <CmsDialog.Description>
+        {editing ? 'Details and role. People get a role change within a minute.' : 'For someone you will give the password to yourself. Inviting is usually better: they choose their own.'}
+      </CmsDialog.Description>
+      <form class="mt-2 grid gap-4" onsubmit={saveUser}>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="grid gap-1">
+            <span class={labelText}>Name</span>
+            <input class={field} required minlength="2" maxlength="120" bind:value={userForm.full_name} />
+          </label>
+          <label class="grid gap-1">
+            <span class={labelText}>Email</span>
+            <input class={field} type="email" required bind:value={userForm.email} />
+          </label>
+          <label class="grid gap-1">
+            <span class={labelText}>Phone <span class="font-normal text-ink/45">(optional)</span></span>
+            <input class={field} type="tel" maxlength="40" bind:value={userForm.phone} />
+          </label>
+          <label class="grid gap-1">
+            <span class={labelText}>Role</span>
+            <select class={field} bind:value={userForm.role} disabled={!!editing && isSelf(editing)} title={editing && isSelf(editing) ? 'You cannot change your own role.' : undefined}>
+              {#each roles.filter((r) => withinMine(r.key) || r.key === userForm.role) as r (r.key)}<option value={r.key} disabled={!withinMine(r.key)}>{r.name}</option>{/each}
+            </select>
+          </label>
+          {#if !editing}
+            <label class="grid gap-1 sm:col-span-2">
+              <span class={labelText}>Password</span>
+              <input class={field} type="password" autocomplete="new-password" required minlength="10" bind:value={userForm.password} />
+              <span class="text-xs text-ink/55">At least 10 characters.</span>
+            </label>
+          {/if}
         </div>
-        <CmsButton variant="ghost" class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-ink/10 bg-surface text-ink shadow-sm transition hover:bg-sand" type="button" aria-label="Close" onclick={closePassword}><X size={18} /></CmsButton>
-      </div>
-      <div class="mt-5">
-        <AdminFormInput label="New password" name="new_password" type="password" bind:value={newPassword} placeholder="At least 8 characters" required />
-      </div>
-      <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <AdminButton variant="secondary" type="button" on:click={closePassword}>Cancel</AdminButton>
-        <AdminButton type="submit" disabled={savingPassword}><KeyRound size={15} />{savingPassword ? 'Saving...' : 'Update Password'}</AdminButton>
-      </div>
-    </form>
+        {#if userError}<p class="text-sm text-destructive" role="alert">{userError}</p>{/if}
+        <CmsDialog.Footer>
+          <AdminButton variant="secondary" type="button" on:click={() => (userOpen = false)}>Cancel</AdminButton>
+          <AdminButton type="submit" disabled={savingUser}>{savingUser ? 'Saving…' : editing ? 'Save' : 'Add person'}</AdminButton>
+        </CmsDialog.Footer>
+      </form>
+    </CmsDialog.Content>
+  </CmsDialog.Root>
+{/if}
+
+{#if pwUser}
+  <CmsDialog.Root open={true} onOpenChange={(next) => { if (!next) pwUser = null; }}>
+    <CmsDialog.Content style="width:min(calc(100vw - 2rem),26rem);max-width:none">
+      <CmsDialog.Title>New password for {pwUser.full_name}</CmsDialog.Title>
+      <CmsDialog.Description>Their current password stops working. Tell them the new one in person or by phone.</CmsDialog.Description>
+      <form class="mt-2 grid gap-4" onsubmit={savePassword}>
+        <label class="grid gap-1">
+          <span class={labelText}>Password</span>
+          <input class={field} type="password" autocomplete="new-password" required minlength="10" bind:value={newPassword} />
+          <span class="text-xs text-ink/55">At least 10 characters.</span>
+        </label>
+        <CmsDialog.Footer>
+          <AdminButton variant="secondary" type="button" on:click={() => (pwUser = null)}>Cancel</AdminButton>
+          <AdminButton type="submit" disabled={savingPassword}>{savingPassword ? 'Saving…' : 'Set password'}</AdminButton>
+        </CmsDialog.Footer>
+      </form>
     </CmsDialog.Content>
   </CmsDialog.Root>
 {/if}
 
 <ConfirmModal
-  open={confirmOpen}
-  title="Remove admin user"
-  message={`Remove "${toDelete?.full_name ?? 'this user'}"? This soft-deletes the account and revokes access.`}
-  on:cancel={() => { confirmOpen = false; toDelete = null; }}
-  on:confirm={confirmDelete}
+  open={!!revoking}
+  title="Cancel this invitation?"
+  message={`The link sent to ${revoking?.email ?? ''} will stop working.`}
+  on:confirm={revoke}
+  on:cancel={() => (revoking = null)}
 />
-
-{#if deleting}
-  <div class="fixed bottom-4 right-4 z-[70] rounded-2xl bg-black px-4 py-3 text-sm font-semibold text-white shadow-sm">Removing user...</div>
-{/if}
+<ConfirmModal
+  open={!!removing}
+  title={`Remove ${removing?.full_name ?? ''}?`}
+  message="They lose access to the CMS straight away. Their past changes stay in the audit log."
+  on:confirm={remove}
+  on:cancel={() => (removing = null)}
+/>

@@ -11,9 +11,9 @@ const params = z.object({ destinationId: z.string().uuid() });
 const router = Router();
 
 router.use(authenticate);
-router.get('/', requirePermission('tours.view'), listParkFees);
-router.get('/:destinationId', requirePermission('tours.view'), validate({ params }), getParkFees);
-router.put('/:destinationId', requirePermission('tours.update'), validate({ params, body: parkFeesSaveSchema }), saveParkFees);
-router.put('/:destinationId/experiences', requirePermission('tours.update'), validate({ params, body: experienceRatesSaveSchema }), saveExperienceRates);
+router.get('/', requirePermission('rates.view'), listParkFees);
+router.get('/:destinationId', requirePermission('rates.view'), validate({ params }), getParkFees);
+router.put('/:destinationId', requirePermission('rates.update'), validate({ params, body: parkFeesSaveSchema }), saveParkFees);
+router.put('/:destinationId/experiences', requirePermission('rates.update'), validate({ params, body: experienceRatesSaveSchema }), saveExperienceRates);
 
 export default router;

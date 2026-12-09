@@ -11,8 +11,8 @@ const params = z.object({ lodgeId: z.string().uuid() });
 const router = Router();
 
 router.use(authenticate);
-router.get('/', requirePermission('lodges.view'), listLodgeRates);
-router.get('/:lodgeId', requirePermission('lodges.view'), validate({ params }), getLodgeRates);
-router.put('/:lodgeId', requirePermission('lodges.update'), validate({ params, body: lodgeRatesSaveSchema }), saveLodgeRates);
+router.get('/', requirePermission('rates.view'), listLodgeRates);
+router.get('/:lodgeId', requirePermission('rates.view'), validate({ params }), getLodgeRates);
+router.put('/:lodgeId', requirePermission('rates.update'), validate({ params, body: lodgeRatesSaveSchema }), saveLodgeRates);
 
 export default router;

@@ -36,19 +36,19 @@ router.post('/public/:token/request-changes', quotationActionLimiter, requestCha
 
 // Admin. Quotations are commercial documents about a booking, so they follow
 // the existing bookings permissions rather than inventing a parallel scheme.
-router.get('/', authenticate, requirePermission('bookings.view'), listQuotations);
-router.get('/:id', authenticate, requirePermission('bookings.view'), getQuotation);
-router.post('/', authenticate, requirePermission('bookings.update'), createQuotation);
-router.put('/:id', authenticate, requirePermission('bookings.update'), updateQuotation);
-router.post('/:id/send', authenticate, requirePermission('bookings.update'), sendQuotation);
-router.post('/:id/revise', authenticate, requirePermission('bookings.update'), reviseQuotation);
-router.patch('/:id/status', authenticate, requirePermission('bookings.update'), setQuotationStatus);
-router.delete('/:id', authenticate, requirePermission('bookings.delete'), deleteQuotation);
+router.get('/', authenticate, requirePermission('quotations.view'), listQuotations);
+router.get('/:id', authenticate, requirePermission('quotations.view'), getQuotation);
+router.post('/', authenticate, requirePermission('quotations.create'), createQuotation);
+router.put('/:id', authenticate, requirePermission('quotations.update'), updateQuotation);
+router.post('/:id/send', authenticate, requirePermission('quotations.update'), sendQuotation);
+router.post('/:id/revise', authenticate, requirePermission('quotations.update'), reviseQuotation);
+router.patch('/:id/status', authenticate, requirePermission('quotations.update'), setQuotationStatus);
+router.delete('/:id', authenticate, requirePermission('quotations.delete'), deleteQuotation);
 
 // The exchange about a quotation — the traveller's requests and the agent's
 // own notes, plus every superseded version.
-router.get('/:id/thread', authenticate, requirePermission('bookings.view'), getQuotationThread);
-router.post('/:id/comments', authenticate, requirePermission('bookings.update'), addQuotationComment);
-router.patch('/:id/comments/:commentId/resolve', authenticate, requirePermission('bookings.update'), resolveQuotationComment);
+router.get('/:id/thread', authenticate, requirePermission('quotations.view'), getQuotationThread);
+router.post('/:id/comments', authenticate, requirePermission('quotations.update'), addQuotationComment);
+router.patch('/:id/comments/:commentId/resolve', authenticate, requirePermission('quotations.update'), resolveQuotationComment);
 
 export default router;

@@ -8,6 +8,8 @@
   import { page } from '$app/stores';
   import { api } from '$lib/admin/api/client';
   import AdminLayout from '$lib/admin/components/admin/AdminLayout.svelte';
+  import { can, session } from '$lib/admin/access.svelte';
+  import { activeNavigation, navigationLinks } from '$lib/admin/navigation';
 
   onMount(() => { document.body.classList.add('key2africa-admin-surface'); return () => document.body.classList.remove('key2africa-admin-surface'); });
 
@@ -39,17 +41,19 @@
     '/admin/branding': 'Branding',
     '/admin/settings': 'Settings',
     '/admin/settings/integrations': 'Integrations',
-    '/admin/users': 'Admin Users',
-    '/admin/roles': 'Roles and Permissions',
+    '/admin/users': 'Users & Invites',
+    '/admin/park-fees': 'Park Fees',
+    '/admin/roles': 'Roles & Permissions',
     '/admin/audit-logs': 'Audit Logs',
     '/admin/ai-conversations': 'AI Conversations',
     '/admin/whatsapp': 'WhatsApp Inbox'
   };
 
   $: path = $page.url.pathname;
-  $: isLogin = path === '/admin/login';
+  // Signing in and accepting an invitation happen before there is a session.
+  $: isLogin = path === '/admin/login' || path.startsWith('/admin/invite/');
   $: isPackagePreview = path === '/admin/safari-packages/preview';
-  $: title = titles[path] ?? path.split('/').filter(Boolean).at(-1)?.replaceAll('-', ' ').replace(/\b\w/g, letter => letter.toUpperCase()) ?? 'Workspace';
+  $: title = path.startsWith('/admin/invite/') ? 'Accept your invitation' : titles[path] ?? path.split('/').filter(Boolean).at(-1)?.replaceAll('-', ' ').replace(/\b\w/g, letter => letter.toUpperCase()) ?? 'Workspace';
   let authenticated = false;
   let verifying = false;
   let sessionError = '';
@@ -64,6 +68,7 @@
     try {
       const response = await api.auth.me();
       localStorage.setItem('admin_user', JSON.stringify(response.data));
+      session.user = response.data;
       activeToken = token;
       authenticated = true;
     } catch (error) {
@@ -72,6 +77,7 @@
         localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_user');
         localStorage.removeItem('admin_permissions');
+        session.user = null;
         await goto('/admin/login');
       } else sessionError = 'We could not verify your session. Check the backend connection and try again.';
     } finally { verifying = false; }
@@ -79,6 +85,15 @@
   $: if (browser && path) {
     if (isLogin) { authenticated = false; activeToken = null; }
     else void verifySession();
+  }
+
+  /** The page's menu entry decides who may open it; pages off the menu stay open. */
+  const allowed = (path: string) => can(activeNavigation(path)?.permission);
+  /** Overview needs dashboard.view; anyone else starts on their first page. */
+  const firstPage = () => navigationLinks.find((link) => can(link.permission))?.href;
+  $: if (browser && authenticated && path === '/admin' && session.user && !can('dashboard.view')) {
+    const next = firstPage();
+    if (next && next !== '/admin') void goto(next, { replaceState: true });
   }
 </script>
 
@@ -91,7 +106,18 @@
   {#if isLogin}
     <slot />
   {:else if authenticated}
-    {#if isPackagePreview}<slot />{:else}<AdminLayout {title} currentPath={path}><slot /></AdminLayout>{/if}
+    {#if isPackagePreview}<slot />{:else}<AdminLayout {title} currentPath={path}>
+      {#if allowed(path) || !session.user}<slot />
+      {:else}
+        <div class="grid min-h-[50vh] place-items-center p-6">
+          <div class="max-w-sm text-center">
+            <h1 class="text-lg font-semibold text-ink">You don't have access to {title}</h1>
+            <p class="mt-2 text-sm leading-6 text-ink/65">Your role ({session.user.role_name ?? session.user.role}) doesn't include this page. Ask an admin if you need it.</p>
+            {#if firstPage()}<a href={firstPage()} class="mt-5 inline-flex text-sm font-medium text-forest hover:underline">Go to your first page</a>{/if}
+          </div>
+        </div>
+      {/if}
+    </AdminLayout>{/if}
   {:else}
     <div class="grid min-h-screen place-items-center p-6">
       <div class="max-w-sm text-center">

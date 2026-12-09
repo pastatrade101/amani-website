@@ -4,6 +4,8 @@ import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { listRecords, getRecordById, softDeleteRecord } from '../utils/supabase-helpers';
 import { safeAudit } from '../services/audit.service';
+import { roleAssignmentProblem } from '../services/access.service';
+import { forgetAdminStanding } from '../middleware/auth.middleware';
 
 const select = 'id,full_name,email,phone,avatar_url,role,is_active,last_login_at,created_at,updated_at,deleted_at';
 
@@ -38,10 +40,9 @@ export const getUser = asyncHandler(async (req, res) => getRecordById(res, 'admi
 export const createUser = asyncHandler(async (req, res) => {
   const { password, ...body } = req.body;
 
-  // Only a super admin may create another super admin (prevents privilege escalation).
-  if (body.role === 'super_admin' && !isSuperAdmin(req)) {
-    throw new AppError('Only a super admin can create a super admin account.', 403);
-  }
+  // Nobody can create an account more powerful than their own.
+  const problem = roleAssignmentProblem(req.user?.role, body.role);
+  if (problem) throw new AppError(problem, 403);
 
   const password_hash = await bcrypt.hash(password, 12);
 
@@ -72,10 +73,16 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (previous.role === 'super_admin' && !isSuperAdmin(req)) {
     throw new AppError('Only a super admin can update a super admin account.', 403);
   }
-  // Granting the super admin role requires super admin.
-  if (payload.role === 'super_admin' && !isSuperAdmin(req)) {
-    throw new AppError('Only a super admin can grant the super admin role.', 403);
+  if (payload.role !== undefined && payload.role !== previous.role) {
+    if (req.user?.sub === req.params.id) throw new AppError('You cannot change your own role.', 403);
+    const problem = roleAssignmentProblem(req.user?.role, String(payload.role));
+    if (problem) throw new AppError(problem, 403);
   }
+  // Nor manage someone whose role is beyond theirs.
+  if (previous.role !== 'super_admin' && roleAssignmentProblem(req.user?.role, previous.role)) {
+    throw new AppError('This person can do things you cannot, so you cannot edit their account.', 403);
+  }
+  if (payload.is_active === false && req.user?.sub === req.params.id) throw new AppError('You cannot turn off your own account.', 422);
 
   // Protect the last active super admin from being demoted or deactivated.
   const demoting = payload.role !== undefined && payload.role !== 'super_admin' && previous.role === 'super_admin';
@@ -99,6 +106,7 @@ export const updateUser = asyncHandler(async (req, res) => {
     throw new AppError('Unable to update admin user.', 500, [error]);
   }
 
+  forgetAdminStanding(req.params.id);
   await safeAudit({ action: 'update', entityId: req.params.id, entityType: 'admin_users', oldData: previous, newData: data, req });
 
   return sendSuccess(res, 'Admin user updated successfully.', data);
@@ -114,6 +122,11 @@ export const updateUserStatus = asyncHandler(async (req, res) => {
     throw new AppError('Only a super admin can change a super admin account.', 403);
   }
 
+  if (previous.role !== 'super_admin' && roleAssignmentProblem(req.user?.role, previous.role)) {
+    throw new AppError('This person can do things you cannot, so you cannot change their account.', 403);
+  }
+  if (!isActive && req.user?.sub === req.params.id) throw new AppError('You cannot turn off your own account.', 422);
+
   if (!isActive && previous.is_active && previous.role === 'super_admin' && (await countActiveSuperAdmins(req.params.id)) === 0) {
     throw new AppError('You cannot deactivate the last active super admin.', 422);
   }
@@ -127,6 +140,7 @@ export const updateUserStatus = asyncHandler(async (req, res) => {
 
   if (error) throw new AppError('Unable to update admin user status.', 500, [error]);
 
+  forgetAdminStanding(req.params.id);
   await safeAudit({ action: isActive ? 'activate' : 'deactivate', entityId: req.params.id, entityType: 'admin_users', oldData: previous, newData: data, req });
 
   return sendSuccess(res, `Admin user ${isActive ? 'activated' : 'deactivated'} successfully.`, data);
@@ -138,6 +152,9 @@ export const updateUserPassword = asyncHandler(async (req, res) => {
 
   if (previous.role === 'super_admin' && !isSuperAdmin(req)) {
     throw new AppError('Only a super admin can change a super admin password.', 403);
+  }
+  if (roleAssignmentProblem(req.user?.role, previous.role) && previous.role !== 'super_admin') {
+    throw new AppError('This person can do things you cannot, so you cannot set their password.', 403);
   }
 
   const password_hash = await bcrypt.hash(req.body.password, 12);
@@ -166,6 +183,11 @@ export const deleteUser = asyncHandler(async (req, res) => {
   if (user.role === 'super_admin' && user.is_active && (await countActiveSuperAdmins(req.params.id)) === 0) {
     throw new AppError('You cannot delete the last active super admin.', 422);
   }
+  if (user.role !== 'super_admin' && roleAssignmentProblem(req.user?.role, user.role)) {
+    throw new AppError('This person can do things you cannot, so you cannot remove them.', 403);
+  }
+
+  forgetAdminStanding(req.params.id);
 
   return softDeleteRecord(res, 'admin_users', req.params.id, req);
 });

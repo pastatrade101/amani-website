@@ -12,6 +12,34 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown>;
 };
 
+export type SessionUser = { sub: string; email: string; name: string; role: string; role_name?: string; permissions?: string[] };
+export type RoleRecord = {
+  key: string;
+  role: string;
+  name: string;
+  description: string | null;
+  is_system: boolean;
+  sort_order: number;
+  permissions: string[];
+  user_count: number;
+};
+export type PermissionModule = { key: string; label: string; group: string; read: string[]; write: string[] };
+export type Invite = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+  role_name: string;
+  note: string | null;
+  state: 'pending' | 'accepted' | 'revoked' | 'expired';
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  invited_by_name: string | null;
+};
+export type InviteView = { email: string; full_name: string | null; role_name: string; expires_at: string; site_name: string };
+
 export type ApiFieldError = { path?: Array<string | number>; message?: string; code?: string };
 export class ApiRequestError extends Error {
   status: number;
@@ -191,7 +219,13 @@ export const api = {
         body
       }),
     logout: () => apiRequest('/auth/logout', { method: 'POST' }),
-    me: () => apiRequest('/auth/me')
+    me: () => apiRequest<SessionUser>('/auth/me'),
+    invite: (token: string) => apiRequest<InviteView>(`/auth/invites/${encodeURIComponent(token)}`),
+    acceptInvite: (token: string, body: { full_name: string; password: string; phone?: string | null }) =>
+      apiRequest<{ token: string; user: { name: string; email: string; role: string }; expiresIn: string }>(`/auth/invites/${encodeURIComponent(token)}/accept`, {
+        method: 'POST',
+        body
+      })
   },
   users: {
     list: (params?: Record<string, QueryValue>) => apiRequest<Paginated<Record<string, unknown>>>(`/users${queryString(params)}`),
@@ -200,11 +234,23 @@ export const api = {
     update: (id: string, body: Record<string, unknown>) => apiRequest(`/users/${id}`, { method: 'PUT', body }),
     updateStatus: (id: string, body: Record<string, unknown>) => apiRequest(`/users/${id}/status`, { method: 'PUT', body }),
     updatePassword: (id: string, body: Record<string, unknown>) => apiRequest(`/users/${id}/password`, { method: 'PUT', body }),
-    remove: (id: string) => apiRequest(`/users/${id}`, { method: 'DELETE' })
+    remove: (id: string) => apiRequest(`/users/${id}`, { method: 'DELETE' }),
+    invites: () => apiRequest<Invite[]>('/users/invites'),
+    invite: (body: { email: string; full_name?: string | null; role: string; note?: string | null; send_email: boolean; origin: string }) =>
+      apiRequest<{ invite: Invite; link: string; emailed: boolean }>('/users/invites', { method: 'POST', body }),
+    renewInvite: (id: string, body: { send_email: boolean; origin: string }) =>
+      apiRequest<{ invite: Invite; link: string; emailed: boolean }>(`/users/invites/${id}/renew`, { method: 'POST', body }),
+    revokeInvite: (id: string) => apiRequest(`/users/invites/${id}`, { method: 'DELETE' })
   },
   roles: {
-    list: () => apiRequest<Array<{ role: string; permissions: string[] }>>('/roles'),
+    list: () => apiRequest<RoleRecord[]>('/roles'),
     permissions: () => apiRequest<string[]>('/roles/permissions'),
+    modules: () => apiRequest<PermissionModule[]>('/roles/modules'),
+    create: (body: { name: string; description?: string | null; permissions: string[] }) =>
+      apiRequest<RoleRecord>('/roles', { method: 'POST', body }),
+    update: (role: string, body: { name?: string; description?: string | null; permissions?: string[] }) =>
+      apiRequest<RoleRecord>(`/roles/${role}`, { method: 'PUT', body }),
+    remove: (role: string) => apiRequest(`/roles/${role}`, { method: 'DELETE' }),
     updatePermissions: (role: string, permissions: string[]) =>
       apiRequest(`/roles/${role}/permissions`, { method: 'PUT', body: { permissions } })
   },

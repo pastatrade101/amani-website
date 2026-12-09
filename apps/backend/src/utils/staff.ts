@@ -1,10 +1,10 @@
 import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
-import { adminRoles } from '../config/permissions';
+import { isKnownRole } from '../config/permissions';
 import type { AuthTokenPayload } from '../types';
 
-const isAdminRole = (role: unknown): boolean => (adminRoles as string[]).includes(String(role));
+const isAdminRole = (role: unknown): boolean => isKnownRole(role);
 
 /**
  * The admin behind an `Authorization: Bearer …` header, or null.

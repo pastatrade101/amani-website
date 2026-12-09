@@ -47,80 +47,80 @@ import {    Bot,
     Users,
     Waypoints,
     X} from '@lucide/svelte';
-export type NavLink = { exact?: boolean; href: string; icon: Component; inactivePlaceholder?: boolean; label: string };
+export type NavLink = { exact?: boolean; href: string; icon: Component; inactivePlaceholder?: boolean; label: string; permission?: string };
 export type NavGroup = { label: string; links: NavLink[] };
 export const groups: NavGroup[] = [
-    { label: 'Workspace', links: [{ href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true }, { href: '/admin/analytics', label: 'Analytics', icon: ChartColumnBig }, { href: '/admin/attribution', label: 'Attribution', icon: Waypoints }] },
+    { label: 'Workspace', links: [{ href: '/admin', permission: 'dashboard.view', label: 'Overview', icon: LayoutDashboard, exact: true }, { href: '/admin/analytics', permission: 'dashboard.view', label: 'Analytics', icon: ChartColumnBig }, { href: '/admin/attribution', permission: 'dashboard.view', label: 'Attribution', icon: Waypoints }] },
     {
       label: 'Safaris & destinations',
       links: [
-        { href: '/admin/tours', label: 'Tours', icon: Map, exact: true },
-        { href: '/admin/categories', label: 'Categories', icon: Tags },
-        { href: '/admin/countries', label: 'Countries', icon: Globe },
-        { href: '/admin/destinations', label: 'Destinations', icon: MapPin },
-        { href: '/admin/lodges', label: 'Lodges & Camps', icon: Hotel },
-        { href: '/admin/specialists', label: 'Tour Specialists', icon: Users },
-        { href: '/admin/activities', label: 'Activities', icon: Compass },
-        { href: '/admin/trip-points', label: 'Start & End Points', icon: Plane },
-        { href: '/admin/itineraries', label: 'Itineraries', icon: Route },
-        { href: '/admin/available-dates', label: 'Available Dates', icon: CalendarDays },
-        { href: '/admin/pricing-options', label: 'Pricing Options', icon: CircleDollarSign },
-        { href: '/admin/exchange-rates', label: 'Exchange Rates', icon: CircleDollarSign },
-        { href: '/admin/lodge-rates', label: 'Hotel Rates', icon: BedDouble },
-        { href: '/admin/park-fees', label: 'Park Fees', icon: Ticket },
-        { href: '/admin/tour-options', label: 'Inclusions & Exclusions', icon: ListCheck },
-        { href: '/admin/tour-details', label: 'Tour Details', icon: ListCheck },
-        { href: '/admin/import', label: 'Import Content (CSV)', icon: Upload }
+        { href: '/admin/tours', permission: 'tours.view', label: 'Tours', icon: Map, exact: true },
+        { href: '/admin/categories', permission: 'categories.view', label: 'Categories', icon: Tags },
+        { href: '/admin/countries', permission: 'countries.view', label: 'Countries', icon: Globe },
+        { href: '/admin/destinations', permission: 'destinations.view', label: 'Destinations', icon: MapPin },
+        { href: '/admin/lodges', permission: 'lodges.view', label: 'Lodges & Camps', icon: Hotel },
+        { href: '/admin/specialists', permission: 'specialists.view', label: 'Tour Specialists', icon: Users },
+        { href: '/admin/activities', permission: 'activities.view', label: 'Activities', icon: Compass },
+        { href: '/admin/trip-points', permission: 'trip_points.view', label: 'Start & End Points', icon: Plane },
+        { href: '/admin/itineraries', permission: 'tours.view', label: 'Itineraries', icon: Route },
+        { href: '/admin/available-dates', permission: 'tours.view', label: 'Available Dates', icon: CalendarDays },
+        { href: '/admin/pricing-options', permission: 'tours.view', label: 'Pricing Options', icon: CircleDollarSign },
+        { href: '/admin/exchange-rates', permission: 'exchange_rates.view', label: 'Exchange Rates', icon: CircleDollarSign },
+        { href: '/admin/lodge-rates', permission: 'rates.view', label: 'Hotel Rates', icon: BedDouble },
+        { href: '/admin/park-fees', permission: 'rates.view', label: 'Park Fees', icon: Ticket },
+        { href: '/admin/tour-options', permission: 'tours.view', label: 'Inclusions & Exclusions', icon: ListCheck },
+        { href: '/admin/tour-details', permission: 'tours.view', label: 'Tour Details', icon: ListCheck },
+        { href: '/admin/import', permission: 'tours.create', label: 'Import Content (CSV)', icon: Upload }
       ]
     },
     {
       label: 'Bookings & guests',
       links: [
-        { href: '/admin/bookings', label: 'Bookings', icon: ClipboardList },
-        { href: '/admin/quotations', label: 'Quotations', icon: FileText },
-        { href: '/admin/payments', label: 'Payments', icon: CreditCard },
-        { href: '/admin/messages', label: 'Messages', icon: Mail }
+        { href: '/admin/bookings', permission: 'bookings.view', label: 'Bookings', icon: ClipboardList },
+        { href: '/admin/quotations', permission: 'quotations.view', label: 'Quotations', icon: FileText },
+        { href: '/admin/payments', permission: 'payments.view', label: 'Payments', icon: CreditCard },
+        { href: '/admin/messages', permission: 'messages.view', label: 'Messages', icon: Mail }
       ]
     },
     {
       label: 'Website & content',
       links: [
-        { href: '/admin/blog', label: 'Blog', icon: Newspaper, exact: true },
-        { href: '/admin/blog/categories', label: 'Blog Categories', icon: FolderTree },
-        { href: '/admin/gallery', label: 'Gallery', icon: Images },
-        { href: '/admin/media', label: 'Media Library', icon: Image },
-        { href: '/admin/testimonials', label: 'Testimonials', icon: MessageCircleHeart },
-        { href: '/admin/reviews', label: 'Reviews', icon: Star },
-        { href: '/admin/migration-calendar', label: 'Migration Calendar', icon: CalendarRange },
-        { href: '/admin/seasons', label: 'Seasons', icon: CloudSun },
-        { href: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
-        { href: '/admin/safety', label: 'Safety Guide', icon: ShieldCheck },
-        { href: '/admin/travel-styles', label: 'Travel Styles', icon: Heart },
-        { href: '/admin/safari-packages', label: 'Safari Packages', icon: LayoutTemplate },
-        { href: '/admin/comparisons', label: 'Comparisons', icon: GitCompare },
-        { href: '/admin/homepage', label: 'Homepage', icon: Home }
+        { href: '/admin/blog', permission: 'blog.view', label: 'Blog', icon: Newspaper, exact: true },
+        { href: '/admin/blog/categories', permission: 'blog.view', label: 'Blog Categories', icon: FolderTree },
+        { href: '/admin/gallery', permission: 'gallery.view', label: 'Gallery', icon: Images },
+        { href: '/admin/media', permission: 'media.view', label: 'Media Library', icon: Image },
+        { href: '/admin/testimonials', permission: 'testimonials.view', label: 'Testimonials', icon: MessageCircleHeart },
+        { href: '/admin/reviews', permission: 'reviews.view', label: 'Reviews', icon: Star },
+        { href: '/admin/migration-calendar', permission: 'migration_calendar.view', label: 'Migration Calendar', icon: CalendarRange },
+        { href: '/admin/seasons', permission: 'homepage.view', label: 'Seasons', icon: CloudSun },
+        { href: '/admin/faqs', permission: 'faqs.view', label: 'FAQs', icon: CircleHelp },
+        { href: '/admin/safety', permission: 'safety_topics.view', label: 'Safety Guide', icon: ShieldCheck },
+        { href: '/admin/travel-styles', permission: 'travel_styles.view', label: 'Travel Styles', icon: Heart },
+        { href: '/admin/safari-packages', permission: 'safari_packages.view', label: 'Safari Packages', icon: LayoutTemplate },
+        { href: '/admin/comparisons', permission: 'comparisons.view', label: 'Comparisons', icon: GitCompare },
+        { href: '/admin/homepage', permission: 'homepage.view', label: 'Homepage', icon: Home }
       ]
     },
     {
       label: 'Conversations',
       links: [
-        { href: '/admin/ai-conversations', label: 'AI Conversations', icon: Bot, exact: true },
-        { href: '/admin/whatsapp', label: 'WhatsApp Inbox', icon: MessageCircle, exact: true },
-        { href: '/admin/ai-usage', label: 'AI Usage & Cost', icon: CircleDollarSign }
+        { href: '/admin/ai-conversations', permission: 'ai_conversations.view', label: 'AI Conversations', icon: Bot, exact: true },
+        { href: '/admin/whatsapp', permission: 'ai_conversations.view', label: 'WhatsApp Inbox', icon: MessageCircle, exact: true },
+        { href: '/admin/ai-usage', permission: 'ai_conversations.view', label: 'AI Usage & Cost', icon: CircleDollarSign }
       ]
     },
     {
       label: 'Administration',
       links: [
-        { href: '/admin/users', label: 'Users', icon: Users },
-        { href: '/admin/roles', label: 'Roles & Permissions', icon: ShieldCheck },
-        { href: '/admin/branding', label: 'Branding', icon: Palette },
-        { href: '/admin/settings', label: 'Settings', icon: Settings },
-        { href: '/admin/settings/integrations', label: 'Integrations', icon: Plug },
-        { href: '/admin/redirects', label: 'Redirects', icon: Signpost },
-        { href: '/admin/page-seo', label: 'Page SEO', icon: Globe },
-        { href: '/admin/error-logs', label: 'Error Logs', icon: TriangleAlert },
-        { href: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText }
+        { href: '/admin/users', permission: 'admin_users.view', label: 'Users', icon: Users },
+        { href: '/admin/roles', permission: 'roles.view', label: 'Roles & Permissions', icon: ShieldCheck },
+        { href: '/admin/branding', permission: 'settings.view', label: 'Branding', icon: Palette },
+        { href: '/admin/settings', permission: 'settings.view', label: 'Settings', icon: Settings },
+        { href: '/admin/settings/integrations', permission: 'settings.view', label: 'Integrations', icon: Plug },
+        { href: '/admin/redirects', permission: 'redirects.view', label: 'Redirects', icon: Signpost },
+        { href: '/admin/page-seo', permission: 'page_seo.view', label: 'Page SEO', icon: Globe },
+        { href: '/admin/error-logs', permission: 'error_logs.view', label: 'Error Logs', icon: TriangleAlert },
+        { href: '/admin/audit-logs', permission: 'audit_logs.view', label: 'Audit Logs', icon: ScrollText }
       ]
     }
   ];

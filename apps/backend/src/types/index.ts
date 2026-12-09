@@ -1,11 +1,18 @@
-export type AdminRole =
+/** The roles that ship with the CMS; admins can add their own (admin_roles). */
+export type SystemRole =
   | 'super_admin'
   | 'admin'
   | 'content_manager'
   | 'booking_manager'
   | 'finance_manager'
+  | 'rates_manager'
+  | 'marketing'
+  | 'guest_support'
   | 'editor'
   | 'viewer';
+
+/** A role key: a system role or a custom one from admin_roles. */
+export type AdminRole = string;
 
 export interface AuthTokenPayload {
   sub: string;

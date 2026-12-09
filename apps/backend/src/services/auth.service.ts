@@ -19,6 +19,11 @@ export const loginAdmin = async (email: string, password: string) => {
   const isValidPassword = await bcrypt.compare(password, user.password_hash);
   if (!isValidPassword) throw new AppError('Invalid email or password.', 401);
 
+  return issueSession(user);
+};
+
+/** A signed CMS session for an admin row; also records the sign-in time. */
+export const issueSession = async (user: { id: string; email: string; role: string; full_name: string }) => {
   const payload: AuthTokenPayload = {
     sub: user.id,
     email: user.email,
