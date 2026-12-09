@@ -18,6 +18,7 @@
     Inbox,
     Link2,
     MailOpen,
+    PanelRight,
     Paperclip,
     Pencil,
     Reply,
@@ -85,6 +86,8 @@
     ontoast: (text: string, type?: 'success' | 'error') => void;
   } = $props();
 
+  /** Links and team notes, in a side panel opened from the toolbar (closed by default, like Gmail). */
+  let sideOpen = $state(false);
   let detail = $state<ThreadDetail | null>(null);
   let loading = $state(true);
   let failed = $state<string | null>(null);
@@ -418,7 +421,8 @@
 <div class="flex h-full min-h-0 flex-col">
   <!-- Toolbar -->
   <div class="flex min-h-12 flex-wrap items-center gap-0.5 border-b border-ink/10 px-2 py-1.5">
-    <button type="button" class="{iconBtn} lg:hidden" aria-label="Back to the list" onclick={onclose}><ArrowLeft size={17} /></button>
+    <button type="button" class={iconBtn} title="Back to the list" aria-label="Back to the list" onclick={onclose}><ArrowLeft size={17} /></button>
+    <span class="mx-1.5 h-5 w-px bg-ink/10" aria-hidden="true"></span>
     {#if thread}
       {#if contextUse === 'trash'}
         <button type="button" class={iconBtn} title="Move to Inbox" aria-label="Move to Inbox" disabled={!!busy} onclick={() => { const inbox = accountFolders.find((f) => f.special_use === 'inbox'); if (inbox) void act('move', { target: inbox.id, from: contextFolder, leaves: true, done: 'Moved to Inbox.' }); }}><Inbox size={17} /></button>
@@ -460,6 +464,11 @@
           {#each assignees as p (p.user_id)}<option value={p.user_id}>{p.user_id === me.id ? `Me (${p.full_name})` : p.full_name}</option>{/each}
         </select>
       </label>
+      {@const sideCount = (detail?.links.length ?? 0) + (detail?.notes.length ?? 0)}
+      <button type="button" class="{iconBtn} relative ml-1 {sideOpen ? '!bg-ink/[0.08] !text-ink' : ''}" title="Links and team notes" aria-label="Links and team notes" aria-pressed={sideOpen} onclick={() => (sideOpen = !sideOpen)}>
+        <PanelRight size={17} />
+        {#if sideCount && !sideOpen}<span class="absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[#f6d21b] text-[10px] font-semibold text-ink tabular-nums">{sideCount}</span>{/if}
+      </button>
     {/if}
   </div>
 
@@ -477,8 +486,8 @@
         <button type="button" class="font-medium text-red-800 hover:text-red-950" onclick={() => load(threadId)}>Try again</button>
       </div>
     {:else if thread && detail}
-      <div class="grid gap-6 p-4 sm:p-6 2xl:grid-cols-[minmax(0,1fr)_17rem]">
-        <article class="min-w-0">
+      <div class="grid gap-6 p-4 sm:p-6 {sideOpen ? 'xl:grid-cols-[minmax(0,1fr)_18rem]' : ''}">
+        <article class="min-w-0 {sideOpen ? '' : 'mx-auto w-full max-w-4xl'}">
           <header class="mb-4">
             <h2 class="text-xl font-semibold tracking-tight break-words text-ink">{thread.subject || '(no subject)'}</h2>
             <p class="mt-1 text-xs text-ink/55">{thread.account_name} · {thread.account_address} · {thread.messages.length} message{thread.messages.length === 1 ? '' : 's'}</p>
@@ -571,6 +580,7 @@
         </article>
 
         <!-- The team's side of the conversation -->
+        {#if sideOpen}
         <aside class="grid content-start gap-4 text-sm" aria-label="Links and notes">
           <section class="{card} p-4">
             <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold text-ink"><Link2 size={15} class="text-ink/50" />Linked records</h3>
@@ -651,6 +661,7 @@
             </form>
           </section>
         </aside>
+        {/if}
       </div>
     {/if}
   </div>

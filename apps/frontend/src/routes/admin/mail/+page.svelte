@@ -17,6 +17,8 @@
     FileText,
     Files,
     Flag,
+    ChevronDown,
+    ChevronRight,
     Folder as FolderIcon,
     Inbox,
     Link2,
@@ -73,6 +75,14 @@
   const me = $derived({ id: session.user?.sub ?? '', name: session.user?.name ?? '' });
 
   let toasts = $state<Toast[]>([]);
+  /** Mailboxes whose own folders are unfolded in the rail (the boxes above already cover Inbox, Sent…). */
+  let openAccounts = $state<Set<string>>(new Set());
+  function toggleAccount(id: string) {
+    const next = new Set(openAccounts);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    openAccounts = next;
+  }
   function toast(message: string, type: Toast['type'] = 'success') {
     const id = crypto.randomUUID();
     toasts = [{ id, message, type }, ...toasts].slice(0, 4);
@@ -424,7 +434,7 @@
   </header>
 
   {#if phase === 'loading'}
-    <div class="mail-shell {card} grid overflow-hidden lg:grid-cols-[15rem_minmax(20rem,26rem)_minmax(0,1fr)]" aria-busy="true" aria-label="Loading mail">
+    <div class="mail-shell {card} grid overflow-hidden lg:grid-cols-[14rem_minmax(0,1fr)]" aria-busy="true" aria-label="Loading mail">
       <div class="hidden gap-2 border-r border-ink/10 bg-sand/25 p-3 lg:grid lg:content-start">
         {#each [1, 2, 3, 4, 5, 6] as i (i)}<div class="h-7 animate-pulse rounded-md bg-sand/80"></div>{/each}
       </div>
@@ -460,7 +470,7 @@
         {#if canManage}<a class={btnSmPrimary} href="/admin/mail/accounts">Connect a mailbox</a>{/if}
       </section>
     {:else}
-      <div class="mail-shell {card} grid overflow-hidden lg:grid-cols-[15rem_minmax(20rem,26rem)_minmax(0,1fr)]">
+      <div class="mail-shell {card} grid overflow-hidden lg:grid-cols-[14rem_minmax(0,1fr)]">
         <!-- Mailboxes and folders -->
         <nav class="{railOpen ? 'flex' : 'hidden'} min-h-0 flex-col overflow-y-auto border-r border-ink/10 bg-sand/25 p-3 lg:flex" aria-label="Mailboxes and folders">
           <ul class="grid gap-0.5">
@@ -477,17 +487,21 @@
           </ul>
 
           {#each accounts as a (a.id)}
+            {@const unfolded = openAccounts.has(a.id) || overview.folders.some((f) => f.account_id === a.id && f.id === folderId)}
             <div class="mt-4 border-t border-ink/10 pt-3">
-              <div class="mb-1 flex items-center gap-2 px-2">
-                <span class="size-2 shrink-0 rounded-full {statusDot(a.status)}" title={statusWord(a.status)} aria-hidden="true"></span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-xs font-semibold text-ink">{a.display_name}</span>
-                  <span class="block truncate text-[11px] text-ink/55">{a.email_address}</span>
-                </span>
-                <button type="button" class="grid size-7 place-items-center rounded-md text-ink/45 hover:bg-surface hover:text-ink" title="Check for new mail now" aria-label="Check {a.email_address} for new mail now" onclick={() => syncNow(a.id)}><RefreshCw size={13} class={a.syncing ? 'animate-spin' : ''} /></button>
+              <div class="mb-1 flex items-center gap-1 pr-1">
+                <button type="button" class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-ink/[0.06]" aria-expanded={unfolded} title={a.status === 'error' && a.last_error ? a.last_error : 'Show this mailbox’s folders'} onclick={() => toggleAccount(a.id)}>
+                  {#if unfolded}<ChevronDown size={13} class="shrink-0 text-ink/45" />{:else}<ChevronRight size={13} class="shrink-0 text-ink/45" />{/if}
+                  <span class="size-2 shrink-0 rounded-full {statusDot(a.status)}" aria-hidden="true"></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-xs font-semibold text-ink">{a.display_name}</span>
+                    <span class="block truncate text-[11px] text-ink/55">{a.email_address}</span>
+                  </span>
+                </button>
+                <button type="button" class="grid size-7 shrink-0 place-items-center rounded-md text-ink/45 hover:bg-surface hover:text-ink" title="Check for new mail now" aria-label="Check {a.email_address} for new mail now" onclick={() => syncNow(a.id)}><RefreshCw size={13} class={a.syncing ? 'animate-spin' : ''} /></button>
               </div>
               {#if a.status === 'error' && a.last_error}
-                <p class="mx-2 mb-2 rounded-md bg-red-50 px-2 py-1.5 text-[11px] leading-snug text-red-700">{a.last_error}{#if canManage} <a class="font-semibold text-red-800" href="/admin/mail/accounts">Fix</a>{/if}</p>
+                <p class="mx-2 mb-2 text-[11px] text-red-700" title={a.last_error}>Needs attention{#if canManage} · <a class="font-semibold text-red-800 underline-offset-2 hover:underline" href="/admin/mail/accounts">Fix</a>{/if}</p>
               {:else if a.status === 'pending'}
                 <p class="mx-2 mb-2 text-[11px] text-ink/55">Reading the mailbox for the first time…</p>
               {:else if a.status === 'paused'}
@@ -495,7 +509,8 @@
               {:else if a.backfill_done === false && a.status === 'connected'}
                 <p class="mx-2 mb-2 text-[11px] text-ink/55">Still bringing in older mail…</p>
               {/if}
-              <ul class="grid gap-0.5">
+              {#if unfolded}
+              <ul class="grid gap-0.5 pl-3">
                 {#each overview.folders.filter((f) => f.account_id === a.id) as f (f.id)}
                   {@const Icon = FOLDER_ICON[f.special_use ?? ''] ?? FolderIcon}
                   <li>
@@ -506,6 +521,7 @@
                   </li>
                 {/each}
               </ul>
+              {/if}
             </div>
           {/each}
 
@@ -518,7 +534,7 @@
         </nav>
 
         <!-- Conversations -->
-        <section class="{current ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col border-r border-ink/10" aria-label="Conversations">
+        <section class="{current ? 'hidden' : 'flex'} min-h-0 flex-col" aria-label="Conversations">
           <div class="grid gap-2 border-b border-ink/10 p-3">
             <div class="flex items-center gap-2">
               <button type="button" class="grid size-9 shrink-0 place-items-center rounded-md border border-ink/10 text-ink/55 lg:hidden" aria-label="Mailboxes and folders" aria-expanded={railOpen} onclick={() => (railOpen = !railOpen)}><Menu size={16} /></button>
@@ -604,27 +620,25 @@
                 {#each threads as t (t.id)}
                   {@const unread = t.unread_count > 0}
                   <li class="row relative border-b border-ink/[0.07] {current === t.id ? 'is-current' : ''} {unread ? 'is-unread' : ''} {picked.has(t.id) ? 'is-picked' : ''}">
-                    <input type="checkbox" class="absolute top-3.5 left-3 z-10 size-4 accent-[#38332c]" aria-label="Select {t.subject || 'conversation'}" checked={picked.has(t.id)} onchange={() => togglePick(t.id)} />
-                    <button type="button" class="block w-full py-2.5 pr-3 pl-10 text-left" onclick={() => openThread(t.id)} aria-current={current === t.id ? 'true' : undefined}>
-                      <span class="flex items-baseline gap-2">
-                        <span class="min-w-0 flex-1 truncate text-sm {unread ? 'font-semibold text-ink' : 'text-ink/75'}">{t.participants.join(', ') || '(no one)'}</span>
-                        {#if t.message_count > 1}<span class="text-xs text-ink/50 tabular-nums">{t.message_count}</span>{/if}
-                        <span class="shrink-0 text-xs tabular-nums {unread ? 'font-semibold text-ink' : 'text-ink/50'}">{shortWhen(t.last_message_at)}</span>
+                    <input type="checkbox" class="absolute top-3 left-3 z-10 size-4 accent-[#38332c] md:top-1/2 md:-translate-y-1/2" aria-label="Select {t.subject || 'conversation'}" checked={picked.has(t.id)} onchange={() => togglePick(t.id)} />
+                    <button type="button" class="grid w-full gap-x-4 gap-y-0.5 py-2.5 pr-4 pl-10 text-left md:grid-cols-[13rem_minmax(0,1fr)_auto] md:items-center md:py-2" onclick={() => openThread(t.id)} aria-current={current === t.id ? 'true' : undefined}>
+                      <span class="flex min-w-0 items-baseline gap-1.5">
+                        <span class="min-w-0 truncate text-sm {unread ? 'font-semibold text-ink' : 'text-ink/75'}">{t.participants.join(', ') || '(no one)'}</span>
+                        {#if t.message_count > 1}<span class="shrink-0 text-xs text-ink/50 tabular-nums">{t.message_count}</span>{/if}
                       </span>
-                      <span class="mt-0.5 block truncate text-sm {unread ? 'font-semibold text-ink' : 'text-ink/80'}">{t.subject || '(no subject)'}</span>
-                      <span class="mt-0.5 flex items-center gap-1.5">
-                        <span class="min-w-0 flex-1 truncate text-xs text-ink/50">{t.snippet}</span>
+                      <span class="min-w-0 truncate text-sm">
+                        <span class={unread ? 'font-semibold text-ink' : 'text-ink/80'}>{t.subject || '(no subject)'}</span>
+                        {#if t.snippet}<span class="text-ink/45"> – {t.snippet}</span>{/if}
+                      </span>
+                      <span class="flex items-center gap-1.5 md:justify-end">
+                        {#if accounts.length > 1 && !folderId}<span class={tag('neutral')}>{t.account_name}</span>{/if}
+                        {#if t.assigned_name}<span class={tag('gold')}>{t.assigned_name}</span>{/if}
+                        {#if t.status === 'pending'}<span class={tag('warn')}>Waiting</span>{:else if t.status === 'closed'}<span class={tag('good')}>Done</span>{/if}
                         {#if t.flagged}<Flag size={12} class="shrink-0 text-[#c9a200]" fill="currentColor" aria-label="Flagged" />{/if}
                         {#if t.has_attachments}<Paperclip size={12} class="shrink-0 text-ink/45" aria-label="Has attachments" />{/if}
                         {#if t.links}<Link2 size={12} class="shrink-0 text-ink/60" aria-label="Linked to a booking or quotation" />{/if}
+                        <span class="ml-auto shrink-0 text-xs tabular-nums md:ml-1 md:w-14 md:text-right {unread ? 'font-semibold text-ink' : 'text-ink/50'}">{shortWhen(t.last_message_at)}</span>
                       </span>
-                      {#if (accounts.length > 1 && !folderId) || t.assigned_name || t.status !== 'open'}
-                        <span class="mt-1 flex flex-wrap gap-1">
-                          {#if accounts.length > 1 && !folderId}<span class={tag('neutral')}>{t.account_name}</span>{/if}
-                          {#if t.assigned_name}<span class={tag('gold')}>{t.assigned_name}</span>{/if}
-                          {#if t.status === 'pending'}<span class={tag('warn')}>Waiting</span>{:else if t.status === 'closed'}<span class={tag('good')}>Done</span>{/if}
-                        </span>
-                      {/if}
                     </button>
                   </li>
                 {/each}
@@ -637,7 +651,7 @@
         </section>
 
         <!-- The conversation -->
-        <section class="{current ? 'flex' : 'hidden lg:flex'} min-h-0 flex-col" aria-label="Conversation">
+        <section class="{current ? 'flex' : 'hidden'} min-h-0 flex-col" aria-label="Conversation">
           {#if current}
             {#key `${current}:${threadVersion}`}
               <ThreadPane
@@ -654,13 +668,6 @@
                 ontoast={toast}
               />
             {/key}
-          {:else}
-            <div class="grid flex-1 place-items-center p-10 text-center text-sm text-ink/50">
-              <div>
-                <Mail size={28} class="mx-auto mb-2 text-ink/20" />
-                <p>Choose a conversation to read it.</p>
-              </div>
-            </div>
           {/if}
         </section>
       </div>
