@@ -131,6 +131,9 @@ export async function syncAccount(deps: SyncDeps, accountId: string): Promise<Sy
   try {
     await runPendingActions({ db, keys: deps.keys, provider: deps.provider, clock: deps.clock, log: deps.log, rawFor: deps.rawFor }, session, accountId);
     const folders = await upsertFolders(db, accountId, await session.listFolders());
+    // Signed in and the folders read: an earlier error no longer describes this mailbox, so it
+    // goes now rather than when this pass ends (a first pass of a 90-day window takes a while).
+    await db`update mail_accounts set status = 'connected', last_error = null, last_error_at = null where id = ${accountId} and status = 'error'`;
     for (const f of folders) {
       const r = await syncFolder(deps, session, account, f);
       // The inbox is read first, so its notifications go out before the other folders are read.
