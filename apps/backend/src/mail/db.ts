@@ -38,7 +38,9 @@ export function createDb(url: string, opts: { max?: number; onnotice?: (n: unkno
     connect_timeout: 15,
     // snake_case columns to camelCase properties, column names only: jsonb
     // values are left exactly as stored.
-    transform: { column: { from: postgres.toCamel, to: postgres.fromCamel } },
+    // undefined: null, because a mail host may leave out a value Zamunda's host always sends
+    // (DreamHost's first sync stopped on UNDEFINED_VALUE); the engine treats a missing value as null.
+    transform: { undefined: null, column: { from: postgres.toCamel, to: postgres.fromCamel } },
     onnotice: opts.onnotice ?? (() => {}),
     types: {
       // int8 (sizes, uids, counts) as plain numbers.
