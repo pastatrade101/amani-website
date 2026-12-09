@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env, isOriginAllowed } from './config/env';
 import authRoutes from './routes/auth.routes';
+import devicesRoutes from './routes/devices.routes';
 import { mailRouter } from './mail/startup';
 import aiTravelAdvisorRoutes from './routes/ai-travel-advisor.routes';
 import brandingRoutes from './routes/branding.routes';
@@ -135,6 +136,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/devices', devicesRoutes);
 app.use('/api/mail', mailRouter);
 app.use('/api/ai', aiTravelAdvisorRoutes);
 app.use('/api/tours', toursRoutes);

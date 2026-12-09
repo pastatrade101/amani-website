@@ -6,6 +6,7 @@ import { currencyService } from '../services/currency.service';
 import { sendBookingNotification, syncBookingToHubSpot } from '../services/notification.service';
 import { deleteBookingFromMakutano, syncBookingChangeToMakutano, syncBookingToMakutano } from '../services/makutano-connect.service';
 import { emitNotification } from '../services/notification-events.service';
+import { pushNewEnquiry } from '../services/site-app-push.service';
 import { recordTransactionalConsent } from '../services/whatsapp-inbox.service';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
@@ -185,6 +186,8 @@ export const createBooking = asyncHandler(async (req, res) => {
   // HubSpot sync: the traveller's enquiry is already stored locally and must
   // never fail on an infrastructure hop.
   void syncBookingToMakutano(data as Record<string, unknown>);
+  // The team's phones hear about enquiries from the website, not ones they typed in themselves.
+  if (!isAdmin) void pushNewEnquiry(data as Record<string, unknown>);
 
   if (isAdmin) {
     await safeAudit({ action: 'create', entityId: (data as { id?: string })?.id, entityType: 'booking_requests', newData: data, req });

@@ -463,3 +463,62 @@ export const findConnectMessage = async (conversationId: string, messageId: stri
   );
   return (Array.isArray(items) ? items : []).find((message) => message?.id === messageId) ?? null;
 };
+
+// ── Makutano Sites app notifications ─────────────────────────────────────────
+//
+// The phone app's push tokens live in Connect, which also holds the Firebase
+// key and does the sending; this site registers its staff's phones and asks
+// Connect to push when something happens here (site-app-push.service.ts).
+
+export type SiteAppTopic = 'enquiries' | 'quotes' | 'chats' | 'mail';
+
+export type SiteAppDevice = {
+  token: string;
+  platform: 'android' | 'ios';
+  deviceName?: string | null;
+  /** This site's own admin_users id for the person signed in on the phone. */
+  siteUserId: string;
+  topics: SiteAppTopic[];
+};
+
+export type SiteAppPush = {
+  topic: SiteAppTopic;
+  title: string;
+  body: string;
+  /** What a tap opens in the app. */
+  target: { type: 'lead' | 'quote' | 'chat' | 'mail_thread' | 'mail_inbox'; id: string };
+  /** Only these people's phones. */
+  siteUserIds?: string[];
+  /** A later push with the same tag replaces this one on the phone. */
+  tag?: string;
+};
+
+export const registerSiteAppDevice = (device: SiteAppDevice): Promise<{ topics: SiteAppTopic[] }> =>
+  post<{ topics: SiteAppTopic[] }>('/site-app/devices', device, { timeoutMs: 8_000 });
+
+export const removeSiteAppDevice = async (token: string): Promise<boolean> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const res = await fetch(`${apiUrl()}/api/v1/site-app/devices`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${apiKey()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+      signal: controller.signal
+    });
+    const payload = (await res.json().catch(() => null)) as Envelope<{ removed: boolean }> | null;
+    if (!payload) throw new AppError(`Makutano Connect returned a non-JSON response (HTTP ${res.status}).`, 502);
+    if (!payload.success) throw new AppError(payload.error.message, res.status >= 500 ? 502 : res.status, [{ code: payload.error.code }]);
+    return Boolean(payload.data.removed);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const timedOut = error instanceof Error && error.name === 'AbortError';
+    throw new AppError(timedOut ? 'Makutano Connect timed out.' : 'Makutano Connect is unreachable.', 504);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Send with an Idempotency-Key, so a retry never buzzes a phone twice. */
+export const pushSiteApp = (push: SiteAppPush, idempotencyKey: string): Promise<{ devices: number; sent: number; pruned: number }> =>
+  post<{ devices: number; sent: number; pruned: number }>('/site-app/push', push, { idempotencyKey, timeoutMs: 20_000 });

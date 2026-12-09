@@ -72,3 +72,13 @@ export const exchangeRateRefreshLimiter = rateLimit({
   legacyHeaders: false,
   message: { success: false, message: 'Too many manual refresh attempts. Please wait and try again.', errors: [] }
 });
+
+// The phone app turns notifications on at sign-in and off at sign-out. A real
+// phone does that a handful of times a day; this only stops a loop or a scraper.
+export const deviceRegistrationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many tries. Wait a few minutes, then try again.', errors: [] }
+});

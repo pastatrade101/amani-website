@@ -5,6 +5,7 @@ import { AppError, sendSuccess } from '../utils/api-response';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { deliveredVia, emitNotification } from '../services/notification-events.service';
+import { pushQuoteEvent, pushQuoteViewed } from '../services/site-app-push.service';
 import { contactRows, sendStaffAlert } from '../services/notification.service';
 import {
   CAN_REQUEST_CHANGES,
@@ -570,6 +571,10 @@ export const getPublicQuotation = asyncHandler(async (req, res) => {
     await supabase.from('quotations').update(patch).eq('public_token', token);
     if (patch.status) data.status = patch.status as string;
   }
+  // The first open, while the traveller can still answer it: worth a buzz on the team's phones.
+  if (patch.viewed_at && ['sent', 'viewed', 'revised', 'changes_requested'].includes(String(data.status))) {
+    void pushQuoteViewed(token);
+  }
 
   let tour: Record<string, unknown> | null = null;
   if (data.tour_id) {
@@ -658,6 +663,7 @@ export const acceptPublicQuotation = asyncHandler(async (req, res) => {
   }
 
   void syncQuotationToMakutano({ ...(quotation as Record<string, unknown>), status: 'accepted', accepted_at: acceptedAt, acceptance });
+  void pushQuoteEvent(quotation as Record<string, unknown>, 'accepted');
 
   // Acceptance is the commercial agreement, so the booking becomes real here
   // rather than waiting for someone to notice and press a button. Payment is a
@@ -771,6 +777,7 @@ export const declinePublicQuotation = asyncHandler(async (req, res) => {
     .in('status', ['draft', 'sent', 'viewed', 'expired']);
   if (error) throw new AppError('Unable to record your response.', 500, [error]);
   void syncQuotationToMakutano({ ...(quotation as Record<string, unknown>), status: 'declined', declined_at: declinedAt, decline_reason: reason });
+  void pushQuoteEvent(quotation as Record<string, unknown>, 'declined', declinedAt);
 
   await safeAudit({
     action: 'update',
@@ -870,6 +877,7 @@ export const requestChangesOnPublicQuotation = asyncHandler(async (req, res) => 
   if (statusError) throw new AppError('Unable to record your message.', 500, [statusError]);
 
   void syncQuotationToMakutano({ ...(quotation as Record<string, unknown>), status: 'changes_requested' });
+  void pushQuoteEvent(quotation as Record<string, unknown>, 'changes_requested', requestedAt);
 
   await noteOnConversation(
     quotation.conversation_id,

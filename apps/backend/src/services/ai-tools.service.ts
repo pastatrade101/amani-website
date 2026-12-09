@@ -340,6 +340,9 @@ export const createBookingRequest = async (input: Record<string, unknown>, ctx: 
   void import('./notification.service')
     .then(({ notifyAiBookingRequest }) => notifyAiBookingRequest(insertPayload))
     .catch(() => undefined);
+  void import('./site-app-push.service')
+    .then(({ pushNewEnquiry }) => pushNewEnquiry({ ...insertPayload, id: (created as { id: string }).id }))
+    .catch(() => undefined);
 
   return { success: true, output: { booking_request_id: (created as { id: string }).id, status: 'pending_review' } };
 };

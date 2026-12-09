@@ -1,6 +1,6 @@
 import { env } from '../config/env';
 import { supabase } from '../config/supabase';
-import { syncBookingToMakutano } from '../services/makutano-connect.service';
+import { connectConfigured, pushSiteApp, syncBookingToMakutano } from '../services/makutano-connect.service';
 import { sendBookingNotification, syncBookingToHubSpot } from '../services/notification.service';
 import { systemClock } from './clock';
 import { closeMailDb, mailDb, mailDbConfigured } from './db';
@@ -54,9 +54,7 @@ const log = {
  * but this site's phones only receive it once device registration asks for
  * it (see the report: SiteAppTopic and pushTopicsFor still need 'mail').
  */
-// Off until device registration subscribes phones to the 'mail' topic (pushSiteApp + SiteAppTopic 'mail'
-// in services/makutano-connect.service.ts). Then: (push, key) => pushSiteApp(push, key) when connectConfigured().
-const connectMailPush: MailPushSender = noMailPush;
+const connectMailPush: MailPushSender = (push, key) => pushSiteApp(push, key);
 
 /** An enquiry made from an email gets the same CRM, Connect and team-email follow-up as one typed into the CMS. */
 async function afterEnquiryCreated(bookingId: string): Promise<void> {
@@ -115,7 +113,7 @@ export async function startMailWorker(): Promise<() => Promise<void>> {
     return idle;
   }
   worker = createMailWorker(
-    { db: mailDb(), provider, keys, clock: systemClock, push: connectMailPush },
+    { db: mailDb(), provider, keys, clock: systemClock, push: connectConfigured() ? connectMailPush : noMailPush },
     log,
   );
   const stop = worker.start(60_000, { idle: true });
