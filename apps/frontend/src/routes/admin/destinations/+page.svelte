@@ -9,7 +9,7 @@
   import { Button as CmsButton } from '$lib/components/ui/button';
 
   import { onMount } from 'svelte';
-  import { ArrowLeft, ArrowRight, BookOpen, Edit, ExternalLink, FileText, Images, Languages, MapPin, Plus, Save, Search, ShieldCheck, Star, Trash2, WandSparkles, X } from '@lucide/svelte';
+  import { ArrowLeft, ArrowRight, BookOpen, Edit, ExternalLink, FileText, Images, Languages, MapPin, Plus, Save, Search, ShieldCheck, Star, Ticket, Trash2, WandSparkles, X } from '@lucide/svelte';
   import EditorNavigation from '$lib/admin/components/admin/EditorNavigation.svelte';
   import { Switch } from '$lib/components/ui/switch';
   import AreaSelect from '$lib/admin/components/admin/destination/AreaSelect.svelte';
@@ -486,7 +486,15 @@
     return new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
   };
 
-  onMount(loadDestinations);
+  // ?edit=<id>&q=<name> (from Park Fees) opens that destination's editor.
+  onMount(async () => {
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit');
+    if (editId && params.get('q')) search = params.get('q') ?? '';
+    await loadDestinations();
+    const row = editId ? rows.find((d) => d.id === editId) : undefined;
+    if (row) void openEditModal(row);
+  });
 </script>
 
 <ToastStack {toasts} on:dismiss={dismissToast} />
@@ -546,6 +554,7 @@
           <span class="text-[11px] text-ink/45">Updated {formatDate(destination.updated_at ?? destination.created_at)}</span>
           <div class="flex gap-2">
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm" type="button" onclick={() => openEditModal(destination)}><Edit size={14} />Edit</CmsButton>
+            <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={`/admin/park-fees?destination=${destination.id}`} title="Park fees and experience costs"><Ticket size={14} />Fees</a>
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm" type="button" aria-label={`Delete ${destination.name}`} onclick={() => openDeleteConfirm(destination)}><Trash2 size={14} /></CmsButton>
           </div>
         </div>
@@ -591,6 +600,7 @@
                     <Edit size={14} />
                     Edit
                   </CmsButton>
+                  <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={`/admin/park-fees?destination=${destination.id}`} title="Park fees and experience costs"><Ticket size={14} />Fees</a>
                   <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDeleteConfirm(destination)}>
                     <Trash2 size={14} />
                     Delete

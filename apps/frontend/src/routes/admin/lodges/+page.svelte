@@ -6,7 +6,7 @@
   import { Checkbox as CmsCheckbox } from '$lib/components/ui/checkbox';
 
   import { onMount } from 'svelte';
-  import { Edit, Hotel, MapPin, Plus, Search, Star, Trash2 } from '@lucide/svelte';
+  import { BedDouble, Edit, Hotel, MapPin, Plus, Search, Star, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminAccommodationEditor from '$lib/admin/components/admin/AdminAccommodationEditor.svelte';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
@@ -333,6 +333,7 @@
             <span class="text-[11px] text-ink/45">Updated {fmt(l.updated_at ?? l.created_at)}</span>
             <div class="flex gap-2">
               <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm" type="button" disabled={opening} onclick={() => openEdit(l.slug, l)}><Edit size={14} />Edit</CmsButton>
+              <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={`/admin/lodge-rates?lodge=${l.id}`} title="Seasons, room prices and child rates"><BedDouble size={14} />Rates</a>
               <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm" type="button" aria-label={`Delete ${l.name}`} onclick={() => openDelete(l)}><Trash2 size={14} /></CmsButton>
             </div>
           </div>
@@ -383,6 +384,7 @@
                     <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEdit(l.slug, l)}>
                       <Edit size={14} />Edit
                     </CmsButton>
+                    <a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={`/admin/lodge-rates?lodge=${l.id}`} title="Seasons, room prices and child rates"><BedDouble size={14} />Rates</a>
                     <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDelete(l)}>
                       <Trash2 size={14} />Delete
                     </CmsButton>

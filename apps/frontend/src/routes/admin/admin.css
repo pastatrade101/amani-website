@@ -8,8 +8,15 @@
  * variant it should come before. No preflight or base rules: the public sheet
  * already has them.
  */
+/* The CMS's utilities sit in their own layer, after the public sheet's
+ * layers, so they win whichever sheet the browser meets first. In dev Vite
+ * can inject this sheet before the public one; in one shared "utilities"
+ * layer the public copies of a class (grid-cols-2) would then come later and
+ * beat the CMS's responsive variants, and the public base rules would undo
+ * padding and borders. */
+@layer theme, base, components, utilities, cms;
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/utilities.css" layer(cms);
 @import "shadcn-svelte/tailwind.css";
 @import "tw-animate-css";
 @import "$lib/styles/theme.css";

@@ -14,6 +14,7 @@
   const titles: Record<string, string> = {
     '/admin': 'Dashboard',
     '/admin/analytics': 'Analytics',
+    '/admin/lodge-rates': 'Hotel Rates',
     '/admin/tours': 'Tours',
     '/admin/safari-packages': 'Safari Packages',
     '/admin/tours/new': 'New Tour',

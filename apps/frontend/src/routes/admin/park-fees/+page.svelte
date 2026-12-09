@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { beforeNavigate } from '$app/navigation';
+  import { tick } from 'svelte';
+  import { beforeNavigate, replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
@@ -79,18 +81,29 @@
     listError = '';
     try {
       parks = (await api.parkFees.list()).data;
+      // ?destination=<id> (from Destinations or Activities) opens that park.
+      const asked = page.url.searchParams.get('destination');
       const withRates = parks.find((p) => p.rate_count > 0);
-      if (!parkId && parks.length) await openPark((withRates ?? parks[0]).id);
+      const first = parks.find((p) => p.id === asked) ?? withRates ?? parks[0];
+      if (!parkId && first) await openPark(first.id);
     } catch (e) {
       listError = e instanceof Error ? e.message : 'Unable to load destinations.';
     } finally {
       loadingList = false;
+    }
+    // #experiences (from Activities): jump there once the page is drawn.
+    if (page.url.hash) {
+      await tick();
+      document.getElementById(page.url.hash.slice(1))?.scrollIntoView({ block: 'start' });
     }
   };
 
   const openPark = async (id: string) => {
     if (dirty && !confirm('Leave this park without saving your changes?')) return;
     parkId = id;
+    const url = new URL(page.url);
+    url.searchParams.set('destination', id);
+    replaceState(url, {});
     loadingPark = true;
     parkError = '';
     notice = '';
@@ -170,12 +183,13 @@
     }
   };
 
-  beforeNavigate(({ cancel }) => {
-    if (dirty && !confirm('Leave this page without saving your changes?')) cancel();
+  // Closing or reloading the tab: cancel() raises the browser's own prompt
+  // (a confirm() there is blocked). Moving within the CMS: ask in words.
+  beforeNavigate(({ type, cancel }) => {
+    if (!dirty) return;
+    if (type === 'leave') cancel();
+    else if (!confirm('Leave this page without saving your changes?')) cancel();
   });
-  const beforeUnload = (event: BeforeUnloadEvent) => {
-    if (dirty) event.preventDefault();
-  };
 
   onMount(loadList);
 
@@ -184,7 +198,6 @@
   const card = 'rounded-xl border border-ink/10 bg-surface p-4 shadow-sm sm:p-5';
 </script>
 
-<svelte:window onbeforeunload={beforeUnload} />
 <svelte:head><title>Park fees · Admin</title></svelte:head>
 
 <section class="grid gap-6">
@@ -221,7 +234,10 @@
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div class="grid min-w-0 gap-6">
         <section class={card} aria-labelledby="park-details">
-          <h2 id="park-details" class="text-base font-semibold text-ink">{parkName}</h2>
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="park-details" class="text-base font-semibold text-ink">{parkName}</h2>
+            <a href={`/admin/destinations?edit=${parkId}&q=${encodeURIComponent(parkName)}`} class="text-sm font-medium text-forest hover:underline">Edit destination</a>
+          </div>
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <label class="grid gap-1">
               <span class={labelText}>Authority</span>

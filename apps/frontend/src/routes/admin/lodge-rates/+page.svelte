@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { beforeNavigate } from '$app/navigation';
+  import { onMount, tick } from 'svelte';
+  import { beforeNavigate, replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
@@ -49,6 +50,7 @@
   let saveError = $state('');
 
   let lodgeName = $state('');
+  let lodgeSlug = $state('');
   let updatedAt = $state<string | null>(null);
   let lodgeRooms = $state<string[]>([]);
   let sheet = $state<RateSheet>(emptySheet());
@@ -104,8 +106,11 @@
     listError = '';
     try {
       lodges = (await api.lodgeRates.list()).data;
+      // ?lodge=<id> (from Lodges & Camps) opens that lodge.
+      const asked = page.url.searchParams.get('lodge');
       const withRates = lodges.find((l) => l.season_count > 0);
-      if (!lodgeId && lodges.length) await openLodge((withRates ?? lodges[0]).id);
+      const first = lodges.find((l) => l.id === asked) ?? withRates ?? lodges[0];
+      if (!lodgeId && first) await openLodge(first.id);
     } catch (e) {
       listError = e instanceof Error ? e.message : 'Unable to load lodges.';
     } finally {
@@ -116,6 +121,9 @@
   const openLodge = async (id: string) => {
     if (dirty && !confirm('Leave this lodge without saving your changes?')) return;
     lodgeId = id;
+    const url = new URL(page.url);
+    url.searchParams.set('lodge', id);
+    replaceState(url, {});
     loadingLodge = true;
     lodgeError = '';
     notice = '';
@@ -135,6 +143,7 @@
     const seasonAt = sheet.seasons.findIndex((s) => s.key === seasonKey);
     const sameLodge = d.lodge.id === lodgeId && lodgeName === d.lodge.name;
     lodgeName = d.lodge.name;
+    lodgeSlug = d.lodge.slug;
     updatedAt = d.updated_at;
     lodgeRooms = d.lodge_rooms;
     sheet = fromDetail(d);
@@ -154,11 +163,19 @@
 
   const newKey = () => `new-${(counter += 1)}`;
 
+  /** Put the cursor in the row just added. */
+  const focusLast = async (first: string, last: string) => {
+    await tick();
+    const fields = document.querySelectorAll<HTMLInputElement>(`input[aria-label^="${first}"][aria-label$="${last}"]`);
+    fields[fields.length - 1]?.focus();
+  };
+
   const addRoomType = (name = '') => {
     const key = newKey();
     sheet.room_types.push({ key, name });
     roomKey = key;
     if (!stayRooms.some((r) => r.room)) stayRooms = stayRooms.map((r) => ({ ...r, room: key }));
+    if (!name) void focusLast('Room type', ' name');
   };
   const hasPrices = (field: 'room' | 'season', key: string) =>
     Object.entries(sheet.prices).some(([k, v]) => !blank(v) && k.split('|')[field === 'season' ? 0 : 1] === key) ||
@@ -183,6 +200,7 @@
     const key = newKey();
     sheet.seasons.push({ key, name: '', valid_from: lastNight ? nextDay(lastNight) : '', valid_to: '' });
     seasonKey = key;
+    void focusLast('Season', ' name');
   };
   const removeSeason = (key: string) => {
     const name = sheet.seasons.find((s) => s.key === key)?.name.trim() || 'this season';
@@ -213,6 +231,7 @@
   const addChildRate = () => {
     const rate: ChildRate = { season: seasonKey, room: roomKey, min_age: '', max_age: '', adults_sharing: 2, meal_plan: meal, amount: '' };
     sheet.child_rates.push(rate);
+    void focusLast('Child rate', ' age from');
   };
 
   const save = async () => {
@@ -236,12 +255,13 @@
     }
   };
 
-  beforeNavigate(({ cancel }) => {
-    if (dirty && !confirm('Leave this page without saving your changes?')) cancel();
+  // Closing or reloading the tab: cancel() raises the browser's own prompt
+  // (a confirm() there is blocked). Moving within the CMS: ask in words.
+  beforeNavigate(({ type, cancel }) => {
+    if (!dirty) return;
+    if (type === 'leave') cancel();
+    else if (!confirm('Leave this page without saving your changes?')) cancel();
   });
-  const beforeUnload = (event: BeforeUnloadEvent) => {
-    if (dirty) event.preventDefault();
-  };
 
   onMount(loadList);
 
@@ -252,7 +272,6 @@
   const removeButton = 'grid size-9 shrink-0 place-items-center rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive';
 </script>
 
-<svelte:window onbeforeunload={beforeUnload} />
 <svelte:head><title>Hotel rates · Admin</title></svelte:head>
 
 <section class="grid gap-6">
@@ -294,7 +313,10 @@
       <div class="grid min-w-0 gap-6">
         <section class={card} aria-labelledby="sheet">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="sheet" class="text-base font-semibold text-ink">{lodgeName}</h2>
+            <h2 id="sheet" class="text-base font-semibold text-ink">
+              {lodgeName}
+              <a href={`/admin/lodges?edit=${lodgeSlug}`} class="ml-2 text-sm font-medium text-forest hover:underline">Edit lodge page</a>
+            </h2>
             <p class="text-xs text-ink/55">
               {#if lastNight && lastNight < today}<span class="text-clay">Rates ended {day(lastNight)}. </span>
               {:else if lastNight}Rates to {day(lastNight)}. {/if}

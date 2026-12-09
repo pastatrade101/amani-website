@@ -27,8 +27,7 @@
     Search,
     Star,
     Trash2,
-    X
-  } from '@lucide/svelte';
+    X, Ticket } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
   import AdminEmptyState from '$lib/admin/components/admin/AdminEmptyState.svelte';
@@ -487,6 +486,11 @@
     return count > 1 ? `${primary ?? 'Several'} +${count - 1}` : (primary ?? '1 destination');
   };
   const tourCount = (row: Activity) => row.tour_activities?.length ?? 0;
+  /** Where the activity's cost is kept: Park Fees for its primary destination. */
+  const costHref = (row: Activity) => {
+    const primary = [...(row.activity_destinations ?? [])].sort((x, y) => Number(Boolean(y.is_primary)) - Number(Boolean(x.is_primary)))[0]?.destination_id ?? row.destination_id;
+    return primary ? `/admin/park-fees?destination=${primary}#experiences` : '';
+  };
   const formatDate = (value?: string) => (value ? new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : '-');
 
   onMount(() => {
@@ -550,6 +554,7 @@
           <span class="text-[11px] text-ink/45">Updated {formatDate(row.updated_at ?? row.created_at)}</span>
           <div class="flex gap-2">
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm" type="button" disabled={opening} onclick={() => openEditModal(row)}><Edit size={14} />Edit</CmsButton>
+            {#if costHref(row)}<a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={costHref(row)} title="What this activity costs us"><Ticket size={14} />Costs</a>{/if}
             <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm" type="button" aria-label={`Delete ${row.name}`} onclick={() => openDeleteConfirm(row)}><Trash2 size={14} /></CmsButton>
           </div>
         </div>
@@ -584,6 +589,7 @@
               <CmsTable.Cell class="px-4 py-4">
                 <div class="flex justify-end gap-2">
                   <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" type="button" disabled={opening} onclick={() => openEditModal(row)}><Edit size={14} />Edit</CmsButton>
+            {#if costHref(row)}<a class="inline-flex h-9 items-center gap-2 rounded-xl border border-ink/10 bg-surface px-3 text-xs font-semibold text-ink shadow-sm transition hover:border-brand-gold/35 hover:bg-sand/70" href={costHref(row)} title="What this activity costs us"><Ticket size={14} />Costs</a>{/if}
                   <CmsButton variant="ghost" class="inline-flex h-9 items-center gap-2 rounded-xl border border-red-200 bg-surface px-3 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50" type="button" onclick={() => openDeleteConfirm(row)}><Trash2 size={14} />Delete</CmsButton>
                 </div>
               </CmsTable.Cell>
