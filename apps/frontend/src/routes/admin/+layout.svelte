@@ -38,6 +38,8 @@
     '/admin/homepage': 'Homepage',
     '/admin/seasons': 'Seasons',
     '/admin/messages': 'Messages',
+    '/admin/mail': 'Mail',
+    '/admin/mail/accounts': 'Mailboxes',
     '/admin/branding': 'Branding',
     '/admin/settings': 'Settings',
     '/admin/settings/integrations': 'Integrations',

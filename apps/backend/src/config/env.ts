@@ -12,6 +12,21 @@ const boolish = (def: boolean) =>
     return def;
   }, z.boolean());
 
+// A mailbox-password key: 32 random bytes in base64 (`openssl rand -base64 32`).
+// Missing is allowed (mailboxes simply cannot be added); malformed stops the
+// server, so a typo is found at start-up rather than on the first password.
+// The message never repeats the value.
+const mailKey = () =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() ? value.trim() : undefined),
+    z
+      .string()
+      .refine((v) => /^[A-Za-z0-9+/]+={0,2}$/.test(v) && Buffer.from(v, 'base64').length === 32, {
+        message: 'must be 32 random bytes in base64 (generate one with: openssl rand -base64 32)'
+      })
+      .optional()
+  );
+
 const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
   // Global API flood-protection. Each page view fans out ~10-15 read requests,
@@ -130,7 +145,22 @@ const envSchema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional().or(z.literal('')),
   WHATSAPP_ACCESS_TOKEN: z.string().optional().or(z.literal('')),
   // Privacy: purge anonymous conversations after N days (§27).
-  AI_DATA_RETENTION_DAYS: z.coerce.number().int().default(90)
+  AI_DATA_RETENTION_DAYS: z.coerce.number().int().default(90),
+  // ── Business mailboxes (src/mail) ─────────────────────────────────────────
+  // Seals mailbox passwords (AES-256-GCM). Without it mailboxes cannot be added
+  // and the mail worker does not start. The previous key still opens passwords
+  // sealed before a key change.
+  MAIL_SECRET_KEY: mailKey(),
+  MAIL_SECRET_KEY_PREVIOUS: mailKey(),
+  // The background sync and sending of mail, in this process. "off" keeps the
+  // API's mail routes but nothing talks to a mail server.
+  MAIL_SYNC: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : undefined),
+    z.enum(['on', 'off']).default('on')
+  ),
+  // Development only: mailboxes whose servers end in .fake-mail.test are
+  // answered by an in-memory mail server with sample mail. Ignored elsewhere.
+  MAIL_DEV_FAKE: boolish(false)
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -132,7 +132,10 @@ export const permissions = [
   'quotations.view',
   'quotations.create',
   'quotations.update',
-  'quotations.delete'
+  'quotations.delete',
+  'mail.view',
+  'mail.send',
+  'mail.manage'
 ] as const;
 
 export type PermissionKey = (typeof permissions)[number];
@@ -256,7 +259,9 @@ export const systemRoles: Record<SystemRole, SystemRoleInfo> = {
       'exchange_rates.view',
       ...viewOf('tours', 'destinations', 'lodges', 'activities'),
       'ai_conversations.view',
-      'ai_conversations.handoff'
+      'ai_conversations.handoff',
+      'mail.view',
+      'mail.send'
     ]
   },
   finance_manager: {
@@ -297,7 +302,9 @@ export const systemRoles: Record<SystemRole, SystemRoleInfo> = {
       'dashboard.view',
       ...keysOf('ai_conversations', 'messages'),
       'tour_matches.view',
-      ...viewOf('bookings', 'quotations', 'tours', 'destinations', 'lodges')
+      ...viewOf('bookings', 'quotations', 'tours', 'destinations', 'lodges'),
+      'mail.view',
+      'mail.send'
     ]
   },
   editor: {
@@ -401,6 +408,7 @@ const MODULE_LABELS: Record<string, [label: string, group: string]> = {
   ai_conversations: ['AI & WhatsApp conversations', 'Bookings & guests'],
   tour_matches: ['AI tour matches', 'Bookings & guests'],
   hubspot: ['HubSpot sync', 'Bookings & guests'],
+  mail: ['Mail', 'Bookings & guests'],
   blog: ['Blog', 'Website & content'],
   gallery: ['Gallery', 'Website & content'],
   media: ['Media library', 'Website & content'],

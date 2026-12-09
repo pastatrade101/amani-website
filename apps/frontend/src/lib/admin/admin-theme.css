@@ -191,3 +191,11 @@
 }
 
 @media (max-width:767px) { .cms-editor-back span { display: none; }.cms-editor-back[data-slot=button] { width: 40px; padding-inline: 0; }.cms-editor-footer-actions { flex-wrap: nowrap; } }
+
+/* CMS → Mail: the native dialogs (composer, outbox, mailbox forms), in the CMS's dialog look. */
+.mail-dialog { width: min(36rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 12px; background: #fff; color: rgb(var(--c-ink)); box-shadow: 0 0 0 1px rgb(57 51 43 / .1), 0 24px 60px rgb(52 47 41 / .18); overflow: hidden; }
+.mail-dialog::backdrop { background: rgb(43 39 34 / .38); }
+.mail-dialog-sm { width: min(34rem, calc(100vw - 1.5rem)); overflow-y: auto; }
+.mail-dialog-md { width: min(42rem, calc(100vw - 1.5rem)); }
+.mail-dialog-lg { width: min(44rem, calc(100vw - 1.5rem)); }
+.mail-compose { width: min(46rem, calc(100vw - 1.5rem)); height: min(44rem, calc(100dvh - 2rem)); }

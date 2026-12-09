@@ -36,6 +36,7 @@
   import AdminSelect from '$lib/admin/components/admin/AdminSelect.svelte';
   import AdminBookingAmendments from '$lib/admin/components/admin/AdminBookingAmendments.svelte';
   import AdminBookingPayment from '$lib/admin/components/admin/AdminBookingPayment.svelte';
+  import LeadMail from '$lib/admin/components/admin/mail/LeadMail.svelte';
   import AdminTextArea from '$lib/admin/components/admin/AdminTextArea.svelte';
   import AdminToolbar from '$lib/admin/components/admin/AdminToolbar.svelte';
   import AdminQuotationEditor from '$lib/admin/components/admin/AdminQuotationEditor.svelte';
@@ -772,6 +773,10 @@ import ConfirmModal from '$lib/admin/components/admin/ConfirmModal.svelte';
           bookingStatus={String(viewing.status ?? '')}
           on:changed={() => viewing && refreshViewing(String(viewing.id))}
         />
+
+        <!-- Mailbox conversations linked to this booking (CMS → Mail). Shows
+             nothing to people without mail, or when mail is not set up. -->
+        {#key viewing.id}<LeadMail leadId={String(viewing.id)} />{/key}
 
         <div>
           <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-forest/70">Internal notes</p>

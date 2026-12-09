@@ -4,6 +4,28 @@ import { browser } from '$app/environment';
 import { API_URL } from '$lib/admin/config/env';
 import type { EntityTranslations, Language, TranslationRecord } from '$lib/admin/types';
 import type { LegalDefaults } from '$lib/admin/legal';
+import type {
+  AccountBody,
+  ComposeBody,
+  ConnectionTest,
+  EntityType,
+  LinkedThread,
+  LinkView,
+  MailAccountSettings,
+  MailAction,
+  MailAssignee,
+  MailContact,
+  MailMembers,
+  MailOverview,
+  MailSetup,
+  MailTemplate,
+  MailUpload,
+  OutboxItem,
+  ThreadDetail,
+  ThreadNote,
+  ThreadStatus,
+  ThreadSummary
+} from '$lib/admin/mail';
 import type { Country } from '$lib/types/api';
 import type { Activity, AdvisorDonePayload, AdvisorMeta, AdvisorPageContext, AdvisorRecommendation, AiChatResponse, ApiResponse, BlogPost, Comparison, CurrencyApiState, Destination, FAQ, Lodge, MigrationEntry, PageSeo, Paginated, Review, ReviewSummary, SafariPackage, SafetyTopic, Specialist, Testimonial, Tour, TourListOption, TourCategory, TourContentBody, TravelStyle, TripPoint } from '$lib/admin/types';
 
@@ -839,5 +861,150 @@ export const api = {
   hubspot: {
     syncLead: (body: Record<string, unknown>) => apiRequest('/hubspot/sync-lead', { method: 'POST', body }),
     syncBooking: (body: Record<string, unknown>) => apiRequest('/hubspot/sync-booking', { method: 'POST', body })
+  },
+
+  /**
+   * The business mailboxes (CMS → Mail). One router at /api/mail serves the
+   * CMS and the Makutano Sites app in the app's snake_case shape; the
+   * manager-only routes (accounts setup, test, create, update, remove,
+   * default, pause, members, template editing) sit on the same router behind
+   * mail.manage. Every mail call goes through here, so matching a change in
+   * the backend is a one-place job.
+   */
+  mail: {
+    overview: () => mailRequest<MailOverview>('/mail/overview'),
+
+    // ── mailboxes (managers) ──
+    setup: () => mailRequest<MailSetup>('/mail/accounts/setup'),
+    /** Every mailbox with its server settings (managers; never a password). */
+    accounts: () => mailRequest<{ accounts: MailAccountSettings[] }>('/mail/accounts'),
+    account: (id: string) => mailRequest<{ account: MailAccountSettings }>(`/mail/accounts/${id}`),
+    testAccount: (body: Omit<AccountBody, 'display_name' | 'sync_window' | 'signature_text'> & { account_id?: string }) =>
+      mailRequest<ConnectionTest>('/mail/accounts/test', { method: 'POST', body }),
+    createAccount: (body: AccountBody) => mailRequest<{ account: MailAccountSettings }>('/mail/accounts', { method: 'POST', body }),
+    updateAccount: (id: string, body: Partial<AccountBody>) =>
+      mailRequest<{ account: MailAccountSettings }>(`/mail/accounts/${id}`, { method: 'PATCH', body }),
+    removeAccount: (id: string) => mailRequest<null>(`/mail/accounts/${id}`, { method: 'DELETE' }),
+    makeDefault: (id: string) => mailRequest<{ ok: boolean }>(`/mail/accounts/${id}/default`, { method: 'POST', body: {} }),
+    setPaused: (id: string, paused: boolean) =>
+      mailRequest<{ account?: MailAccountSettings }>(`/mail/accounts/${id}/state`, { method: 'POST', body: { paused } }),
+    members: (id: string) => mailRequest<MailMembers>(`/mail/accounts/${id}/members`),
+    setMembers: (id: string, members: { user_id: string; can_send: boolean }[]) =>
+      mailRequest<MailMembers>(`/mail/accounts/${id}/members`, { method: 'PUT', body: { members } }),
+    /** "Check now": any reader of the mailbox may ask; it runs in the background (202). */
+    syncAccount: (id: string) => mailRequest<{ status: string }>(`/mail/accounts/${id}/sync`, { method: 'POST', body: {} }),
+
+    // ── reading ──
+    threads: (query: Record<string, QueryValue>, signal?: AbortSignal) =>
+      mailRequest<{ threads: ThreadSummary[]; next_cursor: string | null }>(`/mail/threads${queryString(query)}`, { signal }),
+    /** `images`: message ids whose web pictures the reader asked to see ("all" for every one). */
+    thread: (id: string, images: string[] = []) =>
+      mailRequest<ThreadDetail>(`/mail/threads/${id}${queryString({ images: images.join(',') })}`),
+    act: (body: { action: MailAction; thread_ids?: string[]; message_ids?: string[]; target_folder_id?: string; from_folder_id?: string }) =>
+      mailRequest<{ changed: number | boolean; thread_ids: string[] }>('/mail/actions', { method: 'POST', body }),
+    /** The file itself (not the envelope), fetched with the session so it can be saved. */
+    attachment: (id: string) => mailDownload(`/mail/attachments/${id}`),
+    contacts: (q: string, signal?: AbortSignal) => mailRequest<{ contacts: MailContact[] }>(`/mail/contacts${queryString({ q })}`, { signal }),
+
+    // ── writing and sending ──
+    /** The raw file as the body (15 MB), then its id goes into send or drafts. */
+    upload: (file: File) =>
+      mailRequest<MailUpload>(`/mail/uploads${queryString({ filename: file.name, type: file.type || 'application/octet-stream' })}`, {
+        method: 'POST',
+        raw: file
+      }),
+    /** Queues the message (202); "sent" is only ever the outbox saying so. */
+    send: (body: ComposeBody) => mailRequest<{ id: string; status: string }>('/mail/send', { method: 'POST', body }),
+    saveDraft: (body: ComposeBody) => mailRequest<{ id: string }>('/mail/drafts', { method: 'POST', body }),
+    discardDraft: (id: string) => mailRequest<null>(`/mail/drafts/${id}`, { method: 'DELETE' }),
+    outbox: () => mailRequest<{ items: OutboxItem[] }>('/mail/outbox'),
+    retry: (id: string, confirmMaybeSent: boolean) =>
+      mailRequest<{ ok: boolean }>(`/mail/outbox/${id}/retry`, { method: 'POST', body: { confirm_maybe_sent: confirmMaybeSent } }),
+    cancel: (id: string) => mailRequest<{ ok: boolean }>(`/mail/outbox/${id}/cancel`, { method: 'POST', body: {} }),
+
+    // ── the team's side ──
+    updateThread: (id: string, body: { status?: ThreadStatus; assigned_user_id?: string | null }) =>
+      mailRequest<{ ok: boolean }>(`/mail/threads/${id}`, { method: 'PATCH', body }),
+    assignees: () => mailRequest<{ people: MailAssignee[] }>('/mail/assignees'),
+    addNote: (id: string, body: string) => mailRequest<{ notes: ThreadNote[] }>(`/mail/threads/${id}/notes`, { method: 'POST', body: { body } }),
+    link: (id: string, entityType: EntityType, entity: string) =>
+      mailRequest<{ links: LinkView[] }>(`/mail/threads/${id}/links`, { method: 'POST', body: { entity_type: entityType, entity } }),
+    unlink: (id: string, linkId: string) => mailRequest<{ links: LinkView[] }>(`/mail/threads/${id}/links/${linkId}`, { method: 'DELETE' }),
+    /** A booking enquiry from the conversation, with only what the person confirmed. 409 open_lead_exists names the open one. */
+    makeEnquiry: (id: string, body: { full_name: string; email: string; message: string; allow_second: boolean }) =>
+      mailRequest<{ reference: string; lead_id: string }>(`/mail/threads/${id}/lead`, { method: 'POST', body }),
+    /** For the booking page: can_read false (and no threads) without mail.view. */
+    linked: (leadId: string) => mailRequest<{ threads: LinkedThread[]; can_read: boolean }>(`/mail/linked${queryString({ lead_id: leadId })}`),
+
+    // ── templates ──
+    templates: () => mailRequest<{ templates: MailTemplate[]; placeholders: string[] }>('/mail/templates'),
+    renderTemplate: (id: string, body: { account_id: string; thread_id: string | null }) =>
+      mailRequest<{ subject: string; body_text: string }>(`/mail/templates/${id}/render`, { method: 'POST', body }),
+    createTemplate: (body: { name: string; subject: string; body_text: string }) =>
+      mailRequest<{ id: string }>('/mail/templates', { method: 'POST', body }),
+    updateTemplate: (id: string, body: { name: string; subject: string; body_text: string }) =>
+      mailRequest<{ id: string }>(`/mail/templates/${id}`, { method: 'PUT', body }),
+    deleteTemplate: (id: string) => mailRequest<null>(`/mail/templates/${id}`, { method: 'DELETE' })
   }
 };
+
+// ── mail transport ─────────────────────────────────────────────────────────
+// Like apiRequest, with what mail needs on top: a raw file body for uploads,
+// abortable reads (search as you type), answers without a body (202/204), and
+// the file itself for attachments. Errors are the same ApiRequestError.
+
+type MailInit = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; raw?: Blob; signal?: AbortSignal };
+
+const mailHeaders = () => {
+  const headers = new Headers();
+  const token = authToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return headers;
+};
+
+const mailFailure = (status: number) =>
+  status === 413 ? 'That file is too large.' : status === 429 ? 'Too many tries in a short time. Wait a minute and try again.' : 'That did not work. Try again.';
+
+async function mailRequest<T>(path: string, init: MailInit = {}): Promise<ApiResponse<T>> {
+  const headers = mailHeaders();
+  let body: BodyInit | undefined;
+  if (init.raw) {
+    headers.set('Content-Type', 'application/octet-stream');
+    body = init.raw;
+  } else if (init.body !== undefined) {
+    headers.set('Content-Type', 'application/json');
+    body = JSON.stringify(init.body);
+  }
+  const response = await fetch(`${API_URL}${path}`, { method: init.method ?? 'GET', headers, body, signal: init.signal });
+  const text = await response.text();
+  let result: ApiResponse<T> | null = null;
+  try {
+    result = text ? (JSON.parse(text) as ApiResponse<T>) : null;
+  } catch {
+    result = null;
+  }
+  if (!response.ok || result?.success === false) {
+    throw new ApiRequestError(result?.message || mailFailure(response.status), response.status, result?.errors ?? []);
+  }
+  return result ?? { success: true, message: 'OK', data: null as T };
+}
+
+async function mailDownload(path: string): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await fetch(`${API_URL}${path}`, { headers: mailHeaders() });
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as ApiResponse<unknown> | null;
+    throw new ApiRequestError(result?.message || mailFailure(response.status), response.status, result?.errors ?? []);
+  }
+  const disposition = response.headers.get('content-disposition') ?? '';
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plain = /filename="([^"]+)"/i.exec(disposition)?.[1];
+  let filename: string | null = plain ?? null;
+  if (star) {
+    try {
+      filename = decodeURIComponent(star);
+    } catch {
+      // Keep the plain name.
+    }
+  }
+  return { blob: await response.blob(), filename };
+}

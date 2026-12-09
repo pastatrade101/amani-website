@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
-import {    Bot,
+import {    AtSign,
+    Bot,
     CalendarDays,
     CalendarRange,
     ChevronDown,
@@ -22,6 +23,7 @@ import {    Bot,
     Hotel,
     Image,
     Images,
+    Inbox,
     LayoutDashboard,
     ChartColumnBig,
     Plug,
@@ -79,7 +81,9 @@ export const groups: NavGroup[] = [
         { href: '/admin/bookings', permission: 'bookings.view', label: 'Bookings', icon: ClipboardList },
         { href: '/admin/quotations', permission: 'quotations.view', label: 'Quotations', icon: FileText },
         { href: '/admin/payments', permission: 'payments.view', label: 'Payments', icon: CreditCard },
-        { href: '/admin/messages', permission: 'messages.view', label: 'Messages', icon: Mail }
+        { href: '/admin/messages', permission: 'messages.view', label: 'Messages', icon: Mail },
+        { href: '/admin/mail', permission: 'mail.view', label: 'Mail', icon: Inbox, exact: true },
+        { href: '/admin/mail/accounts', permission: 'mail.manage', label: 'Mailboxes', icon: AtSign }
       ]
     },
     {
