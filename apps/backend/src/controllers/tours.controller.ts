@@ -12,7 +12,7 @@ import {
   softDeleteRecord,
 } from '../utils/supabase-helpers';
 import { attachAvailableLocales, localeOf, localizeRecords } from '../utils/translations';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from '../utils/query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from '../utils/query';
 import { sanitizeRichFields } from '../utils/rich-text';
 import { isStaffRequest } from '../utils/staff';
 import { normaliseTourDetail } from '../utils/tour-content';
@@ -280,7 +280,8 @@ const finishListItem = (item: Row, withPricing: boolean, staff: boolean) => {
 
 export const listTours = asyncHandler(async (req, res) => {
   const { page, limit, from, to } = getPagination(req.query);
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // A visitor's 'Serengeti)' or 'Kilimanjaro, Moshi' is neutralised, never a broken filter.
+  const search = ilikeAnyOf(['title', 'short_description', 'full_description'], getQueryString(req.query, 'search'));
   // Only the CMS may ask for drafts; everyone else sees published tours
   // whatever ?status says.
   const status = isStaffRequest(req) ? getQueryString(req.query, 'status') : 'published';
@@ -324,9 +325,7 @@ export const listTours = asyncHandler(async (req, res) => {
       .is('deleted_at', null)
       .order('created_at', { ascending: false });
 
-    if (search) {
-      query = query.or(['title', 'short_description', 'full_description'].map((column) => `${column}.ilike.%${search}%`).join(','));
-    }
+    if (search) query = query.or(search);
 
     if (status && status !== 'all') query = query.eq('status', status);
     else if (!status) query = query.eq('status', 'published');

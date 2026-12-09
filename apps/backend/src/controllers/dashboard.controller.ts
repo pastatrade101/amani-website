@@ -178,7 +178,7 @@ export const getDashboardStats = asyncHandler(async (_req, res) => {
 
   const [recentBookings, recentMessages, recentTours, recentMedia, recentAuditLogs, featuredTours, featuredDestinations, latestBlogPosts] =
     await Promise.all([
-      safeRows('booking_requests', 'id,booking_code,full_name,email,status,created_at,tours(title)', {
+      safeRows('booking_requests', 'id,booking_code,full_name,email,status,source,created_at,tours(title)', {
         filters: [{ column: 'deleted_at', value: null }],
         limit: 5
       }),

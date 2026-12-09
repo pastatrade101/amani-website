@@ -60,9 +60,13 @@ beforeEach(() => {
   calls.length = 0;
   delete process.env.WHATSAPP_TRANSPORT;
   tables.admin_users = [
-    { id: 'u-owner', role: 'super_admin', is_active: true },
-    { id: 'u-sales', role: 'admin', is_active: true },
-    { id: 'u-gone', role: 'admin', is_active: false }
+    { id: 'u-owner', role: 'super_admin', is_active: true, deleted_at: null },
+    { id: 'u-sales', role: 'admin', is_active: true, deleted_at: null },
+    { id: 'u-gone', role: 'admin', is_active: false, deleted_at: null },
+    // Removed from the team: a delete only sets deleted_at, is_active stays true.
+    { id: 'u-removed', role: 'admin', is_active: true, deleted_at: '2026-12-08T09:00:00.000Z' },
+    // Rates & contracts: reads quotations, not bookings.
+    { id: 'u-rates', role: 'rates_manager', is_active: true, deleted_at: null }
   ];
   tables.tours = [{ id: 't-1', title: 'Serengeti Migration Safari' }];
   tables.quotations = [
@@ -74,14 +78,25 @@ describe('what a phone may hear about', () => {
   it('follows the role, and asks for chats only while WhatsApp runs through Connect', () => {
     assert.deepEqual(svc.pushTopicsFor('super_admin'), ['enquiries', 'quotes', 'mail']);
     assert.deepEqual(svc.pushTopicsFor('viewer'), ['enquiries', 'quotes']); // no mail.view
+    assert.deepEqual(svc.pushTopicsFor('rates_manager'), ['quotes']); // quotations.view without bookings.view
     process.env.WHATSAPP_TRANSPORT = 'makutano';
     assert.deepEqual(svc.pushTopicsFor('super_admin'), ['enquiries', 'quotes', 'chats', 'mail']);
   });
 
   it('reaches only active people whose role sees bookings', async () => {
-    const audience = await svc.pushAudience();
+    const audience = await svc.pushAudience('enquiries');
     assert.ok(audience.includes('u-owner'));
     assert.ok(!audience.includes('u-gone'));
+  });
+
+  it('never reaches someone removed from the team', async () => {
+    assert.ok(!(await svc.pushAudience('enquiries')).includes('u-removed'));
+    assert.ok(!(await svc.pushAudience('quotes')).includes('u-removed'));
+  });
+
+  it('follows bookings.view for enquiries and quotations.view for quotes', async () => {
+    assert.deepEqual(await svc.pushAudience('enquiries'), ['u-owner', 'u-sales']);
+    assert.deepEqual(await svc.pushAudience('quotes'), ['u-owner', 'u-sales', 'u-rates']);
   });
 });
 
@@ -103,14 +118,30 @@ describe('pushes', () => {
         siteUserIds: undefined
       }
     );
-    assert.ok(call!.body.siteUserIds.includes('u-owner'));
-    assert.ok(!call!.body.siteUserIds.includes('u-gone'));
+    assert.deepEqual(call!.body.siteUserIds, ['u-owner', 'u-sales']);
   });
 
   it('names the travel advisor, and never shows its placeholder email', async () => {
     await svc.pushNewEnquiry({ id: 'b-2', full_name: '', email: 'pending@key2africa.local', source: 'ai_travel_advisor' });
     assert.equal(calls[0]!.body.title, 'New enquiry from the travel advisor');
     assert.equal(calls[0]!.body.body, 'A website visitor · General enquiry');
+  });
+
+  it('says what a trip plan is about: where, when and who, as no tour names it', async () => {
+    const plan = { full_name: 'Asha Mwangi', email: 'asha@example.test', tour_id: null, source: 'plan_my_trip', number_of_adults: 2, number_of_children: 1 };
+    await svc.pushNewEnquiry({ ...plan, id: 'b-4', lead_context: { v: 1, form_type: 'plan_my_trip', answers: { destination_interest: 'Tanzania, Kenya', travel_month: 'July 2027' } } });
+    await svc.pushNewEnquiry({ ...plan, id: 'b-5', travel_date: '2027-07-14', number_of_children: 0, lead_context: { answers: {} } });
+    await svc.pushNewEnquiry({ ...plan, id: 'b-6', number_of_adults: 0, number_of_children: 0, lead_context: {} });
+    assert.deepEqual(
+      calls.map((c) => [c.body.title, c.body.body, c.key]),
+      [
+        ['New trip plan', 'Asha Mwangi · Tanzania, Kenya · July 2027 · 2 adults, 1 child', 'k2a-push-enquiry-b-4'],
+        ['New trip plan', 'Asha Mwangi · 14 Jul 2027 · 2 adults', 'k2a-push-enquiry-b-5'],
+        ['New trip plan', 'Asha Mwangi · Trip plan', 'k2a-push-enquiry-b-6']
+      ]
+    );
+    // A plan is a lead like any other: it reaches whoever sees bookings.
+    assert.deepEqual(calls[0]!.body.siteUserIds, ['u-owner', 'u-sales']);
   });
 
   it('keys quote pushes by revision and event, so a retry never buzzes twice', async () => {
@@ -123,6 +154,8 @@ describe('pushes', () => {
         ['Changes requested on a quote', 'Amina Juma · 7-day Northern Circuit', 'q-1', 'k2a-push-quote-q-1-r2-changes_requested-2026-12-07T10:00:00.000Z']
       ]
     );
+    // A quote push reaches whoever may open the quote, not whoever sees bookings.
+    assert.deepEqual(calls[0]!.body.siteUserIds, ['u-owner', 'u-sales', 'u-rates']);
   });
 
   it('stays quiet without a Connect key, and for a link it cannot find', async () => {

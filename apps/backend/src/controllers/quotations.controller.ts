@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { syncQuotationToMakutano } from '../services/makutano-connect.service';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
+import { ilikeAnyOf } from '../utils/query';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { deliveredVia, emitNotification } from '../services/notification-events.service';
@@ -130,11 +131,8 @@ export const listQuotations = asyncHandler(async (req, res) => {
 
   // One box that searches the three things an agent actually remembers: the
   // reference they read out, the traveller's name, or what the trip was.
-  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  if (search) {
-    const term = search.replace(/[%,()]/g, ' ').trim();
-    if (term) query = query.or(`quote_code.ilike.%${term}%,customer_name.ilike.%${term}%,title.ilike.%${term}%`);
-  }
+  const search = ilikeAnyOf(['quote_code', 'customer_name', 'title'], typeof req.query.search === 'string' ? req.query.search : '');
+  if (search) query = query.or(search);
 
   const { data, error } = await query;
   if (error) throw new AppError('Unable to load quotations.', 500, [error]);

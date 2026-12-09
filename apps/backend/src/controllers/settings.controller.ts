@@ -2,7 +2,7 @@ import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
-import { cleanSearch, getQueryString } from '../utils/query';
+import { getQueryString, ilikeAnyOf } from '../utils/query';
 import { isForbiddenKey } from '../schemas/settings.schema';
 import { CURRENCY_SETTINGS_KEY, validateCurrencyConfigList } from '../config/currencies';
 import { sanitizeRichText } from '../utils/rich-text';
@@ -68,7 +68,8 @@ const auditAction = (key: string, base: string) => {
 export const listSettings = asyncHandler(async (req, res) => {
   const group = getQueryString(req.query, 'group');
   const publicOnly = getQueryString(req.query, 'public_only') === 'true';
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // Brackets and commas are neutralised, never a broken filter.
+  const search = ilikeAnyOf(['setting_key', 'description'], getQueryString(req.query, 'search'));
 
   let query = supabase
     .from('website_settings')
@@ -79,7 +80,7 @@ export const listSettings = asyncHandler(async (req, res) => {
 
   if (group && group !== 'all') query = query.eq('setting_group', group);
   if (publicOnly) query = query.eq('is_public', true);
-  if (search) query = query.or(`setting_key.ilike.%${search}%,description.ilike.%${search}%`);
+  if (search) query = query.or(search);
 
   const { data, error } = await query;
   if (error) throw new AppError('Unable to fetch website settings.', 500, [error]);

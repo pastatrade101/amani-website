@@ -3,7 +3,7 @@ import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from '../utils/query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from '../utils/query';
 import { sanitizeRichFields } from '../utils/rich-text';
 import { dayImageFields, dayImages, legacyStyleFor, normaliseStays } from '../utils/tour-content';
 
@@ -52,7 +52,8 @@ const duplicateDayExists = async (tourId: string, dayNumber: number, excludeId?:
 export const listItineraries = asyncHandler(async (req, res) => {
   const { page, limit, from, to } = getPagination(req.query);
   const tourId = getQueryString(req.query, 'tour_id');
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // Brackets and commas in a day title are neutralised, never a broken filter.
+  const search = ilikeAnyOf(['title', 'description', 'accommodation', 'meals', 'activities'], getQueryString(req.query, 'search'));
 
   let query = supabase
     .from('itinerary_days')
@@ -61,13 +62,7 @@ export const listItineraries = asyncHandler(async (req, res) => {
     .order('created_at', { ascending: true });
 
   if (tourId && tourId !== 'all') query = query.eq('tour_id', tourId);
-  if (search) {
-    query = query.or(
-      ['title', 'description', 'accommodation', 'meals', 'activities']
-        .map((column) => `${column}.ilike.%${search}%`)
-        .join(',')
-    );
-  }
+  if (search) query = query.or(search);
 
   const { data, error, count } = await query.range(from, to);
   if (error) throw new AppError('Unable to fetch itinerary days.', 500, [error]);

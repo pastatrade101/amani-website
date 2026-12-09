@@ -5,6 +5,7 @@ import { supabase } from '../config/supabase';
 import { AppError } from '../utils/api-response';
 import { attachThumbnails } from '../utils/supabase-helpers';
 import { EMAIL_COLORS, emailLayout, escapeHtml, sendEmail } from './email.service';
+import { travellerCopy } from './notification.service';
 
 // How long a generated magic link stays valid (covers the whole pre-trip
 // window: deposits, balance payments, document exchange).
@@ -204,7 +205,8 @@ export const getTripView = async (bookingId: string) => {
     number_of_children: b.number_of_children,
     total_people: b.total_people,
     special_requests: b.special_requests,
-    message: b.message,
+    // A trip plan's message ends in a staff-only block (campaign and click ids).
+    message: typeof b.message === 'string' ? travellerCopy(b.message) : b.message,
     status: b.status,
     payment_status: b.payment_status,
     currency: b.currency,

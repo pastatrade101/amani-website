@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import { test } from 'node:test';
-import { checkContact, cleanNotes, coercePlan, composeMessage, composeSubject, parsePlan, planReference, recapRows, TEAM_MARKER } from './planner/compose.js';
+import type { RequestEvent } from '@sveltejs/kit';
+import { checkContact, cleanNotes, coercePlan, composeMessage, composeSubject, leadAnswers, parsePlan, planIdempotencyKey, planLead, planReference, recapRows, TEAM_MARKER } from './planner/compose.js';
 import { isProdHostname } from './tracking/host.js';
 import { landingFrom, safeCampaignValue } from './tracking/attribution.js';
 
@@ -63,6 +65,130 @@ test('contact details: phone required unless email is preferred', () => {
 test('the reference comes from the request key', () => {
 	assert.equal(planReference('1a2b3c4d-0000-4000-8000-000000000000'), 'K2A-1A2B3C4D');
 	assert.equal(planReference('nope'), null);
+});
+
+test('a repeat of one page load is one lead: the same reference and the same idempotency key', () => {
+	const requestKey = '1a2b3c4d-0000-4000-8000-000000000000';
+	assert.equal(planIdempotencyKey(requestKey), 'plan_my_trip:1a2b3c4d000040008000000000000000');
+	assert.equal(planIdempotencyKey(requestKey.toUpperCase()), planIdempotencyKey(requestKey));
+	assert.equal(planIdempotencyKey('nope'), null);
+	// Another page load whose shown reference happens to match is still another lead,
+	// and the key is never the shown reference alone (the API hands a known key's lead back).
+	const other = '1a2b3c4d-1111-4000-8000-000000000000';
+	assert.equal(planReference(other), planReference(requestKey));
+	assert.notEqual(planIdempotencyKey(other), planIdempotencyKey(requestKey));
+	assert.doesNotMatch(planIdempotencyKey(requestKey)!, /K2A/);
+	// Within the bookings API's 8 to 128 characters, even for the longest request key accepted.
+	assert.ok(planIdempotencyKey('f'.repeat(64))!.length <= 128);
+});
+
+// planTrip reads the API address from SvelteKit's $env, which exists only inside
+// Vite: here it is an empty env, and every request goes to the stubbed fetch below.
+register(`data:text/javascript,${encodeURIComponent(
+	"export const resolve = (specifier, context, next) => specifier === '$env/dynamic/private' ? { url: 'data:text/javascript,export const env = {};', shortCircuit: true } : next(specifier, context);"
+)}`);
+
+test('the success screen shows the code of the lead the API made, on the first send and on a repeat', async () => {
+	const { planTrip } = await import('./server/plan-trip.js');
+	const sent: { url: string; body: { idempotency_key: string; message: string } }[] = [];
+	const leads = new Map<string, string>();
+	// The bookings API: a new idempotency key makes a lead, a known one gets the stored lead back.
+	const bookingsApi = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const body = JSON.parse(String(init?.body));
+		sent.push({ url: String(input), body });
+		if (!leads.has(body.idempotency_key)) leads.set(body.idempotency_key, `GF-BKG-${String(210 + leads.size).padStart(6, '0')}`);
+		return Response.json({ success: true, message: 'Booking request submitted successfully.', data: { booking_code: leads.get(body.idempotency_key) } }, { status: 201 });
+	}) as typeof fetch;
+	const send = async (requestKey: string, fetcher: typeof fetch = bookingsApi) => {
+		const form = new FormData();
+		for (const [key, value] of Object.entries({ plan: JSON.stringify({ ...plan, consent: true }), full_name: 'Asha Mwangi', email: 'asha@example.com', dial_code: '+44', phone: '07700 900123', request_key: requestKey })) form.set(key, value);
+		const url = new URL('https://key2africa.example/plan-my-trip?/plan');
+		const result = await planTrip({ request: new Request(url, { method: 'POST', body: form }), fetch: fetcher, getClientAddress: () => '203.0.113.7', url } as unknown as RequestEvent);
+		assert.ok('reference' in result, 'the plan was sent');
+		return result.reference;
+	};
+	const requestKey = '1a2b3c4d-0000-4000-8000-000000000000';
+
+	assert.equal(await send(requestKey), 'GF-BKG-000210');
+	// A retry of the same page load is the same lead, so the same code.
+	assert.equal(await send(requestKey), 'GF-BKG-000210');
+	assert.deepEqual(sent.map((request) => request.url), ['http://127.0.0.1:5000/api/bookings', 'http://127.0.0.1:5000/api/bookings']);
+	assert.deepEqual(sent.map((request) => request.body.idempotency_key), [planIdempotencyKey(requestKey), planIdempotencyKey(requestKey)]);
+	// The plan's own reference stays in the message, for whoever matches it up in the CMS.
+	assert.match(sent[0]!.body.message, /^Trip plan K2A-1A2B3C4D: /);
+	// Another page load is another lead.
+	assert.equal(await send('9f8e7d6c-0000-4000-8000-000000000000'), 'GF-BKG-000211');
+	// A lead the API answers without a code still leaves the traveller a reference.
+	const noCode = (async () => Response.json({ success: true, message: 'Booking request submitted successfully.', data: { booking_code: null } }, { status: 201 })) as typeof fetch;
+	assert.equal(await send(requestKey, noCode), 'K2A-1A2B3C4D');
+});
+
+const page = { url: 'https://key2africa.example/plan-my-trip', title: 'Plan my safari' };
+const asha = { full_name: 'Asha Mwangi', email: 'asha@example.com', phone: '+44 7700900123' };
+
+test('a plan becomes a lead: contact, party size, the whole plan as the message, the decided answers', () => {
+	const a = coercePlan({ ...plan, countries: [{ slug: 'tanzania', name: 'Tanzania' }, { slug: 'kenya', name: 'Kenya' }], safariType: 'private', comfort: 'premium', budgetBand: '4000-6000', residence: 'GB', consent: true }, TODAY);
+	const key = planIdempotencyKey('1a2b3c4d-0000-4000-8000-000000000000')!;
+	const notes = cleanNotes('Celebrating 40 years!');
+	const lead = planLead(a, asha, { reference: 'K2A-1A2B3C4D', idempotencyKey: key, notes, page });
+	assert.deepEqual({ ...lead, message: '' }, {
+		tour_id: null,
+		full_name: 'Asha Mwangi',
+		email: 'asha@example.com',
+		phone: '+44 7700900123',
+		travel_date: null,
+		country: 'United Kingdom',
+		number_of_adults: 2,
+		number_of_children: 1,
+		message: '',
+		source: 'plan_my_trip',
+		idempotency_key: 'plan_my_trip:1a2b3c4d000040008000000000000000',
+		lead_context: {
+			v: 1,
+			form_type: 'plan_my_trip',
+			page: { url: 'https://key2africa.example/plan-my-trip', title: 'Plan my safari' },
+			answers: {
+				destination_interest: 'Tanzania, Kenya',
+				travel_month: 'July 2027',
+				trip_duration: '8–10 days',
+				traveller_type: 'Family',
+				travel_interests: 'Wildlife safaris',
+				accommodation_preference: 'High-end',
+				budget_range: 'USD 4,000 – 6,000 per person'
+			}
+		}
+	});
+	// The message is the composed plan: the reference first, the staff-only block last.
+	assert.equal(lead.message, composeMessage(a, 'K2A-1A2B3C4D', notes));
+	assert.equal(lead.message.split('\n')[0], 'Trip plan K2A-1A2B3C4D: Tanzania, Kenya · July 2027 · 2 adults, 1 child');
+	assert.match(lead.message, new RegExp(`\n${TEAM_MARKER}\nCame from: google / cpc`));
+	assert.ok(lead.message.includes('Safari type: Private\n') && lead.message.includes('Lives in: United Kingdom\n'));
+});
+
+test('exact dates give the lead its travel date; "not sure" answers stay in the message only', () => {
+	const notSure = [{ slug: 'not_sure', name: 'x' }];
+	const a = coercePlan({ countries: notSure, types: notSure, party: 'solo', adults: 4, dateMode: 'exact', startDate: '2027-07-14', endDate: '2027-07-24', length: 'not_sure', comfort: 'not_sure', budgetBand: 'not_sure', consent: true }, TODAY);
+	const lead = planLead(a, { ...asha, phone: null }, { reference: 'K2A-1A2B3C4D', idempotencyKey: 'plan_my_trip:1a2b3c4d', notes: '', page });
+	assert.equal(lead.travel_date, '2027-07-14');
+	// Both ends of the trip, where the team email reads them back as "Dates: start → end".
+	assert.equal(lead.lead_context.exact_start_date, '2027-07-14');
+	assert.equal(lead.lead_context.exact_end_date, '2027-07-24');
+	assert.equal(lead.country, null);
+	assert.equal(lead.phone, null);
+	assert.deepEqual([lead.number_of_adults, lead.number_of_children], [1, 0]);
+	assert.deepEqual(lead.lead_context.answers, { traveller_type: 'Solo' });
+	assert.ok(lead.message.includes('When: Exact dates · 14 Jul 2027 to 24 Jul 2027\nLength: Not sure yet'));
+	// A flexible plan names its month, a plan with no month none; neither has a travel date.
+	const flexible = planLead(coercePlan({ dateUnsure: true }, TODAY), asha, { reference: 'K2A-1A2B3C4D', idempotencyKey: 'plan_my_trip:1a2b3c4d', notes: '', page });
+	assert.equal(flexible.travel_date, null);
+	assert.ok(!('exact_start_date' in flexible.lead_context) && !('exact_end_date' in flexible.lead_context));
+	// An exact start with no end date sends the start only.
+	const open = planLead(coercePlan({ dateMode: 'exact', startDate: '2027-07-14' }, TODAY), asha, { reference: 'K2A-1A2B3C4D', idempotencyKey: 'plan_my_trip:1a2b3c4d', notes: '', page });
+	assert.equal(open.lead_context.exact_start_date, '2027-07-14');
+	assert.ok(!('exact_end_date' in open.lead_context));
+	assert.deepEqual(leadAnswers(coercePlan({ dateUnsure: true, budget: 3000 }, TODAY)), { budget_range: 'Up to $3,000 per person' });
+	// Without a party the backend's own default stands.
+	assert.ok(!('number_of_adults' in planLead(coercePlan({}, TODAY), asha, { reference: 'K2A-1A2B3C4D', idempotencyKey: 'plan_my_trip:1a2b3c4d', notes: '', page })));
 });
 
 test('the message staff read, in a fixed order, with campaign data after the marker', () => {

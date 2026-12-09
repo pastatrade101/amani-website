@@ -351,6 +351,7 @@ export const sendBookingNotification = async (booking: BookingLike): Promise<voi
     // Sent after the staff alert so a failure here cannot stop the team hearing
     // about a live lead.
     if (lead.email) {
+      const own = travellerLead(booking);
       const firstName = lead.firstName || lead.fullName || 'there';
       const what = lead.tripTitle
         ? `your enquiry about <strong>${escapeHtml(lead.tripTitle)}</strong>`
@@ -365,12 +366,12 @@ export const sendBookingNotification = async (booking: BookingLike): Promise<voi
           `<span style="color:${EMAIL_COLORS.muted};font-size:13px">No payment is required at this stage.</span>`
         ],
         reference: lead.bookingCode,
-        details: request,
+        details: summaryRows(own.summary),
         detailsTitle: 'What you told us',
         preheader: 'We have your enquiry — a local specialist will reply within one business day.',
         text: `Thank you, ${firstName}.\n\nWe have received your enquiry. A local specialist will confirm availability and send a personalised quotation within one business day. No payment is required at this stage.\n${
           lead.bookingCode ? `\nYour reference: ${lead.bookingCode}\n` : ''
-        }\nWhat you told us:\n${lead.summary}`
+        }\nWhat you told us:\n${own.summary}`
       });
     }
     // TODO(whatsapp): notify the on-call specialist with a short brief.
@@ -393,12 +394,17 @@ export const travellerCopy = (message: string): string => {
   return (at === -1 ? message : message.slice(0, at)).trimEnd();
 };
 
+/** A lead as its traveller may read it back: a trip plan's message without the staff-only block. */
+export const travellerLead = (booking: BookingLike): CrmLead =>
+  buildLeadFromBooking({ ...booking, message: travellerCopy(str(booking.message)) });
+
 export type ContactNotifyOptions = { source?: 'contact_form' | 'plan_my_trip'; reference?: string };
 
 /**
- * The contact form and the Plan my trip planner, which both save to
- * contact_messages. Both alert the contact_form inbox, so trip plans reach the
- * same people enquiries always have.
+ * The contact form, which saves to contact_messages, and trip plans that still
+ * arrive there (the planner itself now makes a lead in booking_requests). Both
+ * alert the contact_form inbox, so trip plans reach the same people enquiries
+ * always have.
  */
 export const notifyContactMessage = async (message: Record<string, unknown>, options: ContactNotifyOptions = {}): Promise<void> => {
   const name = str(message.full_name);

@@ -1,23 +1,22 @@
 import { supabase } from '../config/supabase';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from '../utils/query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from '../utils/query';
 import { getRecordById } from '../utils/supabase-helpers';
 
 const select = '*, admin_users(full_name,email,role)';
 
 export const listAuditLogs = asyncHandler(async (req, res) => {
   const { page, limit, from, to } = getPagination(req.query);
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // Brackets and commas are neutralised, never a broken filter.
+  const search = ilikeAnyOf(['action', 'entity_type', 'entity_id'], getQueryString(req.query, 'search'));
 
   let query = supabase
     .from('audit_logs')
     .select(select, { count: 'exact' })
     .order('created_at', { ascending: false });
 
-  if (search) {
-    query = query.or(['action', 'entity_type', 'entity_id'].map((c) => `${c}.ilike.%${search}%`).join(','));
-  }
+  if (search) query = query.or(search);
 
   for (const column of ['action', 'entity_type', 'admin_user_id']) {
     const value = getQueryString(req.query, column);

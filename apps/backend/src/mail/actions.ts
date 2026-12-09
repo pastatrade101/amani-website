@@ -2,7 +2,7 @@ import type { Sql } from './db';
 import { maybeOne, tx } from './db';
 import type { Clock } from './clock';
 import { badRequest, notFound, unprocessable } from './errors';
-import type { MailProvider, MailSession } from './provider';
+import type { MailProvider, MailSession, SpecialUse } from './provider';
 import type { MailKeys } from './secrets';
 
 /*
@@ -129,14 +129,27 @@ async function destination(t: Sql, accountId: string, input: ActionInput): Promi
     if (!f) throw notFound('Folder');
     return f.id;
   }
-  const use = { archive: 'archive', trash: 'trash', spam: 'junk', not_spam: 'inbox' }[input.action as 'archive' | 'trash' | 'spam' | 'not_spam'];
+  const use = ({ archive: 'archive', trash: 'trash', spam: 'junk', not_spam: 'inbox' } as const)[input.action as 'archive' | 'trash' | 'spam' | 'not_spam'];
   const f = await maybeOne(t<{ id: string }[]>`select id from mail_folders where account_id = ${accountId} and special_use = ${use} and removed_at is null limit 1`);
-  if (!f) {
-    const label = { archive: 'an Archive', trash: 'a Trash', junk: 'a Spam (Junk)', inbox: 'an Inbox' }[use];
-    throw unprocessable('folder_missing', `This mailbox has no ${label} folder. Create one in webmail, then try again.`);
-  }
+  if (!f) throw unprocessable('folder_missing', missingFolderMessage(use));
   return f.id;
 }
+
+/** What webmail calls each special folder. */
+const FOLDER_NAMES: Record<SpecialUse, string> = {
+  inbox: 'Inbox',
+  sent: 'Sent',
+  drafts: 'Drafts',
+  archive: 'Archive',
+  junk: 'Spam (Junk)',
+  trash: 'Trash',
+  all: 'All Mail',
+  flagged: 'Flagged',
+};
+
+/** The name with no article: "has no an Archive folder" read wrongly. */
+export const missingFolderMessage = (use: SpecialUse): string =>
+  `This mailbox has no ${FOLDER_NAMES[use]} folder. Create one in webmail, then try again.`;
 
 export async function refreshFolderCounts(db: Sql, accountId: string): Promise<void> {
   await db`

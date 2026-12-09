@@ -4,7 +4,7 @@ import { safeAudit } from '../services/audit.service';
 import { attachAvailableLocales, localizeRecords } from './translations';
 import { createUniqueSlug } from '../services/slug.service';
 import { AppError, sendSuccess } from './api-response';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from './query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from './query';
 import { sanitizeRichFields } from './rich-text';
 import { isStaffRequest } from './staff';
 
@@ -148,7 +148,7 @@ export const attachThumbnails = async (table: string, rows: Array<Record<string,
 
 export const listRecords = async (req: Request, res: Response, options: ListOptions) => {
   const { page, limit, from, to } = getPagination(req.query);
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  const search = ilikeAnyOf(options.searchColumns ?? [], getQueryString(req.query, 'search'));
   const staff = isStaffRequest(req);
   // On a list with a default status, ?status is the CMS's to choose: a visitor
   // asking for status=all or =draft still gets the default (published) rows.
@@ -166,9 +166,7 @@ export const listRecords = async (req: Request, res: Response, options: ListOpti
 
   if (options.softDelete ?? true) query = query.is('deleted_at', null);
   if (options.ids) query = query.in('id', options.ids);
-  if (search && options.searchColumns?.length) {
-    query = query.or(options.searchColumns.map((column) => `${column}.ilike.%${search}%`).join(','));
-  }
+  if (search) query = query.or(search);
 
   if (options.statusColumn) {
     if (status && status !== 'all') query = query.eq(options.statusColumn, status);

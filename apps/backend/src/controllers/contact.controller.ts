@@ -1,7 +1,7 @@
 import { supabase } from '../config/supabase';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from '../utils/query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from '../utils/query';
 import { getRecordById, softDeleteRecord } from '../utils/supabase-helpers';
 import { notifyContactMessage } from '../services/notification.service';
 
@@ -73,7 +73,8 @@ export const createContactMessage = asyncHandler(async (req, res) => {
 
 export const listContactMessages = asyncHandler(async (req, res) => {
   const { page, limit, from, to } = getPagination(req.query);
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // 'Smith (UK)' or a '+44 (0) 7…' phone is neutralised, never a broken filter.
+  const search = ilikeAnyOf(['full_name', 'email', 'phone', 'subject', 'message'], getQueryString(req.query, 'search'));
   const status = getQueryString(req.query, 'status');
 
   let query = supabase
@@ -81,13 +82,7 @@ export const listContactMessages = asyncHandler(async (req, res) => {
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
 
-  if (search) {
-    query = query.or(
-      ['full_name', 'email', 'phone', 'subject', 'message']
-        .map((column) => `${column}.ilike.%${search}%`)
-        .join(',')
-    );
-  }
+  if (search) query = query.or(search);
   if (status && status !== 'all') query = query.eq('status', status);
 
   const { data, error, count } = await query.range(from, to);

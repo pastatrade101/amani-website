@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { describe, it } from 'node:test';
+import { missingFolderMessage } from './actions';
 import { checkHostName, checkPort, isPrivateAddress, MailHostError, publicHostResolver } from './hosts';
 import { baseSubject, bodyParts, forwardSubject, messageKey, replyReferences, replySubject } from './mime';
 import { MAIL_PUSH_CAP, planMailPushes, type NewMail } from './push';
@@ -222,5 +223,15 @@ describe('new-email pushes', () => {
 
   it('sends nothing for no new mail', () => {
     assert.deepEqual(planMailPushes(account, []), []);
+  });
+});
+
+describe('a missing special folder', () => {
+  it('names the folder without an article, for every special use', () => {
+    assert.equal(missingFolderMessage('archive'), 'This mailbox has no Archive folder. Create one in webmail, then try again.');
+    assert.equal(missingFolderMessage('junk'), 'This mailbox has no Spam (Junk) folder. Create one in webmail, then try again.');
+    for (const use of ['inbox', 'sent', 'drafts', 'archive', 'junk', 'trash', 'all', 'flagged'] as const) {
+      assert.match(missingFolderMessage(use), /^This mailbox has no [A-Z][\w ()]+ folder\. /, use);
+    }
   });
 });

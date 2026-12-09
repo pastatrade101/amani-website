@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
+import { ilikeAnyOf } from '../utils/query';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import { connectTransportEnabled, connectWebhookConfigured } from '../services/makutano-connect.service';
@@ -517,7 +518,7 @@ export const whatsappStatus = asyncHandler(async (_req, res) => {
  */
 export const listConversations = asyncHandler(async (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 40, 100);
-  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  const search = ilikeAnyOf(['visitor_name', 'visitor_phone'], typeof req.query.search === 'string' ? req.query.search : '');
   const state = typeof req.query.state === 'string' ? req.query.state : '';
 
   let query = supabase
@@ -531,7 +532,7 @@ export const listConversations = asyncHandler(async (req, res) => {
     .limit(limit);
 
   if (state) query = query.eq('handoff_state', state);
-  if (search) query = query.or(`visitor_name.ilike.%${search}%,visitor_phone.ilike.%${search}%`);
+  if (search) query = query.or(search);
 
   const { data, error } = await query;
   if (error) throw new AppError('Unable to load WhatsApp conversations.', 500, [error]);

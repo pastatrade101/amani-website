@@ -1,15 +1,15 @@
 import {
 	ACCOMMODATIONS, BUDGETS, CHILD_MAX_AGE, CONTACTS, DIAL_CODES, LENGTHS, MAX_COUNTRIES, MAX_NOTES, MAX_OCCASION, MAX_PRIORITIES, MAX_TYPES, NOT_SURE, NOT_SURE_LABEL, PACES, PARTIES, SAFARI_TYPES, STAGES,
-	budgetText, comfortLabel, contactLabel, emptyAnswers, lengthLabel, namesText, paceLabel, safariTypeLabel, stageLabel, travellersShort, travellersText, whenShort, whenText,
+	budgetText, comfortLabel, contactLabel, emptyAnswers, lengthLabel, namesText, paceLabel, partyLabel, safariTypeLabel, stageLabel, travellerCount, travellersShort, travellersText, whenShort, whenText,
 	type ContactId, type Named, type PlanAnswers, type PlanContext
 } from './options.js';
 import { isResidence, residenceName } from '../forms/regions.js';
 
 /**
  * The server side of the planner: checks what the page sent and writes the
- * enquiry staff read in /admin/messages and the alert email. The answers go
- * into the contact message as a fixed block of "Label: value" lines, because
- * contact_messages has no column for them. Plain TS, so it is testable.
+ * lead staff read in /admin/bookings and the alert email. The whole plan goes
+ * into the lead's message as a fixed block of "Label: value" lines; what was
+ * actually decided is also kept as lead_context answers. Plain TS, so it is testable.
  */
 
 export const MAX_PLAN_BYTES = 8192;
@@ -134,10 +134,28 @@ export function checkContact(fields: ContactFields, contact: ContactId): Contact
 	return { ok: true, full_name, email, phone: `${fields.dial_code} ${digits}` };
 }
 
+/** The one-per-page request key as hex, or null when it is not one. */
+const requestHex = (requestKey: string) => {
+	const hex = requestKey.replace(/-/g, '');
+	return /^[0-9a-f]{8,64}$/i.test(hex) ? hex.toLowerCase() : null;
+};
+
 /** "K2A-1A2B3C4D", from the one-per-page request key. */
 export const planReference = (requestKey: string) => {
-	const hex = requestKey.replace(/-/g, '');
-	return /^[0-9a-f]{8,64}$/i.test(hex) ? `K2A-${hex.slice(0, 8).toUpperCase()}` : null;
+	const hex = requestHex(requestKey);
+	return hex ? `K2A-${hex.slice(0, 8).toUpperCase()}` : null;
+};
+
+/**
+ * The bookings API's idempotency key for one page load's plan, so a repeat of
+ * it finds the lead already made. From the whole request key, never the shown
+ * reference alone: that is only 8 hex characters, the key is unique across all
+ * leads (a clash would swallow another traveller's plan), and the API hands the
+ * stored lead back to whoever sends a key it already has.
+ */
+export const planIdempotencyKey = (requestKey: string) => {
+	const hex = requestHex(requestKey);
+	return hex ? `plan_my_trip:${hex}` : null;
 };
 
 /** Where they would like to go: the countries, else the trip types, else "Not sure yet". */
@@ -192,8 +210,8 @@ export function teamLines(a: PlanAnswers): string[] {
 }
 
 /**
- * The message staff read. The first line is the /admin/messages preview; the
- * traveller's own words come next, then the plan, then the staff-only block.
+ * The message staff read. The first line sums the plan up with its reference;
+ * the traveller's own words come next, then the plan, then the staff-only block.
  */
 export function composeMessage(a: PlanAnswers, reference: string, notes: string): string {
 	const headline = `Trip plan ${reference}: ${[placesLabel(a), whenText(a), a.party ? travellersShort(a) : ''].filter(Boolean).join(' · ')}`;
@@ -211,3 +229,84 @@ export function composeMessage(a: PlanAnswers, reference: string, notes: string)
 /** What the success screen lists back to the traveller. */
 export const recapRows = (a: PlanAnswers) =>
 	planRows(a).filter((row) => ['Countries', 'When', 'Length', 'Travellers', 'Accommodation', 'Interests'].includes(row.label));
+
+/** An answer that was actually decided; "Not sure yet" stays in the message only. */
+const decided = (value: string) => (value && value !== NOT_SURE_LABEL ? value : '');
+
+/**
+ * The plan's decided answers, under the lead_context.answers keys the backend's
+ * lead builder already reads (the alert email, the Sites app push, the CRM sync)
+ * and the CMS lists. The full plan, not-sure answers included, is the message.
+ */
+export function leadAnswers(a: PlanAnswers): Record<string, string> {
+	const budget = decided(budgetText(a));
+	const answers: Record<string, string> = {
+		destination_interest: decided(namesText(a.countries)),
+		travel_month: a.dateMode === 'flexible' ? decided(whenText(a)) : '',
+		trip_duration: decided(lengthLabel(a.length)),
+		traveller_type: partyLabel(a.party),
+		travel_interests: decided(namesText(a.types)),
+		accommodation_preference: decided(comfortLabel(a.comfort)),
+		budget_range: budget && a.budgetBand ? `${budget} per person` : budget
+	};
+	return Object.fromEntries(Object.entries(answers).filter(([, value]) => value));
+}
+
+export type PlanLead = {
+	tour_id: null;
+	full_name: string;
+	email: string;
+	phone: string | null;
+	travel_date: string | null;
+	country: string | null;
+	number_of_adults?: number;
+	number_of_children?: number;
+	message: string;
+	source: 'plan_my_trip';
+	idempotency_key: string;
+	lead_context: {
+		v: 1;
+		form_type: 'plan_my_trip';
+		page: { url: string; title: string };
+		answers: Record<string, string>;
+		exact_start_date?: string;
+		exact_end_date?: string;
+	};
+};
+
+/**
+ * The lead a plan becomes (POST /api/bookings, as the enquiry form's are): the
+ * contact details, the start date, home country and party size where the plan
+ * has them (exact dates also go into lead_context, where the team email reads
+ * them back as "Dates: start → end"), the
+ * whole plan with its reference and staff-only block as the message, and the
+ * decided answers as lead_context.
+ */
+export function planLead(
+	a: PlanAnswers,
+	contact: { full_name: string; email: string; phone: string | null },
+	input: { reference: string; idempotencyKey: string; notes: string; page: { url: string; title: string } }
+): PlanLead {
+	const party = travellerCount(a);
+	const exact = a.dateMode === 'exact' && Boolean(a.startDate);
+	return {
+		tour_id: null,
+		full_name: contact.full_name,
+		email: contact.email,
+		phone: contact.phone,
+		travel_date: exact ? a.startDate : null,
+		country: residenceName(a.residence) || null,
+		// The page always sends a party; without one the backend's default stands.
+		...(a.party ? { number_of_adults: party.adults, number_of_children: party.children } : {}),
+		message: composeMessage(a, input.reference, input.notes),
+		source: 'plan_my_trip',
+		idempotency_key: input.idempotencyKey,
+		lead_context: {
+			v: 1,
+			form_type: 'plan_my_trip',
+			page: input.page,
+			answers: leadAnswers(a),
+			...(exact ? { exact_start_date: a.startDate, ...(a.endDate ? { exact_end_date: a.endDate } : {}) } : {})
+		}
+	};
+}

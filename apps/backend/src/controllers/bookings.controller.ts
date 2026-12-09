@@ -10,7 +10,7 @@ import { pushNewEnquiry } from '../services/site-app-push.service';
 import { recordTransactionalConsent } from '../services/whatsapp-inbox.service';
 import { asyncHandler } from '../utils/async-handler';
 import { AppError, sendSuccess } from '../utils/api-response';
-import { cleanSearch, getPagination, getQueryString, paginationMeta } from '../utils/query';
+import { getPagination, getQueryString, ilikeAnyOf, paginationMeta } from '../utils/query';
 import { softDeleteRecord } from '../utils/supabase-helpers';
 import { ENQUIRY_FORM_TYPES } from '../schemas/bookings.schema';
 
@@ -198,7 +198,11 @@ export const createBooking = asyncHandler(async (req, res) => {
 
 export const listBookings = asyncHandler(async (req, res) => {
   const { page, limit, from, to } = getPagination(req.query);
-  const search = cleanSearch(getQueryString(req.query, 'search'));
+  // Brackets and commas in a name or phone are neutralised, never a broken filter.
+  const search = ilikeAnyOf(
+    ['booking_code', 'full_name', 'email', 'phone', 'country', 'message'],
+    getQueryString(req.query, 'search')
+  );
 
   let query = supabase
     .from('booking_requests')
@@ -206,13 +210,7 @@ export const listBookings = asyncHandler(async (req, res) => {
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
-  if (search) {
-    query = query.or(
-      ['booking_code', 'full_name', 'email', 'phone', 'country', 'message']
-        .map((column) => `${column}.ilike.%${search}%`)
-        .join(',')
-    );
-  }
+  if (search) query = query.or(search);
 
   for (const column of ['status', 'payment_status', 'tour_id', 'assigned_to', 'source']) {
     const value = getQueryString(req.query, column);

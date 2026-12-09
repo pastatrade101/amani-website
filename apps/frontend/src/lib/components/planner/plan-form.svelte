@@ -7,7 +7,7 @@
 	 * The countries are the ones with published places, the interests are the
 	 * published trip types and the accommodation levels are the four the stays are
 	 * graded in. It posts to /plan-my-trip?/plan (lib/server/plan-trip.ts), which
-	 * sends it to /admin/messages and the alert email.
+	 * makes it a lead in /admin/bookings and sends the alert email.
 	 */
 	import { onMount, tick } from 'svelte';
 	import { fly, scale } from 'svelte/transition';
