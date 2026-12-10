@@ -64,7 +64,14 @@
   let checkIn = $state(today);
   let checkOut = $state(nextDay(nextDay(today)));
   let meal = $state<MealPlan>('FB');
-  let stayRooms = $state<StayRoom[]>([{ room: '', adults: 2, children: '' }]);
+  // One age per child, chosen from a list; '' until picked.
+  type TryRoom = Omit<StayRoom, 'children'> & { ages: string[] };
+  let stayRooms = $state<TryRoom[]>([{ room: '', adults: 2, ages: [] }]);
+  const CHILD_COUNTS = [0, 1, 2, 3, 4];
+  const CHILD_AGES = Array.from({ length: 18 }, (_, n) => n);
+  const setChildCount = (r: TryRoom, n: number) => {
+    r.ages = Array.from({ length: n }, (_, k) => r.ages[k] ?? '');
+  };
 
   const fingerprint = () => {
     const body = toBody(sheet);
@@ -85,7 +92,12 @@
       ? lodges.filter((l) => l.id === lodgeId || `${l.name} ${l.destination ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()))
       : lodges
   );
-  const quote = $derived(stayQuote(sheet, { check_in: checkIn, check_out: checkOut, meal_plan: meal, rooms: stayRooms }));
+  const quote = $derived.by(() => {
+    const missing = stayRooms.findIndex((r) => r.ages.includes(''));
+    if (missing >= 0) return { ok: false as const, message: `Room ${missing + 1}: choose each child's age.` };
+    const rooms = stayRooms.map(({ ages, ...r }) => ({ ...r, children: ages.join(', ') }));
+    return stayQuote(sheet, { check_in: checkIn, check_out: checkOut, meal_plan: meal, rooms });
+  });
 
   const day = (iso: string) =>
     iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -366,24 +378,26 @@
             <h2 id="seasons" class="text-base font-semibold text-ink">Seasons</h2>
             <p class="mt-1 text-sm text-ink/60">First and last night of each season, both included. Seasons may not overlap.</p>
             {#if sheet.seasons.length}
-              <ul class="mt-4 grid gap-3">
+              <ul class="@container mt-4 grid gap-3">
                 {#each sheet.seasons as s, i (s.key)}
-                  <li class="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_2.25rem] sm:items-end">
-                    <label class="col-span-2 grid gap-1 sm:col-span-1">
-                      <span class="{labelText} {i > 0 ? 'sm:sr-only' : ''}">Season</span>
-                      <input class={field} bind:value={s.name} maxlength="120" placeholder="e.g. High" aria-label="Season {i + 1} name" />
-                    </label>
-                    <label class="grid gap-1">
-                      <span class="{labelText} {i > 0 ? 'sm:sr-only' : ''}">First night</span>
+                  <li class="grid grid-cols-2 items-end gap-2 border-b border-ink/10 pb-3 last:border-0 last:pb-0 @lg:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_2.25rem] @lg:border-0 @lg:pb-0">
+                    <div class="col-span-2 flex items-end gap-2 @lg:contents">
+                      <label class="grid min-w-0 flex-1 gap-1">
+                        <span class="{labelText} {i > 0 ? '@lg:sr-only' : ''}">Season name</span>
+                        <input class={field} bind:value={s.name} maxlength="120" placeholder="e.g. High" aria-label="Season {i + 1} name" />
+                      </label>
+                      <div class="flex justify-end @lg:order-last">
+                        <button type="button" class={removeButton} aria-label="Remove {s.name || `season ${i + 1}`}" onclick={() => removeSeason(s.key)}><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                    <label class="grid min-w-0 gap-1">
+                      <span class="{labelText} {i > 0 ? '@lg:sr-only' : ''}">First night</span>
                       <input class={field} type="date" bind:value={s.valid_from} aria-label="Season {i + 1} first night" />
                     </label>
-                    <label class="grid gap-1">
-                      <span class="{labelText} {i > 0 ? 'sm:sr-only' : ''}">Last night</span>
+                    <label class="grid min-w-0 gap-1">
+                      <span class="{labelText} {i > 0 ? '@lg:sr-only' : ''}">Last night</span>
                       <input class={field} type="date" bind:value={s.valid_to} aria-label="Season {i + 1} last night" />
                     </label>
-                    <div class="col-span-2 flex justify-end sm:col-span-1">
-                      <button type="button" class={removeButton} aria-label="Remove {s.name || `season ${i + 1}`}" onclick={() => removeSeason(s.key)}><Trash2 size={16} /></button>
-                    </div>
                   </li>
                 {/each}
               </ul>
@@ -571,20 +585,35 @@
                     {#each sheet.room_types as t, j (t.key)}<option value={t.key}>{t.name.trim() || `Room type ${j + 1}`}</option>{/each}
                   </select>
                 </label>
-                <div class="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <label class="grid gap-1">
                     <span class={labelText}>Adults</span>
                     <select class={field} bind:value={r.adults}>{#each OCCUPANCIES as o (o)}<option value={o}>{o}</option>{/each}</select>
                   </label>
                   <label class="grid gap-1">
-                    <span class={labelText}>Child ages</span>
-                    <input class={field} bind:value={r.children} placeholder="e.g. 8, 12" inputmode="numeric" />
+                    <span class={labelText}>Children</span>
+                    <select class={field} value={r.ages.length} onchange={(e) => setChildCount(r, Number(e.currentTarget.value))}>
+                      {#each CHILD_COUNTS as n (n)}<option value={n}>{n}</option>{/each}
+                    </select>
                   </label>
                 </div>
+                {#if r.ages.length}
+                  <div class="grid grid-cols-2 gap-2">
+                    {#each r.ages as _, k (k)}
+                      <label class="grid gap-1">
+                        <span class={labelText}>Child {k + 1} age</span>
+                        <select class={field} bind:value={r.ages[k]}>
+                          <option value="" disabled>Choose age</option>
+                          {#each CHILD_AGES as a (a)}<option value={String(a)}>{a === 0 ? 'Under 1' : a === 1 ? '1 year' : `${a} years`}</option>{/each}
+                        </select>
+                      </label>
+                    {/each}
+                  </div>
+                {/if}
               </li>
             {/each}
           </ul>
-          <button type="button" class="{linkButton} mt-2" onclick={() => stayRooms.push({ room: sheet.room_types[0]?.key ?? '', adults: 2, children: '' })}>
+          <button type="button" class="{linkButton} mt-2" onclick={() => stayRooms.push({ room: sheet.room_types[0]?.key ?? '', adults: 2, ages: [] })}>
             <Plus size={15} /> Add room
           </button>
           <div class="mt-4 rounded-lg bg-sand/50 p-3 text-sm" aria-live="polite">
