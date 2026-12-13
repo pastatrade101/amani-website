@@ -11,6 +11,8 @@ export async function apiRequest<T>(path: string, fetcher: typeof fetch, init: R
 	const headers = new Headers(init.headers);
 	headers.set('Accept', 'application/json');
 	if (init.body) headers.set('Content-Type', 'application/json');
+	// Reads skip the API's global per-address limit (SSR_READ_KEY, shared with the API).
+	if (env.SSR_READ_KEY && !['POST', 'PUT', 'PATCH', 'DELETE'].includes((init.method ?? 'GET').toUpperCase())) headers.set('x-ssr-key', env.SSR_READ_KEY);
 	// GETs wait up to 6s: an uncached tour or stay page makes several database
 	// round trips, and at 3s those pages fell over into the error page.
 	const response = await fetcher(`${baseUrl}/${path.replace(/^\/+/, '')}`, {

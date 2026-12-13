@@ -34,6 +34,11 @@ const envSchema = z.object({
   // limiters (contact, bookings, AI chat, trip access).
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(3000),
+  // Shared with the website server (same value in its env). Page renders send it
+  // on their API reads, which then skip the global limit above: a search engine
+  // crawling quickly from one address was getting 503 pages once its address
+  // ran out. Unset: every read counts, as before. Writes always count.
+  SSR_READ_KEY: z.string().min(32).optional().or(z.literal('')),
   // How long an anonymous public GET is served from memory before Supabase is
   // asked again (middleware/public-cache). Any CMS save empties the cache at
   // once, so this only bounds changes made outside the app. 0 turns it off.

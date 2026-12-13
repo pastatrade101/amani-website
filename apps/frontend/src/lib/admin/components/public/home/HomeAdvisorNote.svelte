@@ -23,7 +23,7 @@
     'That is why we start with your dates, travel style and priorities — not with a fixed package.';
   export let columns: AdvisorColumn[] = [
     {
-      icon_url: '/images/icons-home/icon-big-choices.png',
+      icon_url: '',
       title: 'The big choices',
       items: [
         'When to travel — migration timing, dry season, shoulder-season value, beach conditions and Kilimanjaro weather.',
@@ -33,7 +33,7 @@
       ]
     },
     {
-      icon_url: '/images/icons-home/icon-quiet-details.png',
+      icon_url: '',
       title: 'The quiet details',
       items: [
         'Vehicle style, road time and where open-side game-drive vehicles make sense.',
@@ -106,7 +106,7 @@
               {@const FallbackIcon = FALLBACK_ICONS[index % FALLBACK_ICONS.length]}
               <div>
                 <div class="flex items-center gap-2.5">
-                  {#if column.icon_url}
+                  {#if column.icon_url && !column.icon_url.startsWith('/images/icons-home/')}
                     <img src={cdnUrl(column.icon_url)} alt="" loading="lazy" class="h-11 w-11 object-contain" />
                   {:else}
                     <span class="grid h-11 w-11 place-items-center text-clay"><FallbackIcon size={32} strokeWidth={1.4} /></span>

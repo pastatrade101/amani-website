@@ -70,6 +70,7 @@ import { errorMiddleware } from './middleware/error.middleware';
 import { notFoundMiddleware } from './middleware/not-found.middleware';
 import { publicCache } from './middleware/public-cache.middleware';
 import { sendSuccess } from './utils/api-response';
+import { isTrustedSsrRead } from './utils/ssr-read';
 
 const app = express();
 
@@ -89,15 +90,6 @@ app.use(
     credentials: true
   })
 );
-app.use(
-  rateLimit({
-    windowMs: env.RATE_LIMIT_WINDOW_MS,
-    limit: env.RATE_LIMIT_MAX,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) => req.method === 'OPTIONS' || req.path === '/api/health'
-  })
-);
 // Meta sends the webhook verify token as a query parameter, and morgan logs
 // the full URL — which wrote a live credential into the access log on every
 // subscription handshake. Redacted before the logger ever sees it.
@@ -106,6 +98,16 @@ morgan.token('url', (req) => {
   return url.replace(/([?&]hub\.verify_token=)[^&]*/i, '$1[redacted]');
 });
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+// The limiter comes after the logger, so its 429s show in the access log.
+app.use(
+  rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    limit: env.RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.method === 'OPTIONS' || req.path === '/api/health' || isTrustedSsrRead(req)
+  })
+);
 // Webhook signatures are an HMAC over the EXACT bytes the sender sent, so the
 // raw buffer is kept for those paths only — parsing and re-serialising JSON
 // changes key order and whitespace and would invalidate every signature.

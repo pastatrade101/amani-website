@@ -9,11 +9,14 @@
  const icons = [Route, Compass, HeartHandshake, ShieldCheck, Sparkles, Map];
  const brandText = (text?: string | null) => (text || '');
  const defaults = [
-  { title: 'Local knowledge. Personal connections.', text: 'Explore Tanzania with a team that knows its parks, people and hidden corners.', icon_url: '/images/icons-home/icon-local-knowledge.png' },
-  { title: 'A journey shaped around you', text: 'Your interests, your travel dates, your pace. Every detail thoughtfully brought together.', icon_url: '/images/icons-home/icon-planned.png' },
-  { title: 'Real people, every step of the way', text: 'From your first idea to your final transfer, our local team helps you travel with confidence.', icon_url: '/images/icons-home/icon-real-support.png' }
+  { title: 'Local knowledge. Personal connections.', text: 'Explore Tanzania with a team that knows its parks, people and hidden corners.' },
+  { title: 'A journey shaped around you', text: 'Your interests, your travel dates, your pace. Every detail thoughtfully brought together.' },
+  { title: 'Real people, every step of the way', text: 'From your first idea to your final transfer, our local team helps you travel with confidence.' }
  ];
- let reasons = $derived((Array.isArray(section.extra_data?.features) ? section.extra_data.features : defaults) as typeof defaults);
+ // Icon paths under /images/icons-home/ were never part of this site (they 404);
+ // those reasons use the built-in line icon instead.
+ const realIcon = (url?: string | null) => (url && !url.startsWith('/images/icons-home/') ? url : '');
+ let reasons = $derived(((Array.isArray(section.extra_data?.features) ? section.extra_data.features : defaults) as Array<{ title: string; text: string; icon_url?: string | null }>).map((r) => ({ ...r, icon_url: realIcon(r.icon_url) })));
 </script>
 <section id="why-key2africa" class="why-section">
  <div class="page-container why-grid">

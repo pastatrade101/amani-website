@@ -188,7 +188,7 @@
           footnote: 'That is why we start with your dates, travel style and priorities — not with a fixed package.',
           columns: [
             {
-              icon_url: '/images/icons-home/icon-big-choices.png',
+              icon_url: '',
               title: 'The big choices',
               items: [
                 'When to travel — migration timing, dry season, shoulder-season value, beach conditions and Kilimanjaro weather.',
@@ -198,7 +198,7 @@
               ]
             },
             {
-              icon_url: '/images/icons-home/icon-quiet-details.png',
+              icon_url: '',
               title: 'The quiet details',
               items: [
                 'Vehicle style, road time and where open-side game-drive vehicles make sense.',
@@ -251,12 +251,12 @@
           eyebrow: 'Why Key2africa',
           title_highlight: 'Tanzania',
           features: [
-            { icon_url: '/images/icons-home/icon-planned.png', title: 'Planned Around Your Trip', text: 'We do not force every traveller into the same route. Safari, Zanzibar, Kilimanjaro, culture and beach can be shaped around what you actually want.' },
-            { icon_url: '/images/icons-home/icon-local-knowledge.png', title: 'Local Knowledge, Real Experience', text: 'We understand the parks, roads, seasons, lodge areas, domestic flights and beach regions because this is where we work.' },
-            { icon_url: '/images/icons-home/icon-real-support.png', title: 'Real Support, Real People', text: 'From first enquiry to final drop-off, you speak with people who know your route and can help when plans need adjusting.' },
-            { icon_url: '/images/icons-home/icon-transparent-planning.png', title: 'Transparent Planning', text: 'We explain what affects cost — lodges, park fees, transfers, domestic flights, route style and comfort level — before you confirm.' },
-            { icon_url: '/images/icons-home/icon-we-care.png', title: 'We Actually Care', text: 'Tanzania is our home. The goal is not to sell the longest trip. It is to help you experience the country properly.' },
-            { icon_url: '/images/icons-home/icon-connected.png', title: 'Connected From Start to Finish', text: 'Safari, Zanzibar, Kilimanjaro, culture, airport pickups, domestic flights, guides and transfers are planned as one connected journey.' }
+            { icon_url: '', title: 'Planned Around Your Trip', text: 'We do not force every traveller into the same route. Safari, Zanzibar, Kilimanjaro, culture and beach can be shaped around what you actually want.' },
+            { icon_url: '', title: 'Local Knowledge, Real Experience', text: 'We understand the parks, roads, seasons, lodge areas, domestic flights and beach regions because this is where we work.' },
+            { icon_url: '', title: 'Real Support, Real People', text: 'From first enquiry to final drop-off, you speak with people who know your route and can help when plans need adjusting.' },
+            { icon_url: '', title: 'Transparent Planning', text: 'We explain what affects cost — lodges, park fees, transfers, domestic flights, route style and comfort level — before you confirm.' },
+            { icon_url: '', title: 'We Actually Care', text: 'Tanzania is our home. The goal is not to sell the longest trip. It is to help you experience the country properly.' },
+            { icon_url: '', title: 'Connected From Start to Finish', text: 'Safari, Zanzibar, Kilimanjaro, culture, airport pickups, domestic flights, guides and transfers are planned as one connected journey.' }
           ]
         }
       }
@@ -802,17 +802,17 @@
   };
 
   const defaultWhyFeatures = (): WhyFeatureRow[] => [
-    { icon_url: '/images/icons-home/icon-planned.png', title: 'Planned Around Your Trip', text: 'We do not force every traveller into the same route. Safari, Zanzibar, Kilimanjaro, culture and beach can be shaped around what you actually want.' },
-    { icon_url: '/images/icons-home/icon-local-knowledge.png', title: 'Local Knowledge, Real Experience', text: 'We understand the parks, roads, seasons, lodge areas, domestic flights and beach regions because this is where we work.' },
-    { icon_url: '/images/icons-home/icon-real-support.png', title: 'Real Support, Real People', text: 'From first enquiry to final drop-off, you speak with people who know your route and can help when plans need adjusting.' },
-    { icon_url: '/images/icons-home/icon-transparent-planning.png', title: 'Transparent Planning', text: 'We explain what affects cost — lodges, park fees, transfers, domestic flights, route style and comfort level — before you confirm.' },
-    { icon_url: '/images/icons-home/icon-we-care.png', title: 'We Actually Care', text: 'Tanzania is our home. The goal is not to sell the longest trip. It is to help you experience the country properly.' },
-    { icon_url: '/images/icons-home/icon-connected.png', title: 'Connected From Start to Finish', text: 'Safari, Zanzibar, Kilimanjaro, culture, airport pickups, domestic flights, guides and transfers are planned as one connected journey.' }
+    { icon_url: '', title: 'Planned Around Your Trip', text: 'We do not force every traveller into the same route. Safari, Zanzibar, Kilimanjaro, culture and beach can be shaped around what you actually want.' },
+    { icon_url: '', title: 'Local Knowledge, Real Experience', text: 'We understand the parks, roads, seasons, lodge areas, domestic flights and beach regions because this is where we work.' },
+    { icon_url: '', title: 'Real Support, Real People', text: 'From first enquiry to final drop-off, you speak with people who know your route and can help when plans need adjusting.' },
+    { icon_url: '', title: 'Transparent Planning', text: 'We explain what affects cost — lodges, park fees, transfers, domestic flights, route style and comfort level — before you confirm.' },
+    { icon_url: '', title: 'We Actually Care', text: 'Tanzania is our home. The goal is not to sell the longest trip. It is to help you experience the country properly.' },
+    { icon_url: '', title: 'Connected From Start to Finish', text: 'Safari, Zanzibar, Kilimanjaro, culture, airport pickups, domestic flights, guides and transfers are planned as one connected journey.' }
   ];
 
   const defaultAdvisorColumns = (): AdvisorColumnRow[] => [
     {
-      icon_url: '/images/icons-home/icon-big-choices.png',
+      icon_url: '',
       title: 'The big choices',
       items: [
         'When to travel — migration timing, dry season, shoulder-season value, beach conditions and Kilimanjaro weather.',
@@ -822,7 +822,7 @@
       ]
     },
     {
-      icon_url: '/images/icons-home/icon-quiet-details.png',
+      icon_url: '',
       title: 'The quiet details',
       items: [
         'Vehicle style, road time and where open-side game-drive vehicles make sense.',

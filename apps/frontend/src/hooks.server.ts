@@ -5,6 +5,7 @@ import { keepPageFresh } from '$lib/page-cache';
 import { proxyTranslation } from '$lib/server/gtranslate';
 import { translationRoute } from '$lib/translation-proxy';
 
+const READS = new Set(['GET', 'HEAD']);
 const apiBase = () => (env.API_BASE_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
 
 /** The visitor's address, or '' where there is none (some development requests). */
@@ -25,14 +26,21 @@ function visitorAddress(event: { getClientAddress: () => string }): string {
  * forwards the address.
  */
 export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
-	if (new URL(request.url).origin === new URL(apiBase()).origin && !request.headers.has('x-forwarded-for')) {
-		const address = visitorAddress(event);
-		if (address) {
+	if (new URL(request.url).origin === new URL(apiBase()).origin) {
+		const add: Record<string, string> = {};
+		const address = request.headers.has('x-forwarded-for') ? '' : visitorAddress(event);
+		if (address) add['x-forwarded-for'] = address;
+		// The render's reads skip the API's global per-address limit (SSR_READ_KEY,
+		// shared with the API). The browser's own /api calls never pass through
+		// here, so they never carry it.
+		const key = env.SSR_READ_KEY;
+		if (key && READS.has(request.method)) add['x-ssr-key'] = key;
+		if (Object.keys(add).length) {
 			try {
-				request.headers.set('x-forwarded-for', address);
+				for (const [name, value] of Object.entries(add)) request.headers.set(name, value);
 			} catch {
 				const headers = new Headers(request.headers);
-				headers.set('x-forwarded-for', address);
+				for (const [name, value] of Object.entries(add)) headers.set(name, value);
 				request = new Request(request, { headers });
 			}
 		}
@@ -40,7 +48,6 @@ export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
 	return fetch(request);
 };
 
-const READS = new Set(['GET', 'HEAD']);
 // Bot probes and framework files: no redirect lookup and no log line.
 const IGNORED = /^\/(?:_app|api|admin|wp-admin|wp-includes|wp-login|xmlrpc|\.well-known)(?:[/.]|$)|\.(?:php|env|asp|aspx|cgi|ini|sql|bak)$/i;
 
@@ -57,6 +64,7 @@ async function cmsRedirect(path: string, host: string, address: string): Promise
 		const base = apiBase();
 		const headers: Record<string, string> = { accept: 'application/json' };
 		if (address) headers['x-forwarded-for'] = address;
+		if (env.SSR_READ_KEY) headers['x-ssr-key'] = env.SSR_READ_KEY;
 		// Editors may have typed the old path with or without its trailing slash.
 		const variants = [...new Set([path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`])].filter(Boolean);
 		for (const variant of variants) {
@@ -93,10 +101,17 @@ async function cmsRedirect(path: string, host: string, address: string): Promise
  * On every response: no MIME sniffing and only the origin sent onward as the
  * referrer. The CMS is never indexed, whatever links to it.
  */
-function setSafetyHeaders(headers: Headers, pathname: string) {
+function setSafetyHeaders(headers: Headers, pathname: string, status = 200) {
 	try {
 		if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff');
 		if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+		// HTTPS only from now on (this host; subdomains are left alone), no framing
+		// by other sites, and no camera, microphone or location for any embed.
+		if (!headers.has('strict-transport-security')) headers.set('strict-transport-security', 'max-age=31536000');
+		if (!headers.has('x-frame-options')) headers.set('x-frame-options', 'SAMEORIGIN');
+		if (!headers.has('permissions-policy')) headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+		// A page that could not load for a moment: tell crawlers when to come back.
+		if (status === 503 && !headers.has('retry-after')) headers.set('retry-after', '120');
 		if (/^\/admin(\/|$)/.test(pathname)) headers.set('x-robots-tag', 'noindex, nofollow');
 	} catch {
 		// Some responses (redirects from fetch) carry immutable headers.
@@ -137,7 +152,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 	// Translated copies must not outlive a deploy (lib/page-cache).
 	keepPageFresh(response.headers, request);
-	setSafetyHeaders(response.headers, url.pathname);
+	setSafetyHeaders(response.headers, url.pathname, response.status);
 	if (!read || response.status !== 404 || IGNORED.test(url.pathname)) return response;
 
 	const cms = await cmsRedirect(url.pathname, url.host, visitorAddress(event));
