@@ -1,3 +1,4 @@
+import { SignatureCard, signatureCardText } from './signature-card';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Sql } from './db';
@@ -37,6 +38,8 @@ export const AccountFields = z.object({
   smtpSecurity: Security,
   syncWindow: z.enum(SYNC_WINDOWS).default('90d'),
   signatureText: z.string().max(4000).default(''),
+  /** The designed signature; null removes it. When set, signatureText becomes its plain-text twin. */
+  signatureCard: SignatureCard.nullable().optional(),
 });
 
 export const CreateAccountInput = AccountFields.extend({
@@ -78,6 +81,7 @@ export interface PublicAccount {
   nextSyncAt: Date;
   isDefault: boolean;
   signatureText: string;
+  signatureCard: SignatureCard | null;
   capabilities: string[];
   createdAt: Date;
   /** What the signed-in person may do with it. */
@@ -92,7 +96,7 @@ export interface PublicAccount {
 const PUBLIC_COLUMNS = (db: Sql) => db`
   a.id, a.provider, a.display_name, a.email_address, a.username, a.imap_host, a.imap_port, a.imap_security,
   a.smtp_host, a.smtp_port, a.smtp_security, a.sync_window, a.sync_since::text as sync_since, a.status, a.last_error, a.last_error_at,
-  a.last_synced_at, a.next_sync_at, a.is_default, a.signature_text, a.capabilities, a.created_at,
+  a.last_synced_at, a.next_sync_at, a.is_default, a.signature_text, a.signature_card, a.capabilities, a.created_at,
   (a.sync_lease_until is not null and a.sync_lease_until > now()) as syncing,
   coalesce((select bool_and(f.backfill_done) from mail_folders f where f.account_id = a.id and f.removed_at is null and f.selectable), false) as backfill_done,
   coalesce((select sum(f.unread)::int from mail_folders f where f.account_id = a.id and f.special_use = 'inbox'), 0) as unread`;
@@ -259,10 +263,11 @@ export async function createAccount(db: Sql, keys: MailKeys | null, input: Creat
       const { n } = await one(t<{ n: number }[]>`select count(*)::int as n from mail_accounts`);
       await t`
         insert into mail_accounts (id, display_name, email_address, username, secret, imap_host, imap_port, imap_security,
-                                   smtp_host, smtp_port, smtp_security, sync_window, sync_since, is_default, signature_text, created_by)
+                                   smtp_host, smtp_port, smtp_security, sync_window, sync_since, is_default, signature_text, signature_card, created_by)
         values (${id}, ${input.displayName}, ${input.emailAddress}, ${input.username}, ${secret}, ${servers.imapHost!}, ${input.imapPort},
                 ${input.imapSecurity}, ${servers.smtpHost!}, ${input.smtpPort}, ${input.smtpSecurity}, ${input.syncWindow},
-                ${sinceFor(input.syncWindow, ctx.today)}, ${n === 0}, ${input.signatureText}, ${ctx.userId})`;
+                ${sinceFor(input.syncWindow, ctx.today)}, ${n === 0}, ${input.signatureCard ? signatureCardText(input.signatureCard) : input.signatureText},
+                ${input.signatureCard ? t.json(input.signatureCard as never) : null}, ${ctx.userId})`;
       await audit(t, {
         actor: ctx.actor, action: 'mail.account_created', entityType: 'mail_account', entityId: id,
         data: { imap_host: servers.imapHost, smtp_host: servers.smtpHost, sync_window: input.syncWindow }, requestId: ctx.requestId, ip: ctx.ip,
@@ -292,6 +297,10 @@ export async function updateAccount(db: Sql, keys: MailKeys | null, id: string, 
     if (input.smtpPort !== undefined) set.smtp_port = input.smtpPort;
     if (input.smtpSecurity !== undefined) set.smtp_security = input.smtpSecurity;
     if (input.signatureText !== undefined) set.signature_text = input.signatureText;
+    if (input.signatureCard !== undefined) {
+      set.signature_card = input.signatureCard ? t.json(input.signatureCard as never) : null;
+      if (input.signatureCard) set.signature_text = signatureCardText(input.signatureCard);
+    }
     if (input.password) set.secret = sealSecret(requireKeys(keys), id, { password: input.password });
     const connChanged = ['username', 'imap_host', 'imap_port', 'imap_security', 'smtp_host', 'smtp_port', 'smtp_security', 'secret'].some((k) => k in set);
     if (connChanged) Object.assign(set, { status: 'pending', last_error: null, last_error_at: null, failures: 0, next_sync_at: new Date() });

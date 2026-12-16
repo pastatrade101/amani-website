@@ -30,6 +30,8 @@ export interface MailAccount {
   is_default: boolean;
   syncing: boolean;
   signature_text: string;
+  /** True when the mailbox sends the designed signature card in place of its plain signature. */
+  designed_signature?: boolean;
   /** Only in the CMS shape; read as "done" when absent. */
   backfill_done?: boolean;
   can_manage?: boolean;
@@ -37,6 +39,7 @@ export interface MailAccount {
 
 /** A mailbox with its server settings, for managers (GET /mail/accounts/:id). Never a password. */
 export interface MailAccountSettings extends MailAccount {
+  signature_card?: SignatureCard | null;
   username: string;
   imap_host: string;
   imap_port: number;
@@ -292,6 +295,8 @@ export interface AccountBody {
   smtp_security: Security;
   sync_window: SyncWindow;
   signature_text: string;
+  /** The designed signature; null removes it. */
+  signature_card?: SignatureCard | null;
 }
 
 // ── errors ──────────────────────────────────────────────────────────────────
@@ -486,3 +491,48 @@ export const DEFAULT_WINDOWS: MailSetup['windows'] = [
   { value: '365d', label: 'Last 12 months' },
   { value: 'all', label: 'Everything' }
 ];
+
+// ── designed signature ──────────────────────────────────────────────────────
+
+/** The branded card sent under mail from a mailbox. The API builds its HTML; links must be full https addresses. */
+export interface SignatureCard {
+  name: string;
+  role: string;
+  logo_url: string;
+  website_url: string;
+  whatsapp_url: string;
+  reviews_url: string;
+  plan_url: string;
+  packages_url: string;
+  countries: string;
+  banner_text: string;
+  banner_link_text: string;
+  banner_url: string;
+  office_address: string;
+  directions_url: string;
+  instagram_url: string;
+  facebook_url: string;
+}
+
+const SITE = 'https://www.key2africasafaris.com';
+const WHATSAPP = 'https://wa.me/255743900014';
+
+/** A new card, filled with Key2africa's own links (Settings → Contact and Social, the site's pages). */
+export const defaultSignatureCard = (name = ''): SignatureCard => ({
+  name,
+  role: 'Key2africa Safaris',
+  logo_url: 'https://media.key2africasafaris.com/media/b532014b-2672-455e-8306-28d5ad5d0a06.png',
+  website_url: SITE,
+  whatsapp_url: WHATSAPP,
+  reviews_url: 'https://www.tripadvisor.com/Attraction_Review-g297913-d26997963-Reviews-Key2Africa_Safaris-Arusha_Arusha_Region.html',
+  plan_url: `${SITE}/plan-my-trip`,
+  packages_url: `${SITE}/tours`,
+  countries: 'Tanzania • Kenya • Uganda • Rwanda • Zanzibar',
+  banner_text: 'Now planning 2027/28 Great Migration Safaris',
+  banner_link_text: 'Ask us',
+  banner_url: `${WHATSAPP}?text=${encodeURIComponent('Hello, I would like to ask about a 2027/28 Great Migration safari.')}`,
+  office_address: 'House 01, Miami Road, Sanawari\nArusha 23101, Tanzania',
+  directions_url: 'https://www.google.com/maps/search/?api=1&query=House+01+Miami+Road+Sanawari+Arusha+Tanzania',
+  instagram_url: 'https://www.instagram.com/key2africasafaris/',
+  facebook_url: 'https://www.facebook.com/key2africasafaris/'
+});

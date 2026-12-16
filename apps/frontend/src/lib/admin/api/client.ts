@@ -12,6 +12,7 @@ import type {
   LinkedThread,
   LinkView,
   MailAccountSettings,
+  SignatureCard,
   MailAction,
   MailAssignee,
   MailContact,
@@ -885,6 +886,9 @@ export const api = {
     updateAccount: (id: string, body: Partial<AccountBody>) =>
       mailRequest<{ account: MailAccountSettings }>(`/mail/accounts/${id}`, { method: 'PATCH', body }),
     removeAccount: (id: string) => mailRequest<null>(`/mail/accounts/${id}`, { method: 'DELETE' }),
+    /** The designed signature as it will be sent: HTML for the preview and its plain-text twin. */
+    signaturePreview: (card: SignatureCard) =>
+      mailRequest<{ html: string; text: string }>('/mail/accounts/signature-preview', { method: 'POST', body: { card } }),
     makeDefault: (id: string) => mailRequest<{ ok: boolean }>(`/mail/accounts/${id}/default`, { method: 'POST', body: {} }),
     setPaused: (id: string, paused: boolean) =>
       mailRequest<{ account?: MailAccountSettings }>(`/mail/accounts/${id}/state`, { method: 'POST', body: { paused } }),

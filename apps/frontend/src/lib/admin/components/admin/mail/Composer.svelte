@@ -335,6 +335,9 @@
           <span class="sr-only">Message</span>
           <textarea bind:this={body} class="mt-1 min-h-[16rem] w-full resize-y border-0 bg-transparent px-1 py-2 text-sm leading-relaxed text-ink shadow-none outline-none focus:ring-0" rows="14" bind:value={bodyText}></textarea>
         </label>
+        {#if account?.designed_signature && bodyText.includes(sigOf(accountId).trim())}
+          <p class="px-1 text-xs text-ink/55">The signature is sent as this mailbox’s designed card. Edit or remove it here to send plain text instead.</p>
+        {/if}
 
         {#if uploads.length || forwards.length}
           <ul class="flex flex-wrap gap-2" aria-label="Attachments">

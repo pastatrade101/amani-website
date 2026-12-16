@@ -29,6 +29,8 @@ import { createMailWorker, type MailWorker } from '../worker';
  */
 
 const MIGRATION = join(__dirname, '../../../../../database/migrations/2026-12-09-mailboxes.sql');
+/** Later mail migrations, applied in order after the first. */
+const LATER = ['2026-12-16-mail-signature-card.sql'].map((f) => join(__dirname, '../../../../../database/migrations', f));
 
 const STUB = `
 create extension if not exists pgcrypto;
@@ -204,6 +206,11 @@ export async function startMailTest(): Promise<MailTestContext> {
       const migration = await readFile(MIGRATION, 'utf8');
       await setup.unsafe(migration);
       await setup.unsafe(migration);
+      for (const file of LATER) {
+        const later = await readFile(file, 'utf8');
+        await setup.unsafe(later);
+        await setup.unsafe(later);
+      }
     } finally {
       await setup.end();
     }

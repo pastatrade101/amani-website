@@ -31,6 +31,7 @@
     PRESETS,
     SECURITY_LABEL,
     WINDOW_LABEL,
+    defaultSignatureCard,
     errorText,
     isNotSetUp,
     longWhen,
@@ -45,6 +46,7 @@
     type MailTemplate,
     type PresetKey,
     type Security,
+    type SignatureCard,
     type SyncWindow
   } from '$lib/admin/mail';
   import MailConfirm from '$lib/admin/components/admin/mail/MailConfirm.svelte';
@@ -128,6 +130,40 @@
   let editing = $state<Row | null>(null);
   let preset = $state<PresetKey>(PRESETS[0].key);
   let f = $state(blank());
+
+  // ── designed signature ──────────────────────────────────────────────────
+  let useCard = $state(false);
+  let sig = $state<SignatureCard>(defaultSignatureCard());
+  let cardPreview = $state<{ html: string; text: string } | null>(null);
+  let cardErrors = $state<Record<string, string>>({});
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
+  // The preview comes from the API, so it is exactly what will be sent.
+  $effect(() => {
+    if (!useCard) return;
+    const snapshot = $state.snapshot(sig);
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(async () => {
+      try {
+        cardPreview = (await api.mail.signaturePreview(snapshot)).data;
+        cardErrors = {};
+      } catch (e) {
+        const list = ((e as { errors?: unknown[] } | null)?.errors ?? []) as { path?: (string | number)[]; message?: string }[];
+        cardErrors = Object.fromEntries(list.filter((i) => i.path?.length && i.message).map((i) => [String(i.path!.at(-1)), i.message!]));
+      }
+    }, 350);
+    return () => clearTimeout(previewTimer);
+  });
+  const CARD_LINKS: [keyof SignatureCard, string][] = [
+    ['website_url', 'Website'],
+    ['whatsapp_url', 'WhatsApp link'],
+    ['reviews_url', 'Reviews link'],
+    ['plan_url', 'Plan a Safari link'],
+    ['packages_url', 'View Packages link'],
+    ['directions_url', 'Directions link'],
+    ['instagram_url', 'Instagram'],
+    ['facebook_url', 'Facebook'],
+    ['logo_url', 'Logo image']
+  ];
   let usernameTouched = $state(false);
   let fieldErrors = $state<Record<string, string>>({});
   let formError = $state<string | null>(null);
@@ -156,6 +192,7 @@
 
   function reset() {
     fieldErrors = {};
+    cardErrors = {};
     formError = null;
     test = null;
   }
@@ -164,6 +201,9 @@
     editing = null;
     preset = PRESETS[0].key;
     f = blank();
+    useCard = false;
+    sig = defaultSignatureCard();
+    cardPreview = null;
     usernameTouched = false;
     reset();
     formDialog?.showModal();
@@ -193,6 +233,9 @@
       sync_window: a.sync_window ?? '90d',
       signature_text: a.signature_text ?? ''
     };
+    useCard = !!a.signature_card;
+    sig = { ...defaultSignatureCard(a.display_name), ...(a.signature_card ?? {}) };
+    cardPreview = null;
     usernameTouched = true;
     reset();
     formDialog?.showModal();
@@ -247,12 +290,15 @@
   function showError(e: unknown) {
     const list = ((e as { errors?: unknown[] } | null)?.errors ?? []) as { path?: (string | number)[]; field?: string; message?: string }[];
     const next: Record<string, string> = {};
+    const nextCard: Record<string, string> = {};
     for (const item of list) {
       const key = item.field ?? (item.path?.length ? String(item.path.at(-1)) : '');
-      if (key && FIELD_NAMES.has(key) && item.message) next[key] = item.message;
+      if (item.path?.[0] === 'signature_card' && key && item.message) nextCard[key] = item.message;
+      else if (key && FIELD_NAMES.has(key) && item.message) next[key] = item.message;
     }
     fieldErrors = next;
-    formError = Object.keys(next).length ? 'Check the fields marked below.' : errorText(e);
+    cardErrors = nextCard;
+    formError = Object.keys(next).length || Object.keys(nextCard).length ? 'Check the fields marked below.' : errorText(e);
   }
 
   async function runTest() {
@@ -295,6 +341,7 @@
       smtp_security: f.smtp_security,
       sync_window: f.sync_window,
       signature_text: f.signature_text,
+      signature_card: useCard ? $state.snapshot(sig) : null,
       // Left empty on an edit, the stored password stays.
       ...(f.password ? { password: f.password } : {})
     };
@@ -663,11 +710,82 @@
         <p class="text-xs text-ink/55">Newest first. New mail always comes in; this only sets how far back the first reading goes.</p>
       </fieldset>
 
-      <label class="grid gap-1">
-        <span class={labelText}>Signature</span>
-        <textarea class={area} rows="4" maxlength="4000" bind:value={f.signature_text} placeholder={'Kind regards,\nKey2africa Safaris'}></textarea>
-        <span class="text-xs text-ink/55">Added under new messages and replies from this mailbox.</span>
-      </label>
+      <fieldset class="grid gap-3">
+        <legend class="mb-1 text-sm font-semibold text-ink">Signature</legend>
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm text-ink">
+          <input type="checkbox" bind:checked={useCard} class="mt-0.5 accent-[#38332c]" />
+          <span><span class="font-medium">Use the designed signature card</span><span class="block text-xs text-ink/55">Logo, contact links, planning links, office and social icons, sent under new messages and replies.</span></span>
+        </label>
+
+        {#if useCard}
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="grid gap-1">
+              <span class={labelText}>Name</span>
+              <input class={field} maxlength="80" bind:value={sig.name} placeholder="Amani Mahewa" />
+              {#if cardErrors.name}<span class="text-xs text-red-700">{cardErrors.name}</span>{/if}
+            </label>
+            <label class="grid gap-1">
+              <span class={labelText}>Role</span>
+              <input class={field} maxlength="120" bind:value={sig.role} placeholder="Managing Director · Key2africa Safaris" />
+            </label>
+          </div>
+          <label class="grid gap-1">
+            <span class={labelText}>Office address</span>
+            <textarea class={area} rows="2" maxlength="240" bind:value={sig.office_address}></textarea>
+            <span class="text-xs text-ink/55">Two lines read best. Leave empty to drop the office panel.</span>
+          </label>
+          <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+            <label class="grid gap-1">
+              <span class={labelText}>News line</span>
+              <input class={field} maxlength="120" bind:value={sig.banner_text} />
+            </label>
+            <label class="grid gap-1">
+              <span class={labelText}>Its button</span>
+              <input class={field} maxlength="30" bind:value={sig.banner_link_text} />
+            </label>
+          </div>
+          <label class="grid gap-1">
+            <span class={labelText}>Countries</span>
+            <input class={field} maxlength="160" bind:value={sig.countries} />
+          </label>
+          <details class="rounded-lg border border-ink/10 px-3 py-2" open={CARD_LINKS.some(([k]) => cardErrors[k]) || !!cardErrors.banner_url}>
+            <summary class="cursor-pointer text-sm font-medium text-ink">Links</summary>
+            <div class="mt-3 grid gap-3">
+              {#each [...CARD_LINKS, ['banner_url', 'News line link'] as [keyof SignatureCard, string]] as [key, label] (key)}
+                <label class="grid gap-1">
+                  <span class={labelText}>{label}</span>
+                  <input class={field} type="url" maxlength="600" spellcheck="false" bind:value={sig[key]} />
+                  {#if cardErrors[key]}<span class="text-xs text-red-700">{cardErrors[key]}</span>{/if}
+                </label>
+              {/each}
+              <p class="text-xs text-ink/55">Leave a link empty to leave its line or icon out.</p>
+            </div>
+          </details>
+
+          <div class="grid gap-1">
+            <span class={labelText}>Preview</span>
+            {#if cardPreview}
+              <iframe
+                title="Signature preview"
+                class="w-full rounded-lg border border-ink/10 bg-white"
+                style="height: 30rem"
+                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                srcdoc={`<!doctype html><html><head><meta charset="utf-8"><base target="_blank"></head><body style="margin:16px;background:#fff">${cardPreview.html}</body></html>`}
+              ></iframe>
+              <span class="text-xs text-ink/55">Mail apps that block pictures until asked still show every word and link. The plain-text part of each email reads:</span>
+              <pre class="whitespace-pre-wrap rounded-lg bg-sand/40 px-3 py-2 text-xs text-ink/80">{cardPreview.text}</pre>
+            {:else}
+              <p class="text-sm text-ink/55">Building the preview…</p>
+            {/if}
+          </div>
+        {:else}
+          <label class="grid gap-1">
+            <span class="sr-only">Plain signature</span>
+            <textarea class={area} rows="4" maxlength="4000" bind:value={f.signature_text} placeholder={'Kind regards,\nKey2africa Safaris'}></textarea>
+            <span class="text-xs text-ink/55">Added under new messages and replies from this mailbox.</span>
+          </label>
+        {/if}
+      </fieldset>
 
       {#if formError}<p class="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert"><CircleAlert size={16} class="mt-0.5 shrink-0" />{formError}</p>{/if}
     </div>

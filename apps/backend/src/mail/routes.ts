@@ -1,3 +1,4 @@
+import { SignatureCard, signatureCardText, signatureHtml } from './signature-card';
 import express, { Router, type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import multer from 'multer';
@@ -51,7 +52,7 @@ import {
   unlinkThread,
   updateThread,
 } from './links';
-import { cancelQueued, ComposeInput, discardDraft, queueSend, retrySend, saveDraft } from './outbox';
+import { cancelQueued, ComposeInput, discardDraft, queueSend, retrySend, saveDraft, signatureAssets } from './outbox';
 import type { MailProvider } from './provider';
 import { getThread, listFolders, listThreads, messagesOfThreads, readAttachment, siteMailboxes, suggestContacts, ThreadQuery, visibleMessages } from './read';
 import type { MailKeys } from './secrets';
@@ -146,10 +147,11 @@ export const accountOut = (a: PublicAccount) => ({
   is_default: a.isDefault,
   syncing: a.syncing,
   signature_text: a.signatureText,
+  designed_signature: !!a.signatureCard,
 });
 
 /** A mailbox with its settings, for managers only. Still no password: PublicAccount has no such field. */
-const accountFull = (a: PublicAccount) => toSnake(a);
+const accountFull = (a: PublicAccount) => ({ ...(toSnake(a) as Record<string, unknown>), designed_signature: !!a.signatureCard });
 
 const ActionInput = z.object({
   action: z.enum(['read', 'unread', 'flag', 'unflag', 'archive', 'trash', 'delete', 'move', 'spam', 'not_spam']),
@@ -319,6 +321,17 @@ export function createMailRouter(deps: MailRouterDeps): Router {
         data: { imap_host: body.imapHost, smtp_host: body.smtpHost, incoming: out.incoming.ok, outgoing: out.outgoing.ok },
       });
       ok(res, toSnake(out));
+    }),
+  );
+
+  /** The designed signature as it will be sent: HTML for the preview, and its plain-text twin. */
+  router.post(
+    '/accounts/signature-preview',
+    manage,
+    limit(120, 60),
+    h(async (req, res) => {
+      const card = parseSnake(SignatureCard, (req.body as { card?: unknown } | undefined)?.card);
+      ok(res, { html: signatureHtml(card, signatureAssets()), text: signatureCardText(card) });
     }),
   );
 

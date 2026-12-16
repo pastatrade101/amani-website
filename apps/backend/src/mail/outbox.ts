@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import { randomUUID } from 'node:crypto';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { z } from 'zod';
@@ -11,7 +12,11 @@ import { queue } from './actions';
 import { ADDRESS, replyReferences, snippetOf } from './mime';
 import { MailSendError, type MailProvider, type MailSession, type RemoteAddress } from './provider';
 import { textToHtml } from './sanitize';
+import { composeHtml, type SignatureCard } from './signature-card';
 import type { MailKeys } from './secrets';
+
+/** Where the signature card's icons are served: the public website (first FRONTEND_URL). */
+export const signatureAssets = () => env.FRONTEND_URL.split(',')[0]!.trim();
 import { refreshThreads, resolveThread } from './sync';
 
 /*
@@ -93,7 +98,8 @@ interface Ctx {
 }
 
 async function prepare(t: Sql, input: ComposeInput, userId: string) {
-  const account = await maybeOne(t<{ id: string; emailAddress: string }[]>`select id, email_address from mail_accounts where id = ${input.accountId}`);
+  const account = await maybeOne(t<{ id: string; emailAddress: string; signatureText: string; signatureCard: SignatureCard | null }[]>`
+    select id, email_address, signature_text, signature_card from mail_accounts where id = ${input.accountId}`);
   if (!account) throw notFound('Mailbox');
   let parent: { id: string; threadId: string; rfcMessageId: string | null; referencesIds: string[]; inReplyTo: string | null } | undefined;
   if (input.replyToMessageId) {
@@ -137,7 +143,7 @@ export async function queueSend(db: Sql, input: ComposeInput, ctx: Ctx): Promise
       bcc_list: t.json(input.bcc as never),
       subject: input.subject,
       body_text: input.bodyText,
-      body_html: textToHtml(input.bodyText),
+      body_html: composeHtml(input.bodyText, account.signatureText, account.signatureCard, signatureAssets()),
       upload_ids: input.uploadIds,
       forward_attachment_ids: input.forwardAttachmentIds,
       in_reply_to: input.mode === 'forward' ? null : (parent?.rfcMessageId ?? null),
@@ -186,7 +192,7 @@ export async function saveDraft(db: Sql, input: ComposeInput, ctx: Ctx): Promise
       bcc_list: t.json(input.bcc as never),
       subject: input.subject,
       body_text: input.bodyText,
-      body_html: textToHtml(input.bodyText),
+      body_html: composeHtml(input.bodyText, account.signatureText, account.signatureCard, signatureAssets()),
       upload_ids: input.uploadIds,
       forward_attachment_ids: input.forwardAttachmentIds,
       in_reply_to: input.mode === 'forward' ? null : (parent?.rfcMessageId ?? null),
