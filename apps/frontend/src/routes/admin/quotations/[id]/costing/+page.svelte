@@ -347,7 +347,7 @@
                         {#if line.kind === 'hotel'}
                           {#each catalog.lodges as l (l.id)}<option value={l.id}>{l.name}{l.destination ? `, ${l.destination}` : ''}{l.seasons.length ? '' : ' (no rates)'}</option>{/each}
                         {:else if line.kind === 'park'}
-                          {#each catalog.parks as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+                          {#each catalog.parks as p (p.id)}<option value={p.id}>{p.name}{p.rates.length ? '' : ' (no fees yet)'}</option>{/each}
                         {:else if line.kind === 'activity'}
                           {#each catalog.activities as a (a.id)}<option value={a.id}>{a.name}{a.costs.length ? '' : ' (no cost)'}</option>{/each}
                         {:else}

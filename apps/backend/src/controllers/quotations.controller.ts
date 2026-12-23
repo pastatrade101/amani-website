@@ -46,7 +46,7 @@ const SITE_URL = () => (process.env.PUBLIC_SITE_URL || process.env.FRONTEND_URL 
 /** Unguessable link token — 32 hex chars, not derived from the id. */
 const newToken = () => randomBytes(16).toString('hex');
 
-const newQuoteCode = () => `GFQ-${randomBytes(3).toString('hex').toUpperCase()}`;
+const newQuoteCode = () => `K2A-${randomBytes(3).toString('hex').toUpperCase()}`;
 
 /**
  * The builder's day-by-day costing: internal (rates, costs, markup), so it is

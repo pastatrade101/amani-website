@@ -131,7 +131,9 @@ export const ratesOverview = asyncHandler(async (req, res) => {
 
   // Park fees: every park with fees, and the entry fee for non-residents over the window.
   const parkRatesBy = groupBy(parkRates.rows, 'destination_id');
-  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys()]);
+  // Every destination can be picked as a park, so a quote can be laid out before its fees are entered
+  // (the row then says the fee is missing and links to Park Fees).
+  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys(), ...destinations.rows.map((d) => String(d.id))]);
   const authorityBy = new Map(parks.rows.map((p) => [String(p.destination_id), p.authority]));
   const parkList = [...parkIds].map((id) => {
     const all = (parkRatesBy.get(id) ?? []) as Row[];

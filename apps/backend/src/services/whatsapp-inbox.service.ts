@@ -311,12 +311,13 @@ export const contactByPhone = async (phone: string): Promise<WhatsAppContact | n
 /**
  * A quotation reference the traveller quoted back at us.
  *
- * The quote page prefills "…about quotation GFQ-XXXXXX", so when they tap
+ * The quote page prefills "…about quotation K2A-XXXXXX", so when they tap
  * through from a quotation the code arrives with their first message. Binding
  * the thread to that quotation is what stops the reply landing in the inbox as
- * an unrelated conversation the agent has to piece together.
+ * an unrelated conversation the agent has to piece together. Codes from
+ * before the K2A prefix (GFQ-) are still recognised.
  */
-export const QUOTE_CODE = /\bGFQ-[A-Z0-9]{4,12}\b/i;
+export const QUOTE_CODE = /\b(?:K2A|GFQ)-[A-Z0-9]{4,12}\b/i;
 
 /**
  * Payloads that mean "the traveller says they have paid".
