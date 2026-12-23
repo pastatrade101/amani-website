@@ -1,5 +1,6 @@
 import type { ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
 import type { LodgeRateSummary, LodgeRatesBody, LodgeRatesDetail } from '$lib/lodge-rates';
+import type { RateSettings, RatesOverview, ServiceRateBody } from '$lib/rates';
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/admin/config/env';
 import type { EntityTranslations, Language, TranslationRecord } from '$lib/admin/types';
@@ -799,6 +800,14 @@ export const api = {
     list: () => apiRequest<LodgeRateSummary[]>('/lodge-rates'),
     get: (lodgeId: string) => apiRequest<LodgeRatesDetail>(`/lodge-rates/${lodgeId}`),
     save: (lodgeId: string, body: LodgeRatesBody) => apiRequest<LodgeRatesDetail>(`/lodge-rates/${lodgeId}`, { method: 'PUT', body })
+  },
+  rates: {
+    overview: (season: string, year: number) =>
+      apiRequest<RatesOverview>(`/rates/overview?season=${encodeURIComponent(season)}&year=${year}`),
+    createService: (body: ServiceRateBody) => apiRequest<unknown>('/rates/services', { method: 'POST', body }),
+    updateService: (id: string, body: ServiceRateBody) => apiRequest<unknown>(`/rates/services/${id}`, { method: 'PUT', body }),
+    deleteService: (id: string) => apiRequest<unknown>(`/rates/services/${id}`, { method: 'DELETE' }),
+    saveSettings: (body: Omit<RateSettings, 'updated_at'>) => apiRequest<RateSettings>('/rates/settings', { method: 'PUT', body })
   },
   parkFees: {
     list: () => apiRequest<ParkSummary[]>('/park-fees'),

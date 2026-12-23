@@ -199,3 +199,17 @@
 .mail-dialog-md { width: min(42rem, calc(100vw - 1.5rem)); }
 .mail-dialog-lg { width: min(44rem, calc(100vw - 1.5rem)); }
 .mail-compose { width: min(46rem, calc(100vw - 1.5rem)); height: min(44rem, calc(100dvh - 2rem)); }
+
+/* Plain dropdowns: the browser's own arrow sits flush against the right edge.
+   Draw our own, inset, with room for it. The shadcn native select carries its
+   own icon (data-slot), and list boxes (multiple/size) have no arrow. */
+:is(.key2africa-admin,.key2africa-admin-surface) select:not([multiple]):not([size]):not([data-slot]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7263' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 16px;
+  text-overflow: ellipsis;
+}
