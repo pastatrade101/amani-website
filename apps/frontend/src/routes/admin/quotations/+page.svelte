@@ -14,7 +14,7 @@
    */
   import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/stores';
-  import { Edit, ExternalLink, FileText, History, Link as LinkIcon, MessageCircle, Plus, Search, Trash2 } from '@lucide/svelte';
+  import { Calculator, Edit, ExternalLink, FileText, History, Link as LinkIcon, MessageCircle, Plus, Search, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import { quotationMoney, quotationStatusChip, quotationStatusLabel, quotationStatusMeta } from '$lib/admin/quotations';
   import AdminEmptyState from '$lib/admin/components/admin/AdminEmptyState.svelte';
@@ -387,6 +387,7 @@
                     <CmsButton variant="ghost" class={iconButton} type="button" aria-label="Copy quotation link" onclick={() => copyLink(row)}><LinkIcon size={15} /></CmsButton>
                     <CmsButton variant="ghost" class={iconButton} type="button" aria-label="Open the traveller's quotation" onclick={() => openLink(row)}><ExternalLink size={15} /></CmsButton>
                     <CmsButton variant="ghost" class={iconButton} type="button" aria-label="Edit quotation" onclick={() => openEdit(row)}><Edit size={15} /></CmsButton>
+                    <a class={`${iconButton} inline-flex items-center justify-center`} href={`/admin/quotations/${row.id}/costing`} aria-label="Build the costing day by day" title="Build costing"><Calculator size={15} /></a>
                     <!-- Badged when the traveller is waiting on us, so the queue
                          is visible from the list rather than only once opened. -->
                     <span class="relative inline-flex">

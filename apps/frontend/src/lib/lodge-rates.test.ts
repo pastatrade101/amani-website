@@ -6,6 +6,10 @@ const sheet = (): RateSheet => ({
   currency: 'USD',
   source_reference: '',
   notes: '',
+  fee_zone: '',
+  fee_destination_id: '',
+  fee_service_rate_id: '',
+  fees_included: false,
   room_types: [{ key: 'std', name: 'Standard Tent' }],
   seasons: [
     { key: 'low', name: 'Low', valid_from: '2027-03-01', valid_to: '2027-05-31' },

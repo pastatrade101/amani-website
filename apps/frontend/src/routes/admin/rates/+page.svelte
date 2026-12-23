@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { Plus, Pencil, Trash2, ArrowRight } from '@lucide/svelte';
+  import { Plus, Pencil, Trash2, ArrowRight, Check } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
   import LoadingState from '$lib/admin/components/public/LoadingState.svelte';
@@ -19,7 +19,9 @@
     gridPrices,
     gridProblems,
     priceGrid,
+    readiness,
     seasonMonths,
+    type ReadyStep,
     type PriceGridRow,
     type RatesOverview,
     type ServiceBasis,
@@ -83,7 +85,39 @@
       const now = currentSeason(data.seasons);
       if (now) await choose(now.id);
     }
+    // Links from the checklist, the quotation builder and elsewhere: ?add=vehicle opens the add form, ?edit=<id> a rate.
+    const add = page.url.searchParams.get('add');
+    const edit = page.url.searchParams.get('edit');
+    if (data?.migrated && add && (SERVICE_CATEGORIES as readonly string[]).includes(add)) openEditor(null, add as ServiceCategory);
+    else if (data && edit) {
+      const rate = data.services.find((s) => s.id === edit);
+      if (rate) openEditor(rate);
+    }
   });
+
+  const steps = $derived(data ? readiness(data) : []);
+  const doneCount = $derived(steps.filter((s) => s.done).length);
+  const nextStep = $derived(steps.find((s) => !s.done) ?? null);
+  const runStep = (step: ReadyStep) => {
+    if (step.action === 'defaults') {
+      const box = document.getElementById('defaults-box');
+      box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box?.querySelector('input')?.focus({ preventScroll: true });
+    } else if (step.action?.startsWith('add:')) openEditor(null, step.action.slice(4) as ServiceCategory);
+  };
+  const DEFAULT_BASIS: Record<ServiceCategory, ServiceBasis> = {
+    vehicle: 'per_vehicle', transfer: 'per_vehicle', flight: 'per_person', meal: 'per_person', crater: 'per_vehicle', guide: 'per_day', area_fee: 'per_person', other: 'per_group'
+  };
+  const NAME_HINT: Record<ServiceCategory, string> = {
+    vehicle: 'For example Land Cruiser with driver guide, per day',
+    transfer: 'For example Kilimanjaro airport to Arusha',
+    flight: 'For example Arusha to Zanzibar, one way',
+    meal: 'For example Lunch box',
+    crater: 'For example Ngorongoro crater service fee',
+    area_fee: 'For example Burunge WMA fee, per guest per night',
+    guide: 'For example Walking guide',
+    other: 'What it is'
+  };
 
   const statusText = { full: 'All dates', partial: 'Some dates', none: 'No rates' } as const;
   const statusClass = { full: 'text-forest', partial: 'text-[#8a5a00]', none: 'text-ink/45' } as const;
@@ -122,17 +156,18 @@
   let notice = $state('');
   const problems = $derived([...(form.name.trim() ? [] : ['Name the rate.']), ...gridProblems(grid)]);
 
-  const openEditor = (rate: ServiceRate | null) => {
+  const openEditor = (rate: ServiceRate | null, category: ServiceCategory = 'vehicle') => {
     if (!data) return;
     editingId = rate?.id ?? null;
+    const isNew = !rate;
     form = {
       name: rate?.name ?? '',
-      category: rate?.category ?? 'vehicle',
-      basis: rate?.basis ?? 'per_vehicle',
+      category: rate?.category ?? category,
+      basis: rate?.basis ?? DEFAULT_BASIS[category],
       currency: rate?.currency ?? 'USD',
       supplier: rate?.supplier ?? '',
       notes: rate?.notes ?? '',
-      auto_fill: rate?.auto_fill ?? false,
+      auto_fill: rate?.auto_fill ?? (isNew && ['vehicle', 'meal'].includes(category) && !data.services.some((s) => s.category === category)),
       sort_order: rate?.sort_order ?? 0
     };
     grid = priceGrid(data.seasons, rate?.prices ?? []);
@@ -234,6 +269,31 @@
   {:else if loadError}
     <ErrorState message={loadError} />
   {:else if data}
+    <details class={card} open={doneCount < steps.length}>
+      <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 class="text-base font-semibold text-ink">Ready to quote</h2>
+        <span class="text-sm text-ink/60">{doneCount} of {steps.length} done</span>
+        {#if nextStep}<span class="text-sm text-ink/60">Next: <span class="font-medium text-ink">{nextStep.label}</span></span>{:else}<span class="text-sm text-forest">Everything the quotation builder needs is in place.</span>{/if}
+      </summary>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-ink/60">The quotation builder prices each day from these rates. Work down the list; each step opens the page where it is done. Quotes still work while steps are open: rows without a rate are flagged and can take a typed price.</p>
+      <ol class="mt-3 grid gap-px overflow-hidden rounded-lg border border-ink/10 bg-ink/10">
+        {#each steps as step, i (step.key)}
+          <li class={`grid gap-2 bg-surface px-3 py-3 sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:items-center ${step === nextStep ? 'bg-[#FFFAE8]' : ''}`}>
+            <span class={`grid size-7 place-items-center rounded-full text-xs font-semibold ${step.done ? 'bg-forest text-white' : 'border border-ink/20 text-ink/60'}`} aria-hidden="true">{#if step.done}<Check size={14} />{:else}{i + 1}{/if}</span>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">{step.label}{#if step.progress}<span class="ml-2 font-normal text-ink/55">{step.progress}</span>{/if}<span class="sr-only">{step.done ? ', done' : ', to do'}</span></p>
+              <p class="text-xs leading-5 text-ink/55">{step.hint}</p>
+            </div>
+            {#if step.href}
+              <a class={`${link} justify-self-start sm:justify-self-end`} href={step.href}>{step.cta} <ArrowRight size={14} /></a>
+            {:else}
+              <button type="button" class={`${link} justify-self-start disabled:text-ink/35 sm:justify-self-end`} onclick={() => runStep(step)} disabled={!data.migrated}>{step.done && step.action?.startsWith('add:') ? 'Add another' : step.cta} <ArrowRight size={14} /></button>
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    </details>
+
     <nav class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Season">
       {#each data.seasons as s (s.id)}
         <button
@@ -444,7 +504,7 @@
           {/if}
         </section>
 
-        <section class={card} aria-labelledby="defaults">
+        <section class={card} aria-labelledby="defaults" id="defaults-box">
           <h2 id="defaults" class="text-base font-semibold text-ink">Costing defaults</h2>
           <p class="mt-1 text-sm text-ink/60">What a new quote starts with. Each quote can change its own.</p>
           <div class="mt-3 grid grid-cols-2 gap-3">
@@ -467,7 +527,7 @@
   <form class="grid gap-4 p-5" onsubmit={(e) => { e.preventDefault(); saveRate(); }}>
     <h2 id="rate-title" class="text-lg font-semibold text-ink">{editingId ? 'Edit rate' : 'Add a rate'}</h2>
     <div class="grid gap-3 sm:grid-cols-2">
-      <label class="grid gap-1 sm:col-span-2"><span class={labelText}>Name</span><input class={field} bind:value={form.name} placeholder="For example Land Cruiser with driver guide" required /></label>
+      <label class="grid gap-1 sm:col-span-2"><span class={labelText}>Name</span><input class={field} bind:value={form.name} placeholder={NAME_HINT[form.category]} required /></label>
       <label class="grid gap-1"><span class={labelText}>Kind</span>
         <select class={field} bind:value={form.category}>{#each SERVICE_CATEGORIES as c (c)}<option value={c}>{CATEGORY_LABEL[c]}</option>{/each}</select>
       </label>
@@ -478,7 +538,7 @@
         <select class={field} bind:value={form.currency}>{#each RATE_CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
       </label>
       <label class="grid gap-1"><span class={labelText}>Supplier</span><input class={field} bind:value={form.supplier} /></label>
-      <label class="flex items-center gap-2 text-sm text-ink sm:col-span-2"><input type="checkbox" bind:checked={form.auto_fill} /> Use this rate on new quote days for {CATEGORY_LABEL[form.category].toLowerCase()}</label>
+      <label class="flex items-start gap-2 text-sm text-ink sm:col-span-2"><input class="mt-1" type="checkbox" bind:checked={form.auto_fill} /> <span>Add this rate to every new quote day<span class="block text-xs text-ink/55">For the vehicle and lunch box most days use. One rate per kind can do this.</span></span></label>
     </div>
     <div>
       <p class={labelText}>Prices in {form.currency}. Leave a season blank to use the all-year price; leave child or resident blank to use the adult price.</p>

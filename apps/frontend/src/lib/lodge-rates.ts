@@ -29,10 +29,17 @@ export type ChildRate = {
 /** Prices keyed by cellKey(season, room, occupancy, meal plan); a blank or missing cell is not sold. */
 export type Prices = Record<string, number | string>;
 
+export type FeeZone = 'national_park' | 'conservation_area' | 'wma' | 'outside';
+
 export type RateSheet = {
   currency: string;
   source_reference: string;
   notes: string;
+  /** Where the lodge stands: decides the nightly park, conservation area or WMA fee the builder adds. */
+  fee_zone: FeeZone | '';
+  fee_destination_id: string;
+  fee_service_rate_id: string;
+  fees_included: boolean;
   room_types: RoomType[];
   seasons: Season[];
   prices: Prices;
@@ -63,8 +70,18 @@ export type LodgeRatesDetail = {
   rates: Array<{ season: string; room: string; occupancy: number; meal_plan: MealPlan; amount: number }>;
   child_rates: Array<ChildRate & { min_age: number; max_age: number; amount: number }>;
   lodge_rooms: string[];
+  fee_ready?: boolean;
+  fee_zone?: FeeZone | null;
+  fee_destination_id?: string | null;
+  fee_service_rate_id?: string | null;
+  fees_included?: boolean;
+  fee_hint?: { zone: FeeZone | null; park_area: string | null; destination_id: string | null };
+  fee_options?: { parks: Array<{ id: string; name: string; authority: string | null }>; area_fees: Array<{ id: string; name: string }> };
 };
-export type LodgeRatesBody = Omit<LodgeRatesDetail, 'lodge' | 'updated_at' | 'lodge_rooms' | 'source_reference' | 'notes'> & {
+export type LodgeRatesBody = Omit<
+  LodgeRatesDetail,
+  'lodge' | 'updated_at' | 'lodge_rooms' | 'source_reference' | 'notes' | 'fee_ready' | 'fee_hint' | 'fee_options'
+> & {
   source_reference: string | null;
   notes: string | null;
 };
@@ -86,6 +103,10 @@ export const fromDetail = (d: LodgeRatesDetail): RateSheet => {
     currency: d.currency,
     source_reference: d.source_reference ?? '',
     notes: d.notes ?? '',
+    fee_zone: d.fee_zone ?? '',
+    fee_destination_id: d.fee_destination_id ?? '',
+    fee_service_rate_id: d.fee_service_rate_id ?? '',
+    fees_included: Boolean(d.fees_included),
     room_types: d.room_types.map((r) => ({ ...r })),
     seasons: d.seasons.map((s) => ({ ...s })),
     prices,
@@ -108,6 +129,10 @@ export const toBody = (s: RateSheet): LodgeRatesBody => {
     currency: s.currency,
     source_reference: s.source_reference.trim() || null,
     notes: s.notes.trim() || null,
+    fee_zone: s.fee_zone || null,
+    fee_destination_id: s.fee_zone === 'national_park' || s.fee_zone === 'conservation_area' ? s.fee_destination_id || null : null,
+    fee_service_rate_id: s.fee_zone === 'wma' ? s.fee_service_rate_id || null : null,
+    fees_included: s.fee_zone && s.fee_zone !== 'outside' ? s.fees_included : false,
     room_types: s.room_types.map((r) => ({ key: r.key, name: r.name.trim() })),
     seasons: s.seasons.map((x) => ({ ...x, name: x.name.trim() })),
     rates,

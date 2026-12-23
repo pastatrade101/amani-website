@@ -68,20 +68,26 @@ export const groups: NavGroup[] = [
         { href: '/admin/itineraries', permission: 'tours.view', label: 'Itineraries', icon: Route },
         { href: '/admin/available-dates', permission: 'tours.view', label: 'Available Dates', icon: CalendarDays },
         { href: '/admin/pricing-options', permission: 'tours.view', label: 'Pricing Options', icon: CircleDollarSign },
-        { href: '/admin/exchange-rates', permission: 'exchange_rates.view', label: 'Exchange Rates', icon: CircleDollarSign },
-        { href: '/admin/rates', permission: 'rates.view', label: 'Rates', icon: Calculator },
-        { href: '/admin/lodge-rates', permission: 'rates.view', label: 'Hotel Rates', icon: BedDouble },
-        { href: '/admin/park-fees', permission: 'rates.view', label: 'Park Fees', icon: Ticket },
         { href: '/admin/tour-options', permission: 'tours.view', label: 'Inclusions & Exclusions', icon: ListCheck },
         { href: '/admin/tour-details', permission: 'tours.view', label: 'Tour Details', icon: ListCheck },
         { href: '/admin/import', permission: 'tours.create', label: 'Import Content (CSV)', icon: Upload }
       ]
     },
     {
+      label: 'Quotes & rates',
+      links: [
+        { href: '/admin/quote-builder', permission: 'quotations.create', label: 'Quote Builder', icon: Calculator },
+        { href: '/admin/quotations', permission: 'quotations.view', label: 'Quotations', icon: FileText },
+        { href: '/admin/rates', permission: 'rates.view', label: 'Rates', icon: Calculator },
+        { href: '/admin/lodge-rates', permission: 'rates.view', label: 'Hotel Rates', icon: BedDouble },
+        { href: '/admin/park-fees', permission: 'rates.view', label: 'Park Fees', icon: Ticket },
+        { href: '/admin/exchange-rates', permission: 'exchange_rates.view', label: 'Exchange Rates', icon: CircleDollarSign },
+      ]
+    },
+    {
       label: 'Bookings & guests',
       links: [
         { href: '/admin/bookings', permission: 'bookings.view', label: 'Bookings', icon: ClipboardList },
-        { href: '/admin/quotations', permission: 'quotations.view', label: 'Quotations', icon: FileText },
         { href: '/admin/payments', permission: 'payments.view', label: 'Payments', icon: CreditCard },
         { href: '/admin/messages', permission: 'messages.view', label: 'Messages', icon: Mail },
         { href: '/admin/mail', permission: 'mail.view', label: 'Mail', icon: Inbox, exact: true },

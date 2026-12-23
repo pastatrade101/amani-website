@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { beforeNavigate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { Plus, Trash2 } from '@lucide/svelte';
+  import { ExternalLink, Plus, RefreshCw, Trash2 } from '@lucide/svelte';
   import { api } from '$lib/admin/api/client';
   import AdminButton from '$lib/admin/components/admin/AdminButton.svelte';
   import LoadingState from '$lib/admin/components/public/LoadingState.svelte';
@@ -22,6 +22,7 @@
     stayQuote,
     toBody,
     type ChildRate,
+    type FeeZone,
     type LodgeRateSummary,
     type LodgeRatesDetail,
     type MealPlan,
@@ -36,7 +37,45 @@
    * the rates on the page before anyone quotes with them. Internal costs only.
    */
 
-  const emptySheet = (): RateSheet => ({ currency: 'USD', source_reference: '', notes: '', room_types: [], seasons: [], prices: {}, child_rates: [] });
+  const emptySheet = (): RateSheet => ({
+    currency: 'USD',
+    source_reference: '',
+    notes: '',
+    fee_zone: '',
+    fee_destination_id: '',
+    fee_service_rate_id: '',
+    fees_included: false,
+    room_types: [],
+    seasons: [],
+    prices: {},
+    child_rates: []
+  });
+
+  // Where the lodge stands: the nightly fee each guest pays on top of the room.
+  const ZONES: Array<{ id: FeeZone; label: string; hint: string }> = [
+    { id: 'national_park', label: 'Inside a national park or reserve', hint: "Each guest pays the park's concession fee every night (TANAPA, KWS, UWA)." },
+    { id: 'conservation_area', label: 'Inside a conservation area', hint: "Ngorongoro: each guest pays the conservation area's fee every night." },
+    { id: 'wma', label: 'In a Wildlife Management Area (WMA)', hint: 'Each guest pays the WMA bed-night fee every night, usually far below a park concession fee.' },
+    { id: 'outside', label: 'Outside protected areas', hint: 'No nightly fee. Park entry is paid on the days the group goes in.' }
+  ];
+  let feeReady = $state(true);
+  let feeHint = $state<NonNullable<LodgeRatesDetail['fee_hint']> | null>(null);
+  let feeOptions = $state<NonNullable<LodgeRatesDetail['fee_options']>>({ parks: [], area_fees: [] });
+  let refreshingFees = $state(false);
+  const refreshFeeOptions = async () => {
+    refreshingFees = true;
+    try {
+      const d = (await api.lodgeRates.get(lodgeId)).data;
+      feeOptions = d.fee_options ?? feeOptions;
+    } finally {
+      refreshingFees = false;
+    }
+  };
+  const useHint = () => {
+    if (!feeHint?.zone) return;
+    sheet.fee_zone = feeHint.zone;
+    if ((feeHint.zone === 'national_park' || feeHint.zone === 'conservation_area') && feeHint.destination_id) sheet.fee_destination_id = feeHint.destination_id;
+  };
 
   let lodges = $state<LodgeRateSummary[]>([]);
   let lodgeId = $state('');
@@ -159,6 +198,9 @@
     updatedAt = d.updated_at;
     lodgeRooms = d.lodge_rooms;
     sheet = fromDetail(d);
+    feeReady = d.fee_ready !== false;
+    feeHint = d.fee_hint ?? null;
+    feeOptions = d.fee_options ?? { parks: [], area_fees: [] };
     roomKey = sheet.room_types[sameLodge && roomAt >= 0 ? Math.min(roomAt, sheet.room_types.length - 1) : 0]?.key ?? '';
     seasonKey = sheet.seasons[sameLodge && seasonAt >= 0 ? Math.min(seasonAt, sheet.seasons.length - 1) : 0]?.key ?? '';
     const keys = new Set(sheet.room_types.map((r) => r.key));
@@ -252,7 +294,9 @@
     notice = '';
     saveError = '';
     try {
-      const res = await api.lodgeRates.save(lodgeId, toBody(sheet));
+      const body = toBody(sheet);
+      if (!feeReady) delete (body as Partial<typeof body>).fee_zone;
+      const res = await api.lodgeRates.save(lodgeId, body);
       apply(res.data);
       lodges = lodges.map((l) =>
         l.id === lodgeId
@@ -349,6 +393,63 @@
               <textarea class="{field} h-auto min-h-16 py-2" rows="2" bind:value={sheet.notes} maxlength="2000" placeholder="Park fees included or not, minimum stays, payment terms"></textarea>
             </label>
           </div>
+        </section>
+
+        <section class={card} aria-labelledby="fee-zone">
+          <h2 id="fee-zone" class="text-base font-semibold text-ink">Where the lodge stands</h2>
+          <p class="mt-1 max-w-3xl text-sm leading-6 text-ink/60">The quotation builder adds the nightly fee for this location to every night here, per guest. Lodges inside a park pay its concession fee; lodges in a WMA pay the lower WMA fee.</p>
+          {#if !feeReady}
+            <p class="mt-3 rounded-md bg-[#FFF6D6] px-3 py-2 text-sm text-[#5c4300]">This needs the database update database/migrations/2026-12-23-lodge-fee-zone.sql before it can be saved.</p>
+          {:else}
+            {#if !sheet.fee_zone && feeHint?.zone}
+              <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-[#FFFAE8] px-3 py-2 text-sm text-ink/80">
+                <span>The lodge page says “{feeHint.park_area}”, which looks {ZONES.find((z) => z.id === feeHint?.zone)?.label.toLowerCase()}.</span>
+                <button type="button" class="font-medium text-forest hover:underline" onclick={useHint}>Use this</button>
+              </div>
+            {:else if !sheet.fee_zone}
+              <p class="mt-3 rounded-md bg-[#FFFAE8] px-3 py-2 text-sm text-ink/80">Not set yet. Until it is, quotes add no park or WMA fee for nights here and say so.</p>
+            {/if}
+            <fieldset class="mt-3 grid gap-2 sm:grid-cols-2">
+              <legend class="sr-only">Location</legend>
+              {#each ZONES as z (z.id)}
+                <label class={`flex cursor-pointer gap-2.5 rounded-lg border p-3 text-sm ${sheet.fee_zone === z.id ? 'border-forest bg-forest/[.04]' : 'border-ink/10 hover:border-ink/25'}`}>
+                  <input class="mt-0.5" type="radio" name="fee-zone" value={z.id} bind:group={sheet.fee_zone} />
+                  <span><span class="font-medium text-ink">{z.label}</span><span class="mt-0.5 block text-xs leading-5 text-ink/55">{z.hint}</span></span>
+                </label>
+              {/each}
+            </fieldset>
+
+            {#if sheet.fee_zone === 'national_park' || sheet.fee_zone === 'conservation_area'}
+              <div class="mt-3 grid gap-1 sm:max-w-md">
+                <label class={labelText} for="fee-park">Whose fee applies</label>
+                <select id="fee-park" class={field} bind:value={sheet.fee_destination_id}>
+                  <option value="">Choose the park or area…</option>
+                  {#each feeOptions.parks as p (p.id)}<option value={p.id}>{p.name}{p.authority ? ` (${p.authority})` : ''}</option>{/each}
+                </select>
+                <p class="flex flex-wrap items-center gap-x-3 text-xs text-ink/55">
+                  {#if !feeOptions.parks.length}<span>No park has fees yet.</span>{/if}
+                  <a class="inline-flex items-center gap-1 font-medium text-forest hover:underline" href={sheet.fee_destination_id ? `/admin/park-fees?destination=${sheet.fee_destination_id}` : '/admin/park-fees'} target="_blank" rel="noopener">{feeOptions.parks.length ? 'Check its concession fee in Park Fees' : 'Add them in Park Fees'} <ExternalLink size={11} /></a>
+                  <button type="button" class="inline-flex items-center gap-1 font-medium text-forest hover:underline disabled:opacity-50" onclick={refreshFeeOptions} disabled={refreshingFees}><RefreshCw size={11} /> Refresh list</button>
+                </p>
+              </div>
+            {:else if sheet.fee_zone === 'wma'}
+              <div class="mt-3 grid gap-1 sm:max-w-md">
+                <label class={labelText} for="fee-wma">WMA fee</label>
+                <select id="fee-wma" class={field} bind:value={sheet.fee_service_rate_id}>
+                  <option value="">Choose the WMA fee…</option>
+                  {#each feeOptions.area_fees as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+                </select>
+                <p class="flex flex-wrap items-center gap-x-3 text-xs text-ink/55">
+                  {#if !feeOptions.area_fees.length}<span>No WMA fee yet. Add it once in Rates as an Area fee, per person per night, with the child and resident prices.</span>{/if}
+                  <a class="inline-flex items-center gap-1 font-medium text-forest hover:underline" href={sheet.fee_service_rate_id ? `/admin/rates?edit=${sheet.fee_service_rate_id}` : '/admin/rates?add=area_fee'} target="_blank" rel="noopener">{sheet.fee_service_rate_id ? 'Check it in Rates' : 'Add a WMA fee in Rates'} <ExternalLink size={11} /></a>
+                  <button type="button" class="inline-flex items-center gap-1 font-medium text-forest hover:underline disabled:opacity-50" onclick={refreshFeeOptions} disabled={refreshingFees}><RefreshCw size={11} /> Refresh list</button>
+                </p>
+              </div>
+            {/if}
+            {#if sheet.fee_zone && sheet.fee_zone !== 'outside'}
+              <label class="mt-3 flex items-start gap-2 text-sm text-ink"><input class="mt-1" type="checkbox" bind:checked={sheet.fees_included} /> <span>These room prices already include this fee<span class="block text-xs text-ink/55">Some contracts quote inclusive of concession fees. Tick it so quotes do not charge the fee twice.</span></span></label>
+            {/if}
+          {/if}
         </section>
 
         <div class="grid gap-6 lg:grid-cols-2">

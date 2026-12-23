@@ -1,6 +1,7 @@
 import type { ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
 import type { LodgeRateSummary, LodgeRatesBody, LodgeRatesDetail } from '$lib/lodge-rates';
 import type { RateSettings, RatesOverview, ServiceRateBody } from '$lib/rates';
+import type { Catalog } from '$lib/quote-builder';
 import { browser } from '$app/environment';
 import { API_URL } from '$lib/admin/config/env';
 import type { EntityTranslations, Language, TranslationRecord } from '$lib/admin/types';
@@ -802,6 +803,7 @@ export const api = {
     save: (lodgeId: string, body: LodgeRatesBody) => apiRequest<LodgeRatesDetail>(`/lodge-rates/${lodgeId}`, { method: 'PUT', body })
   },
   rates: {
+    catalog: () => apiRequest<Catalog>('/rates/catalog'),
     overview: (season: string, year: number) =>
       apiRequest<RatesOverview>(`/rates/overview?season=${encodeURIComponent(season)}&year=${year}`),
     createService: (body: ServiceRateBody) => apiRequest<unknown>('/rates/services', { method: 'POST', body }),

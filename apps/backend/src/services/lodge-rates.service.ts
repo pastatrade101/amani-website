@@ -12,6 +12,10 @@ export type LodgeRateSheet = {
   currency: string;
   source_reference?: string | null;
   notes?: string | null;
+  fee_zone?: FeeZone | null;
+  fee_destination_id?: string | null;
+  fee_service_rate_id?: string | null;
+  fees_included?: boolean;
   room_types: Array<{ key: string; name: string }>;
   seasons: Array<{ key: string; name: string; valid_from: string; valid_to: string }>;
   rates: Array<{ season: string; room: string; occupancy: number; meal_plan: MealPlan; amount: number }>;
@@ -88,4 +92,23 @@ export const lodgeRateProblems = (sheet: LodgeRateSheet): string[] => {
     }
   }
   return problems;
+};
+
+/** Where a lodge stands decides the nightly fee each guest pays on top of the room. */
+export const FEE_ZONES = ['national_park', 'conservation_area', 'wma', 'outside'] as const;
+export type FeeZone = (typeof FEE_ZONES)[number];
+
+/**
+ * A first guess from the lodge's free-text area, offered for staff to confirm,
+ * never saved on its own. Towns and "near" or "outside" come first, so
+ * "Karatu, Ngorongoro Highlands" reads as outside, not as Ngorongoro.
+ */
+export const feeZoneHint = (parkArea: string | null | undefined, destination?: string | null): FeeZone | null => {
+  const text = `${parkArea ?? ''} ${destination ?? ''}`.toLowerCase();
+  if (!text.trim()) return null;
+  if (/\b(outside|near|bordering|city|town|beach|nairobi|arusha|karatu|mto wa mbu|stone town|nungwi|kendwa|langata|karen)\b/.test(text)) return 'outside';
+  if (/\bwma\b|wildlife management area/.test(text)) return 'wma';
+  if (/conservation area|crater rim|rim of the ngorongoro/.test(text)) return 'conservation_area';
+  if (/national park|national reserve/.test(text)) return 'national_park';
+  return null;
 };

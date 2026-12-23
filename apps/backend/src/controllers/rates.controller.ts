@@ -1,3 +1,4 @@
+import { feeZoneHint } from '../services/lodge-rates.service';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
 import {
@@ -315,4 +316,114 @@ export const saveRateSettings = asyncHandler(async (req, res) => {
   if (error) throw new AppError('Unable to save the costing defaults.', 500, [error]);
   await safeAudit({ action: 'rate_settings.update', entityType: 'rate_settings', entityId: '1', oldData: before, newData: data, req });
   return sendSuccess(res, 'Costing defaults saved.', data);
+});
+
+/**
+ * GET /rates/catalog — every rate the quotation builder can price from: lodges
+ * with their rate seasons, room types, room and child rates; parks with fees;
+ * activities with cost versions; service rates with season prices; the site
+ * seasons and the costing defaults. Lodges without a rate sheet are listed too,
+ * so they can still be picked and priced by hand.
+ */
+export const ratesCatalog = asyncHandler(async (_req, res) => {
+  const [seasons, settings, lodges, destinations, sheets, lodgeSeasons, roomTypes, roomRates, childRates, parks, parkRates, activities, activityCosts, services, servicePrices] =
+    await Promise.all([
+      readAll('seasons', 'id,name,start_month,end_month', ['sort_order'], (q) => q.is('deleted_at', null).eq('status', 'published')),
+      readAll('rate_settings', 'markup_percent,commission_percent,round_to,vehicle_capacity', ['id']),
+      readAll('lodges', 'id,name,destination_id,park_area', ['name'], (q) => q.is('deleted_at', null)),
+      readAll('destinations', 'id,name', ['name'], (q) => q.is('deleted_at', null)),
+      readAll('lodge_rate_sheets', 'lodge_id,currency', ['lodge_id']),
+      readAll('lodge_rate_seasons', 'id,lodge_id,name,valid_from,valid_to', ['valid_from', 'id']),
+      readAll('lodge_rate_room_types', 'id,lodge_id,name,sort_order', ['sort_order', 'id']),
+      readAll('lodge_room_rates', 'season_id,room_type_id,occupancy,meal_plan,amount', ['season_id', 'room_type_id', 'occupancy', 'meal_plan']),
+      readAll('lodge_child_rates', 'season_id,room_type_id,min_age,max_age,meal_plan,amount', ['id']),
+      readAll('park_fee_parks', 'destination_id', ['destination_id']),
+      readAll('park_fee_rates', 'destination_id,fee_kind,traveller_category,currency,valid_from,valid_to,min_age,max_age,charging_unit,amount', ['id']),
+      readAll('activities', 'id,name,destination_id', ['name'], (q) => q.is('deleted_at', null)),
+      readAll('activity_cost_rates', 'activity_id,amount,currency,basis,valid_from,valid_to', ['valid_from', 'id']),
+      readAll('service_rates', 'id,name,category,basis,currency,auto_fill', ['category', 'sort_order', 'name'], (q) => q.is('deleted_at', null)),
+      readAll('service_rate_prices', 'service_rate_id,season_id,amount,child,resident,resident_child,single_supplement', ['id'])
+    ]);
+
+  const destinationName = new Map(destinations.rows.map((d) => [String(d.id), String(d.name)]));
+  const sheetBy = new Map(sheets.rows.map((s) => [String(s.lodge_id), s]));
+  // Where each lodge stands; empty until the fee zone migration has run.
+  const feeRows = await readAll('lodge_rate_sheets', 'lodge_id,fee_zone,fee_destination_id,fee_service_rate_id,fees_included', ['lodge_id']).catch(() => ({ rows: [] as Row[], migrated: false }));
+  const feeBy = new Map(feeRows.rows.map((s) => [String(s.lodge_id), s]));
+  const seasonsBy = groupBy(lodgeSeasons.rows, 'lodge_id');
+  const roomsBy = groupBy(roomTypes.rows, 'lodge_id');
+  const ratesBySeason = groupBy(roomRates.rows, 'season_id');
+  const childBySeason = groupBy(childRates.rows, 'season_id');
+  const parkRatesBy = groupBy(parkRates.rows, 'destination_id');
+  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys()]);
+  const costsBy = groupBy(activityCosts.rows, 'activity_id');
+  const pricesBy = groupBy(servicePrices.rows, 'service_rate_id');
+  const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+  const s0 = settings.rows[0];
+
+  return sendSuccess(res, 'Rate catalog fetched successfully.', {
+    seasons: seasons.rows.map((s) => ({ id: s.id, name: s.name, start_month: Number(s.start_month), end_month: Number(s.end_month) })),
+    settings: {
+      markup_percent: Number(s0?.markup_percent ?? 0),
+      commission_percent: Number(s0?.commission_percent ?? 0),
+      round_to: Number(s0?.round_to ?? 1),
+      vehicle_capacity: Number(s0?.vehicle_capacity ?? 6)
+    },
+    lodges: lodges.rows.map((l) => {
+      const own = seasonsBy.get(String(l.id)) ?? [];
+      return {
+        id: l.id,
+        name: l.name,
+        destination: destinationName.get(String(l.destination_id)) ?? null,
+        currency: sheetBy.get(String(l.id))?.currency ?? null,
+        fee_zone: feeBy.get(String(l.id))?.fee_zone ?? null,
+        fee_destination_id: feeBy.get(String(l.id))?.fee_destination_id ?? null,
+        fee_service_rate_id: feeBy.get(String(l.id))?.fee_service_rate_id ?? null,
+        fees_included: Boolean(feeBy.get(String(l.id))?.fees_included),
+        fee_hint: feeZoneHint(l.park_area as string | null, destinationName.get(String(l.destination_id))),
+        room_types: (roomsBy.get(String(l.id)) ?? []).map((r) => ({ id: r.id, name: r.name })),
+        seasons: own.map((s) => ({ id: s.id, name: s.name, valid_from: s.valid_from, valid_to: s.valid_to })),
+        rates: own.flatMap((s) => (ratesBySeason.get(String(s.id)) ?? []).map((r) => ({ ...r, occupancy: Number(r.occupancy), amount: Number(r.amount) }))),
+        child_rates: own.flatMap((s) =>
+          (childBySeason.get(String(s.id)) ?? []).map((r) => ({ ...r, min_age: Number(r.min_age), max_age: Number(r.max_age), amount: Number(r.amount) }))
+        )
+      };
+    }),
+    parks: [...parkIds]
+      .map((id) => ({
+        id,
+        name: destinationName.get(id) ?? 'Unknown destination',
+        rates: (parkRatesBy.get(id) ?? []).map((r) => ({
+          fee_kind: r.fee_kind,
+          traveller_category: r.traveller_category,
+          currency: r.currency,
+          valid_from: r.valid_from,
+          valid_to: r.valid_to,
+          min_age: Number(r.min_age),
+          max_age: Number(r.max_age),
+          charging_unit: r.charging_unit,
+          amount: Number(r.amount)
+        }))
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    destinations: destinations.rows.map((d) => ({ id: d.id, name: d.name })),
+    activities: activities.rows.map((a) => ({
+      id: a.id,
+      name: a.name,
+      destination_id: a.destination_id ?? null,
+      destination: destinationName.get(String(a.destination_id)) ?? null,
+      costs: (costsBy.get(String(a.id)) ?? []).map((c) => ({ amount: Number(c.amount), currency: c.currency, basis: c.basis, valid_from: c.valid_from, valid_to: c.valid_to }))
+    })),
+    services: services.rows.map((s) => ({
+      ...s,
+      prices: (pricesBy.get(String(s.id)) ?? []).map((p) => ({
+        season_id: p.season_id ?? null,
+        amount: n(p.amount),
+        child: n(p.child),
+        resident: n(p.resident),
+        resident_child: n(p.resident_child),
+        single_supplement: n(p.single_supplement)
+      }))
+    }))
+  });
 });

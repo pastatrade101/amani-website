@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MEAL_PLANS } from '../services/lodge-rates.service';
+import { FEE_ZONES, MEAL_PLANS } from '../services/lodge-rates.service';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a full date.');
 const money = z.coerce
@@ -16,6 +16,11 @@ export const lodgeRatesSaveSchema = z.object({
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Use a three-letter currency code.'),
   source_reference: z.string().trim().max(500).optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
+  // Where the lodge stands and which nightly fee applies (see the lodge fee zone migration).
+  fee_zone: z.enum(FEE_ZONES).optional().nullable(),
+  fee_destination_id: z.string().uuid().optional().nullable(),
+  fee_service_rate_id: z.string().uuid().optional().nullable(),
+  fees_included: z.boolean().optional(),
   room_types: z.array(z.object({ key, name: z.string().trim().min(1, 'Name every room type.').max(120) })).max(50),
   seasons: z
     .array(z.object({ key, name: z.string().trim().min(1, 'Name every season.').max(120), valid_from: isoDate, valid_to: isoDate }))

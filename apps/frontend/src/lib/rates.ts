@@ -9,7 +9,7 @@ export type Coverage = { status: 'full' | 'partial' | 'none'; covered: number; t
 export type DatedRange = { valid_from: string; valid_to: string };
 export type SiteSeason = { id: string; name: string; start_month: number; end_month: number; tone?: string; icon?: string };
 
-export const SERVICE_CATEGORIES = ['vehicle', 'transfer', 'flight', 'meal', 'crater', 'guide', 'other'] as const;
+export const SERVICE_CATEGORIES = ['vehicle', 'transfer', 'flight', 'meal', 'crater', 'guide', 'area_fee', 'other'] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 export const CATEGORY_LABEL: Record<ServiceCategory, string> = {
   vehicle: 'Safari vehicle',
@@ -18,6 +18,7 @@ export const CATEGORY_LABEL: Record<ServiceCategory, string> = {
   meal: 'Meals & lunch boxes',
   crater: 'Crater service',
   guide: 'Guide',
+  area_fee: 'Area fee (WMA)',
   other: 'Other'
 };
 export const SERVICE_BASES = ['per_person', 'per_vehicle', 'per_room', 'per_group', 'per_day'] as const;
@@ -176,3 +177,76 @@ export const formatSpan = (range: DatedRange) => `${formatDate(range.valid_from)
 export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const seasonMonths = (s: Pick<SiteSeason, 'start_month' | 'end_month'>) =>
   s.start_month === s.end_month ? MONTH_NAMES[s.start_month - 1] : `${MONTH_NAMES[s.start_month - 1]} – ${MONTH_NAMES[s.end_month - 1]}`;
+
+/**
+ * The "ready to quote" checklist: what has to exist before the quotation
+ * builder can price a safari, in the order to do it, each with where to do it.
+ * action 'add:<category>' opens the add-rate form for that category and
+ * 'defaults' scrolls to the costing defaults; otherwise href is a CMS page.
+ */
+export type ReadyStep = { key: string; label: string; hint: string; done: boolean; progress?: string; href?: string; action?: string; cta: string };
+
+export const readiness = (data: RatesOverview): ReadyStep[] => {
+  const has = (category: ServiceCategory) => data.services.some((s) => s.category === category && s.in_season.source !== 'none');
+  const priced = data.hotels.filter((h) => h.status !== 'none').length;
+  const parksFull = data.parks.filter((p) => p.entry.status !== 'none').length;
+  const published = data.activities.filter((a) => a.activity_status === 'published');
+  const costed = published.filter((a) => a.status !== 'none').length;
+  return [
+    {
+      key: 'seasons',
+      label: 'Seasons are set',
+      hint: 'Every day of a quote takes its season from its date. The website shows the same seasons.',
+      done: data.seasons.length > 0,
+      progress: data.seasons.length ? `${data.seasons.length} seasons` : undefined,
+      href: '/admin/seasons',
+      cta: 'Open Seasons'
+    },
+    {
+      key: 'defaults',
+      label: 'Markup and commission are set',
+      hint: 'New quotes start with this markup. At 0% quotes sell at cost.',
+      done: Boolean(data.settings && data.settings.markup_percent > 0),
+      progress: data.settings ? `${data.settings.markup_percent}% markup` : undefined,
+      action: 'defaults',
+      cta: 'Set defaults'
+    },
+    {
+      key: 'vehicle',
+      label: 'Safari vehicle rate',
+      hint: 'The vehicle with driver guide, per day. Most safari days use it.',
+      done: has('vehicle'),
+      action: 'add:vehicle',
+      cta: 'Add vehicle rate'
+    },
+    { key: 'transfer', label: 'Airport transfer rate', hint: 'Arrival and departure transfers.', done: has('transfer'), action: 'add:transfer', cta: 'Add transfer rate' },
+    { key: 'meal', label: 'Lunch box or meal rate', hint: 'Picnic lunches on game drive days.', done: has('meal'), action: 'add:meal', cta: 'Add meal rate' },
+    {
+      key: 'parks',
+      label: 'Park fees',
+      hint: 'Entry fees for each park you visit, from the official tariff, by residency and age.',
+      done: parksFull > 0,
+      progress: `${parksFull} ${parksFull === 1 ? 'park' : 'parks'} with fees`,
+      href: '/admin/park-fees',
+      cta: 'Open Park Fees'
+    },
+    {
+      key: 'hotels',
+      label: 'Hotel rates for the lodges you use',
+      hint: "Each lodge's contract seasons and room prices. Start with the lodges in your best-selling tours.",
+      done: priced > 0,
+      progress: `${priced} of ${data.hotels.length} lodges`,
+      href: '/admin/lodge-rates',
+      cta: 'Open Hotel Rates'
+    },
+    {
+      key: 'activities',
+      label: 'Activity costs',
+      hint: 'What balloon flights, walks and village visits cost us. Entered per park in Park Fees.',
+      done: published.length === 0 || costed > 0,
+      progress: `${costed} of ${published.length} activities`,
+      href: '/admin/park-fees',
+      cta: 'Open Park Fees'
+    }
+  ];
+};

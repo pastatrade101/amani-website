@@ -48,6 +48,20 @@ const newToken = () => randomBytes(16).toString('hex');
 
 const newQuoteCode = () => `GFQ-${randomBytes(3).toString('hex').toUpperCase()}`;
 
+/**
+ * The builder's day-by-day costing: internal (rates, costs, markup), so it is
+ * stored on the row but never in the traveller's view, which selects its own
+ * columns. Kept to a sane size; the shape is the builder's own.
+ */
+const checkedCosting = (value: unknown) => {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object' || Array.isArray(value) || (value as { version?: unknown }).version !== 1) {
+    throw new AppError('The costing could not be read. Reload the builder and try again.', 422);
+  }
+  if (JSON.stringify(value).length > 400_000) throw new AppError('This costing is too large to save. Remove some days or options.', 422);
+  return value;
+};
+
 const quoteUrl = (token: string) => `${SITE_URL()}/quote/${token}`;
 
 const money = (amount: number, currency: string) =>
@@ -194,7 +208,8 @@ export const createQuotation = asyncHandler(async (req, res) => {
     inclusions = [],
     exclusions = [],
     deposit_amount: depositAmount,
-    payment_terms: paymentTerms
+    payment_terms: paymentTerms,
+    costing
   } = req.body as Record<string, unknown>;
 
   if (!title || typeof title !== 'string') throw new AppError('A quotation title is required.', 422);
@@ -227,6 +242,7 @@ export const createQuotation = asyncHandler(async (req, res) => {
       // first and would print "USD 0.00" for the second.
       deposit_amount: depositAmount === '' || depositAmount === undefined ? null : depositAmount,
       payment_terms: paymentTerms ?? null,
+      costing: checkedCosting(costing),
       public_token: newToken(),
       created_by: req.user?.sub ?? null
     })
@@ -255,10 +271,12 @@ export const updateQuotation = asyncHandler(async (req, res) => {
     'inclusions',
     'exclusions',
     'deposit_amount',
-    'payment_terms'
+    'payment_terms',
+    'costing'
   ]) {
     if (req.body[field] !== undefined) patch[field] = req.body[field];
   }
+  if (patch.costing !== undefined) patch.costing = checkedCosting(patch.costing);
 
   const { data: previous } = await supabase.from('quotations').select('*').eq('id', req.params.id).maybeSingle();
   if (!previous) throw new AppError('Quotation not found.', 404);
@@ -953,10 +971,12 @@ export const reviseQuotation = asyncHandler(async (req, res) => {
     'inclusions',
     'exclusions',
     'deposit_amount',
-    'payment_terms'
+    'payment_terms',
+    'costing'
   ]) {
     if (req.body[field] !== undefined) patch[field] = req.body[field];
   }
+  if (patch.costing !== undefined) patch.costing = checkedCosting(patch.costing);
 
   // The traveller's own words, where they gave them — the most useful label a
   // revision can carry when someone reads the history back months later.

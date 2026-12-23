@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase';
-import { lodgeRateProblems, type LodgeRateSheet } from '../services/lodge-rates.service';
+import { feeZoneHint, lodgeRateProblems, type LodgeRateSheet } from '../services/lodge-rates.service';
 import { safeAudit } from '../services/audit.service';
 import { AppError, sendSuccess } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
@@ -69,7 +69,7 @@ export const listLodgeRates = asyncHandler(async (_req, res) => {
 const readSheet = async (lodgeId: string) => {
   const { data: lodge, error } = await supabase
     .from('lodges')
-    .select('id,name,slug,status,destination_id')
+    .select('id,name,slug,status,destination_id,park_area')
     .eq('id', lodgeId)
     .is('deleted_at', null)
     .maybeSingle();
@@ -97,12 +97,36 @@ const readSheet = async (lodgeId: string) => {
     : [{ data: [], error: null }, { data: [], error: null }];
   if (rates.error || children.error) fail('Unable to load the rate sheet.', rates.error ?? children.error);
 
+  // Where the lodge stands. Read on its own so a database without the fee
+  // zone columns yet still loads the sheet (fee_ready tells the page).
+  const [fees, destination, parks, areaFees] = await Promise.all([
+    supabase.from('lodge_rate_sheets').select('fee_zone,fee_destination_id,fee_service_rate_id,fees_included').eq('lodge_id', lodgeId).maybeSingle(),
+    lodge.destination_id ? supabase.from('destinations').select('id,name').eq('id', lodge.destination_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from('park_fee_parks').select('destination_id,authority,destinations(name)'),
+    supabase.from('service_rates').select('id,name').eq('category', 'area_fee').is('deleted_at', null).order('name')
+  ]);
+  const destinationName = (destination.data as { name?: string } | null)?.name ?? null;
+  const parkOptions = ((parks.data ?? []) as Array<Record<string, any>>)
+    .map((p) => ({ id: String(p.destination_id), name: String(p.destinations?.name ?? 'Unnamed area'), authority: p.authority ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return {
     lodge: { id: lodge.id, name: lodge.name, slug: lodge.slug, status: lodge.status },
     currency: sheet.data?.currency ?? 'USD',
     source_reference: sheet.data?.source_reference ?? null,
     notes: sheet.data?.notes ?? null,
     updated_at: sheet.data?.updated_at ?? null,
+    fee_ready: !fees.error,
+    fee_zone: fees.data?.fee_zone ?? null,
+    fee_destination_id: fees.data?.fee_destination_id ?? null,
+    fee_service_rate_id: fees.data?.fee_service_rate_id ?? null,
+    fees_included: Boolean(fees.data?.fees_included),
+    fee_hint: {
+      zone: feeZoneHint(lodge.park_area, destinationName),
+      park_area: lodge.park_area ?? null,
+      destination_id: parkOptions.some((p) => p.id === String(lodge.destination_id)) ? String(lodge.destination_id) : null
+    },
+    fee_options: { parks: parkOptions, area_fees: areaFees.data ?? [] },
     room_types: (roomTypes.data ?? []).map((r) => ({ key: String(r.id), name: r.name })),
     seasons: (seasons.data ?? []).map((s) => ({ key: String(s.id), name: s.name, valid_from: s.valid_from, valid_to: s.valid_to })),
     rates: (rates.data ?? []).map((r) => ({
@@ -156,9 +180,30 @@ export const saveLodgeRates = asyncHandler(async (req, res) => {
     if (missingTables(error) || /set_lodge_rates/i.test(error.message ?? '')) throw notMigrated();
     throw new AppError(error.code === '23514' ? error.message : 'Unable to save the rate sheet.', error.code === '23514' ? 422 : 500, [error]);
   }
+  if (sheet.fee_zone !== undefined) {
+    const zone = sheet.fee_zone ?? null;
+    const { error: feeError } = await supabase
+      .from('lodge_rate_sheets')
+      .update({
+        fee_zone: zone,
+        fee_destination_id: zone === 'national_park' || zone === 'conservation_area' ? sheet.fee_destination_id ?? null : null,
+        fee_service_rate_id: zone === 'wma' ? sheet.fee_service_rate_id ?? null : null,
+        fees_included: zone && zone !== 'outside' ? Boolean(sheet.fees_included) : false
+      })
+      .eq('lodge_id', lodgeId);
+    if (feeError) {
+      throw new AppError(
+        /fee_zone|column/i.test(feeError.message ?? '')
+          ? 'The rates were saved, but where the lodge stands needs database/migrations/2026-12-23-lodge-fee-zone.sql first.'
+          : 'The rates were saved, but where the lodge stands could not be saved.',
+        500,
+        [feeError]
+      );
+    }
+  }
   const after = await readSheet(lodgeId);
-  const { lodge_rooms: _a, ...oldData } = before;
-  const { lodge_rooms: _b, ...newData } = after;
+  const { lodge_rooms: _a, fee_options: _c, ...oldData } = before;
+  const { lodge_rooms: _b, fee_options: _d, ...newData } = after;
   await safeAudit({ action: 'lodge_rates.update', entityType: 'lodges', entityId: lodgeId, oldData, newData, req });
   return sendSuccess(res, 'Rate sheet saved.', after);
 });

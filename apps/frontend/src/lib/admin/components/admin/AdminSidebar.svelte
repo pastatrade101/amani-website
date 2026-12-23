@@ -12,7 +12,7 @@
   let search = $state('');
   // CMS emblem (Branding → favicon_url); the full logo is too wide to read at sidebar size.
   const emblem = $derived(safeUrl(page.data.branding?.favicon_url, ''));
-  let expanded = $state(['Workspace', 'Safaris & destinations', 'Bookings & guests']);
+  let expanded = $state(['Workspace', 'Safaris & destinations', 'Quotes & rates', 'Bookings & guests']);
   const active = $derived(activeNavigation(currentPath));
   // Only the pages this role can open.
   const visible = $derived(groups.map(group => ({ ...group, links: group.links.filter(link => can(link.permission)) })).filter(group => group.links.length));

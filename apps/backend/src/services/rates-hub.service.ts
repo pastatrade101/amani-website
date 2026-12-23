@@ -124,5 +124,5 @@ export const servicePriceFor = (prices: ServicePrice[], seasonId: string | null)
   return { source: 'none' as const, price: null };
 };
 
-export const SERVICE_CATEGORIES = ['vehicle', 'transfer', 'flight', 'meal', 'crater', 'guide', 'other'] as const;
+export const SERVICE_CATEGORIES = ['vehicle', 'transfer', 'flight', 'meal', 'crater', 'guide', 'area_fee', 'other'] as const;
 export const SERVICE_BASES = ['per_person', 'per_vehicle', 'per_room', 'per_group', 'per_day'] as const;
