@@ -132,7 +132,7 @@
       </div>
       <ul class="mt-3 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-surface shadow-sm">
         {#each items as a (a.id)}
-          <li id={`activity-${a.id}`} class="grid gap-3 p-4 sm:p-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <li id={`activity-${a.id}`} class="grid gap-3 p-4 sm:p-5 2xl:grid-cols-[15rem_minmax(0,1fr)]">
             <div>
               <h2 class="text-base font-semibold text-ink">{a.name}</h2>
               <p class="mt-0.5 text-sm text-ink/60">{a.destinations.join(', ') || 'Not linked to a destination'}</p>
@@ -141,19 +141,19 @@
             </div>
             <div class="grid min-w-0 gap-3">
               {#each a.rates as r, i (r)}
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(6rem,1fr)_5.5rem_minmax(9rem,1.2fr)_9.5rem_9.5rem_2.25rem] sm:items-end">
+                <div class="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(6.5rem,1fr)_5.5rem_minmax(10.5rem,1.2fr)_9.25rem_9.25rem_2.25rem] lg:items-end">
                   <label class="grid gap-1"><span class={labelText}>Price</span>
                     <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.amount} placeholder="Enter price" aria-label={`${a.name} price ${i + 1}`} />
                   </label>
                   <label class="grid gap-1"><span class={labelText}>Currency</span>
                     <select class={field} bind:value={r.currency}>{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
                   </label>
-                  <label class="col-span-2 grid gap-1 sm:col-span-1"><span class={labelText}>Charged</span>
+                  <label class="col-span-2 grid gap-1 lg:col-span-1"><span class={labelText}>Charged</span>
                     <select class={field} bind:value={r.basis}>{#each EXPERIENCE_BASES as b (b)}<option value={b}>{BASIS_LABEL[b]}</option>{/each}</select>
                   </label>
                   <label class="grid gap-1"><span class={labelText}>From</span><input class={field} type="date" bind:value={r.valid_from} /></label>
                   <label class="grid gap-1"><span class={labelText}>To</span><input class={field} type="date" bind:value={r.valid_to} /></label>
-                  <button type="button" class="col-span-2 grid size-9 place-items-center justify-self-end rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive disabled:invisible sm:col-span-1" aria-label={`Remove ${a.name} price ${i + 1}`} disabled={a.rates.length === 1 && isBlank(r)} onclick={() => removeRate(a, r)}><Trash2 size={16} /></button>
+                  <button type="button" class="col-span-2 grid size-9 place-items-center justify-self-end rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive disabled:hidden lg:col-span-1 lg:disabled:invisible lg:disabled:grid" aria-label={`Remove ${a.name} price ${i + 1}`} disabled={a.rates.length === 1 && isBlank(r)} onclick={() => removeRate(a, r)}><Trash2 size={16} /></button>
                 </div>
               {/each}
               {#if !isBlank(a.rates[a.rates.length - 1])}
