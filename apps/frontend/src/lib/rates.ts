@@ -88,7 +88,7 @@ export type ActivityRow = Coverage & {
   activity_status: string;
   destination: string | null;
   destination_id: string | null;
-  costs: Array<DatedRange & { id: string; amount: number | null; currency: string; basis: string }>;
+  costs: Array<DatedRange & { id: string; amount: number | null; child_amount: number | null; place: string | null; currency: string; basis: string }>;
 };
 export type RateGap = { area: 'hotels' | 'parks' | 'activities' | 'services' | 'tours' | 'settings'; level: 'missing' | 'partial' | 'info'; text: string; href?: string; count?: number };
 export type RateSettings = { markup_percent: number; commission_percent: number; round_to: number; vehicle_capacity: number; updated_at?: string };

@@ -149,6 +149,12 @@
   const niceDate = (iso: string) =>
     iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
 
+  /** The parks an activity has its own price for. */
+  const parksPriced = (id: string) => {
+    const priced = new Set(catalog?.activities.find((a) => a.id === id)?.costs.map((c) => c.destination_id));
+    return (catalog?.destinations ?? []).filter((d) => priced.has(d.id));
+  };
+
   // Editing
   const days = () => option.days;
   const addDay = (after?: number) => {
@@ -172,12 +178,14 @@
     line.room_type_id = undefined;
     line.meal_plan = undefined;
     line.fee_kind = kind === 'park' ? 'entry' : undefined;
+    line.place_id = undefined;
     line.basis = 'per_group';
   };
   const setRef = (line: CostLine, ref: string) => {
     line.ref_id = ref;
     line.room_type_id = undefined;
     line.meal_plan = undefined;
+    line.place_id = undefined;
   };
   const copyOption = () => {
     costing.options.push({ id: uid(), name: `${option.name || 'Option'} copy`, days: cloneDays(option.days) });
@@ -370,6 +378,16 @@
                               {#each Object.entries(MEAL_LABEL) as [k, v] (k)}<option value={k}>{v}</option>{/each}
                             </select>
                           </div>
+                        {/if}
+                      {/if}
+                      {#if line.kind === 'activity' && line.ref_id}
+                        {@const places = parksPriced(line.ref_id)}
+                        {#if places.length}
+                          <select class={field} value={line.place_id ?? ''} onchange={(e) => (line.place_id = e.currentTarget.value || undefined)} aria-label="Where" disabled={settled}>
+                            <option value="">{line.place_id ? "Follow the day's park" : r.place ? `${r.place} (this day's park)` : "Follow the day's park"}</option>
+                            {#each places as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+                            <option value="any">Somewhere else</option>
+                          </select>
                         {/if}
                       {/if}
                       {#if line.kind === 'park' && line.ref_id}

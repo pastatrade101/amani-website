@@ -43,7 +43,11 @@ export type ParkFeeRate = {
 /** One dated version of what an experience costs. */
 export type ExperienceRate = {
   id?: string;
+  /** The park this price is for; empty for every place without its own price. */
+  destination_id?: string | null;
   amount: number | string;
+  /** Per child, when charged per participant; empty for the adult price. */
+  child_amount?: number | string | null;
   currency: string;
   basis: ExperienceBasis;
   valid_from: string;
@@ -59,7 +63,7 @@ export type Experience = {
 };
 
 /** One activity with where it is done and what it costs us (CMS → Activity Costs). */
-export type ActivityCosts = Experience & { destinations: string[] };
+export type ActivityCosts = Experience & { places: Array<{ id: string; name: string }> };
 
 export type ParkFeesDetail = {
   destination: { id: string; name: string; slug: string; region: string | null; status: string };
@@ -140,9 +144,11 @@ export type ExperienceQuote = {
   missing: string[];
 };
 
-/** The version of an experience's rate in force on a date, or why there is none. */
+/** The version of an experience's rate in force on a date, or why there is none. A park's own price beats the one for every place. */
 export const rateOn = (rates: ExperienceRate[], date: string): { rate: ExperienceRate } | { problem: string } => {
-  const matches = rates.filter((r) => r.valid_from && r.valid_to && r.valid_from <= date && date <= r.valid_to);
+  const inForce = rates.filter((r) => r.valid_from && r.valid_to && r.valid_from <= date && date <= r.valid_to);
+  const own = inForce.filter((r) => r.destination_id);
+  const matches = own.length ? own : inForce;
   if (matches.length > 1) return { problem: 'overlapping rates' };
   if (!matches.length) return { problem: rates.length ? 'no rate on this date' : 'no rate yet' };
   if (!money(matches[0].amount)) return { problem: 'not a valid amount' };
@@ -199,13 +205,15 @@ export const experienceRateProblems = (experiences: Experience[]): string[] => {
       if (!r.valid_from || !r.valid_to) problems.push(`${e.name}, rate ${i + 1}: enter both dates.`);
       else if (r.valid_to < r.valid_from) problems.push(`${e.name}, rate ${i + 1}: the end date is before the start date.`);
       if (!money(r.amount)) problems.push(`${e.name}, rate ${i + 1}: enter the amount (0 if free).`);
+      if (String(r.child_amount ?? '') !== '' && !money(r.child_amount)) problems.push(`${e.name}, rate ${i + 1}: check the child price.`);
     });
     for (let i = 0; i < e.rates.length; i += 1) {
       for (let j = i + 1; j < e.rates.length; j += 1) {
         const a = e.rates[i];
         const b = e.rates[j];
+        if ((a.destination_id || '') !== (b.destination_id || '')) continue;
         if (a.valid_from && a.valid_to && b.valid_from && b.valid_to && a.valid_from <= b.valid_to && b.valid_from <= a.valid_to) {
-          problems.push(`${e.name}: rates ${i + 1} and ${j + 1} cover the same dates.`);
+          problems.push(`${e.name}: rates ${i + 1} and ${j + 1} cover the same dates${a.destination_id ? ' at the same park' : ''}.`);
         }
       }
     }

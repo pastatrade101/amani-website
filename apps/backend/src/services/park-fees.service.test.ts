@@ -72,4 +72,9 @@ describe('experience rate versions', () => {
       'Canoeing: two rates cover the same dates (2027-06-30 onward).'
     ]);
   });
+
+  it('allows the same dates at different parks, not twice at one', () => {
+    assert.deepEqual(experienceRateProblems([v(), v({ destination_id: 'tarangire' }), v({ destination_id: 'serengeti' })], names), []);
+    assert.equal(experienceRateProblems([v({ destination_id: 'tarangire' }), v({ destination_id: 'tarangire' })], names).length, 1);
+  });
 });

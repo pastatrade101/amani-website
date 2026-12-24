@@ -808,7 +808,7 @@ export const api = {
     overview: (season: string, year: number | null) =>
       apiRequest<RatesOverview>(`/rates/overview?season=${encodeURIComponent(season)}${year ? `&year=${year}` : ''}`),
     activityCosts: () => apiRequest<ActivityCosts[]>('/rates/activity-costs'),
-    saveActivityCosts: (id: string, rates: Array<{ amount: number; currency: string; basis: string; valid_from: string; valid_to: string }>) =>
+    saveActivityCosts: (id: string, rates: Array<{ destination_id: string | null; amount: number; child_amount: number | null; currency: string; basis: string; valid_from: string; valid_to: string }>) =>
       apiRequest<ActivityCosts>(`/rates/activity-costs/${id}`, { method: 'PUT', body: { rates } }),
     createService: (body: ServiceRateBody) => apiRequest<unknown>('/rates/services', { method: 'POST', body }),
     updateService: (id: string, body: ServiceRateBody) => apiRequest<unknown>(`/rates/services/${id}`, { method: 'PUT', body }),
@@ -819,11 +819,7 @@ export const api = {
     list: () => apiRequest<ParkSummary[]>('/park-fees'),
     get: (destinationId: string) => apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`),
     save: (destinationId: string, body: { authority: string | null; source_reference: string | null; rates: ParkFeeRate[] }) =>
-      apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`, { method: 'PUT', body }),
-    saveExperiences: (
-      destinationId: string,
-      rates: Array<{ activity_id: string; amount: number; currency: string; basis: string; valid_from: string; valid_to: string }>
-    ) => apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}/experiences`, { method: 'PUT', body: { rates } })
+      apiRequest<ParkFeesDetail>(`/park-fees/${destinationId}`, { method: 'PUT', body })
   },
   branding: {
     get: () => apiRequest<Record<string, unknown>>('/branding'),

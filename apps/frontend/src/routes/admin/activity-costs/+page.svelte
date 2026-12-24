@@ -27,15 +27,27 @@
   // A first price covers quotes from today to the end of next year.
   const today = new Date().toISOString().slice(0, 10);
   const untilNextYear = `${Number(today.slice(0, 4)) + 1}-12-31`;
-  const blank = (): ExperienceRate => ({ amount: '', currency: 'USD', basis: 'per_participant', valid_from: today, valid_to: untilNextYear });
+  const blank = (): ExperienceRate => ({ destination_id: null, amount: '', child_amount: '', currency: 'USD', basis: 'per_participant', valid_from: today, valid_to: untilNextYear });
 
   const isBlank = (r: ExperienceRate) => String(r.amount ?? '').trim() === '';
   /** What would be saved: rows with a price. An empty price row means no cost yet. */
   const filled = (a: ActivityCosts) =>
-    a.rates.filter((r) => !isBlank(r)).map(({ amount, currency, basis, valid_from, valid_to }) => ({ amount: Number(amount), currency, basis, valid_from, valid_to }));
+    a.rates
+      .filter((r) => !isBlank(r))
+      .map(({ destination_id, amount, child_amount, currency, basis, valid_from, valid_to }) => ({
+        destination_id: destination_id || null,
+        amount: Number(amount),
+        child_amount: basis === 'per_participant' && String(child_amount ?? '').trim() !== '' ? Number(child_amount) : null,
+        currency,
+        basis,
+        valid_from,
+        valid_to
+      }));
+  /** A child price typed without an adult one would be dropped: say so instead. */
+  const half = $derived(items.filter((a) => a.rates.some((r) => isBlank(r) && String(r.child_amount ?? '').trim() !== '')).map((a) => `${a.name}: enter the adult price too.`));
   const print = (a: ActivityCosts) => JSON.stringify(filled(a));
   const changed = $derived(items.filter((a) => print(a) !== saved[a.id]));
-  const problems = $derived(experienceRateProblems(items.map((a) => ({ ...a, rates: a.rates.filter((r) => !isBlank(r)) }))));
+  const problems = $derived([...half, ...experienceRateProblems(items.map((a) => ({ ...a, rates: a.rates.filter((r) => !isBlank(r)) })))]);
   const costed = $derived(items.filter((a) => saved[a.id] && saved[a.id] !== '[]').length);
 
   const take = (a: ActivityCosts): ActivityCosts => ({ ...a, rates: a.rates.length ? a.rates : [blank()] });
@@ -57,18 +69,26 @@
       await tick();
       const row = document.getElementById(`activity-${asked}`);
       row?.scrollIntoView({ block: 'center' });
-      row?.querySelector('input')?.focus({ preventScroll: true });
+      row?.querySelector<HTMLInputElement>('input[data-price]')?.focus({ preventScroll: true });
     }
   };
 
-  /** The next version starts the day after the last one ends. */
+  /** Parks this activity is done at that have no price of their own yet. */
+  const unpriced = (a: ActivityCosts) => a.places.filter((p) => !a.rates.some((r) => r.destination_id === p.id));
+  /** A park's own price, on the same terms as the first one. */
+  const addPark = (a: ActivityCosts) => {
+    const { currency, basis, valid_from, valid_to } = a.rates[0];
+    a.rates.push({ destination_id: unpriced(a)[0].id, amount: '', child_amount: '', currency, basis, valid_from, valid_to });
+  };
+  /** The next price for the same place as the last row starts the day after that place's prices end. */
   const addRate = (a: ActivityCosts) => {
-    const last = [...a.rates].sort((x, y) => x.valid_to.localeCompare(y.valid_to)).at(-1);
-    if (!last?.valid_to) return a.rates.push(blank());
+    const place = a.rates[a.rates.length - 1].destination_id || null;
+    const last = a.rates.filter((r) => (r.destination_id || null) === place).sort((x, y) => x.valid_to.localeCompare(y.valid_to)).at(-1);
+    if (!last?.valid_to) return a.rates.push({ ...blank(), destination_id: place });
     const next = new Date(`${last.valid_to}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
     const from = next.toISOString().slice(0, 10);
-    a.rates.push({ amount: '', currency: last.currency, basis: last.basis, valid_from: from, valid_to: `${from.slice(0, 4)}-12-31` });
+    a.rates.push({ destination_id: place, amount: '', child_amount: '', currency: last.currency, basis: last.basis, valid_from: from, valid_to: `${from.slice(0, 4)}-12-31` });
   };
   const removeRate = (a: ActivityCosts, r: ExperienceRate) => {
     a.rates = a.rates.filter((x) => x !== r);
@@ -114,7 +134,7 @@
   <header class="max-w-3xl">
     <h1 class="text-2xl font-semibold tracking-tight text-ink sm:text-[30px]">Activity costs</h1>
     <p class="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-      What each activity costs us, before markup. Type the price, check how it is charged and the dates, then save. The Quote Builder fills it in when you add the activity to a day. These costs never show on the website.
+      What each activity costs us, before markup. Type the price, check how it is charged and the dates, then save. Add a price for one park when it costs more or less there. The Quote Builder uses that park's price on days in that park, and the price for all places everywhere else. These costs never show on the website.
     </p>
   </header>
 
@@ -135,29 +155,45 @@
           <li id={`activity-${a.id}`} class="grid gap-3 p-4 sm:p-5 2xl:grid-cols-[15rem_minmax(0,1fr)]">
             <div>
               <h2 class="text-base font-semibold text-ink">{a.name}</h2>
-              <p class="mt-0.5 text-sm text-ink/60">{a.destinations.join(', ') || 'Not linked to a destination'}</p>
+              <p class="mt-0.5 text-sm text-ink/60">{a.places.map((p) => p.name).join(', ') || 'Not linked to a destination'}</p>
               {#if a.status !== 'published'}<p class="mt-0.5 text-sm text-ink/50">Not on the website</p>{/if}
               {#if saved[a.id] === '[]'}<p class="mt-1 text-sm text-[#8a5a00]">No cost yet</p>{/if}
             </div>
             <div class="grid min-w-0 gap-3">
               {#each a.rates as r, i (r)}
-                <div class="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(6.5rem,1fr)_5.5rem_minmax(10.5rem,1.2fr)_9.25rem_9.25rem_2.25rem] lg:items-end">
-                  <label class="grid gap-1"><span class={labelText}>Price</span>
-                    <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.amount} placeholder="Enter price" aria-label={`${a.name} price ${i + 1}`} />
+                <div class={`grid grid-cols-2 gap-x-2 gap-y-2.5 md:grid-cols-[repeat(4,minmax(0,1fr))_2.25rem] md:items-end ${i ? 'border-t border-ink/10 pt-4' : ''}`}>
+                  <label class="col-span-2 grid gap-1 md:col-span-1"><span class={labelText}>Where</span>
+                    <select class={field} value={r.destination_id ?? ''} onchange={(e) => (r.destination_id = e.currentTarget.value || null)}>
+                      <option value="">All places</option>
+                      {#each a.places as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+                    </select>
                   </label>
+                  <label class="grid gap-1"><span class={labelText}>{r.basis === 'per_participant' ? 'Adult price' : 'Price'}</span>
+                    <input class={field} data-price type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.amount} placeholder="Enter price" aria-label={`${a.name} price ${i + 1}`} />
+                  </label>
+                  {#if r.basis === 'per_participant'}
+                    <label class="grid gap-1"><span class={labelText}>Child price</span>
+                      <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.child_amount} placeholder="Same as adult" aria-label={`${a.name} child price ${i + 1}`} />
+                    </label>
+                  {/if}
                   <label class="grid gap-1"><span class={labelText}>Currency</span>
                     <select class={field} bind:value={r.currency}>{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
                   </label>
-                  <label class="col-span-2 grid gap-1 lg:col-span-1"><span class={labelText}>Charged</span>
+                  <label class="grid gap-1 md:col-start-1"><span class={labelText}>Charged</span>
                     <select class={field} bind:value={r.basis}>{#each EXPERIENCE_BASES as b (b)}<option value={b}>{BASIS_LABEL[b]}</option>{/each}</select>
                   </label>
                   <label class="grid gap-1"><span class={labelText}>From</span><input class={field} type="date" bind:value={r.valid_from} /></label>
                   <label class="grid gap-1"><span class={labelText}>To</span><input class={field} type="date" bind:value={r.valid_to} /></label>
-                  <button type="button" class="col-span-2 grid size-9 place-items-center justify-self-end rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive disabled:hidden lg:col-span-1 lg:disabled:invisible lg:disabled:grid" aria-label={`Remove ${a.name} price ${i + 1}`} disabled={a.rates.length === 1 && isBlank(r)} onclick={() => removeRate(a, r)}><Trash2 size={16} /></button>
+                  {#if a.rates.length > 1 || !isBlank(r)}
+                    <button type="button" class="col-start-2 grid size-9 place-items-center justify-self-end rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive md:col-start-5" aria-label={`Remove ${a.name} price ${i + 1}`} onclick={() => removeRate(a, r)}><Trash2 size={16} /></button>
+                  {/if}
                 </div>
               {/each}
               {#if !isBlank(a.rates[a.rates.length - 1])}
-                <button type="button" class="inline-flex items-center gap-1.5 justify-self-start text-sm font-medium text-forest hover:underline" onclick={() => addRate(a)}><Plus size={14} /> Price for later dates</button>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                  {#if unpriced(a).length}<button type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:underline" onclick={() => addPark(a)}><Plus size={14} /> Different price at a park</button>{/if}
+                  <button type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:underline" onclick={() => addRate(a)}><Plus size={14} /> Price for later dates</button>
+                </div>
               {/if}
             </div>
           </li>

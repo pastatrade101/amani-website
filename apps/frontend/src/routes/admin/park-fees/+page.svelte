@@ -12,13 +12,11 @@
     BASIS_LABEL,
     CATEGORY_LABEL,
     CURRENCIES,
-    EXPERIENCE_BASES,
     FEE_KINDS,
     FEE_KIND_LABEL,
     CHARGING_UNITS,
     DEFAULT_UNIT,
     UNIT_LABEL,
-    experienceRateProblems,
     rateOn,
     TRAVELLER_CATEGORIES,
     experienceQuote,
@@ -68,10 +66,10 @@
   let participants = $state<number | string>(2);
   let choices = $state<Record<string, ExperienceChoice>>({});
 
-  const fingerprint = () => JSON.stringify({ authority, source, rates, experiences: experiences.map((e) => [e.id, e.rates]) });
+  const fingerprint = () => JSON.stringify({ authority, source, rates });
   const dirty = $derived(Boolean(parkId) && snapshot !== '' && fingerprint() !== snapshot);
   const kindRates = $derived(rates.filter((r) => r.fee_kind === kind));
-  const problems = $derived([...rateProblems(rates), ...experienceRateProblems(experiences)]);
+  const problems = $derived(rateProblems(rates));
   const feeResult = $derived(feeQuote(rates, kind, date, travellers));
   const experienceResult = $derived(experienceQuote(experiences, choices, participants, date));
   const countOf = (k: FeeKind) => rates.filter((r) => r.fee_kind === k).length;
@@ -124,10 +122,7 @@
     rates = d.rates.map(({ fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, charging_unit, amount }) => ({
       fee_kind, traveller_category, currency, valid_from, valid_to, min_age, max_age, charging_unit, amount
     }));
-    experiences = d.experiences.map((e) => ({
-      ...e,
-      rates: e.rates.map(({ amount, currency, basis, valid_from, valid_to }) => ({ amount, currency, basis, valid_from, valid_to }))
-    }));
+    experiences = d.experiences;
     const next: Record<string, ExperienceChoice> = {};
     for (const e of experiences) next[e.id] = choices[e.id] ?? { mode: 'optional', selected: false, units: 1 };
     choices = next;
@@ -141,21 +136,6 @@
   const removeRate = (rate: ParkFeeRate) => {
     rates = rates.filter((r) => r !== rate);
   };
-  /** A new version starts the day after the latest one ends, keeping its price basis. */
-  const addExperienceRate = (e: Experience) => {
-    const last = [...e.rates].sort((a, b) => (a.valid_to < b.valid_to ? -1 : 1)).at(-1);
-    const year = new Date().getFullYear();
-    let from = `${year}-01-01`;
-    let to = `${year}-12-31`;
-    if (last?.valid_to) {
-      const next = new Date(`${last.valid_to}T00:00:00Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      from = next.toISOString().slice(0, 10);
-      to = `${from.slice(0, 4)}-12-31`;
-    }
-    e.rates.push({ amount: '', currency: last?.currency ?? 'USD', basis: last?.basis ?? 'per_participant', valid_from: from, valid_to: to });
-  };
-
   const save = async () => {
     if (problems.length || saving) return;
     saving = true;
@@ -167,11 +147,7 @@
         source_reference: source.trim() || null,
         rates: rates.map((r) => ({ ...r, min_age: Number(r.min_age), max_age: Number(r.max_age), amount: Number(r.amount) }))
       };
-      await api.parkFees.save(parkId, body);
-      const res = await api.parkFees.saveExperiences(
-        parkId,
-        experiences.flatMap((e) => e.rates.map((r) => ({ activity_id: e.id, ...r, amount: Number(r.amount) })))
-      );
+      const res = await api.parkFees.save(parkId, body);
       apply(res.data);
       const count = rates.length;
       parks = parks.map((p) => (p.id === parkId ? { ...p, rate_count: count, authority: authority || null } : p));
@@ -339,45 +315,18 @@
             <h2 id="experiences" class="text-base font-semibold text-ink">Experiences at this park</h2>
             <a href="/admin/activity-costs" class="text-sm font-medium text-forest hover:underline">All activity costs</a>
           </div>
-          <p class="mt-2 max-w-[70ch] text-sm text-ink/60">Activities linked to this destination, with what each costs us. Add a new dated rate when a price changes rather than editing the old one, so quotes for earlier dates keep their price. An experience linked to several destinations shows the same rates on each.</p>
+          <p class="mt-2 max-w-[70ch] text-sm text-ink/60">What the activities done here cost us. A price set for {parkName} is used before the price for all places. Change them in Activity Costs.</p>
           {#if experiences.length}
-            <ul class="mt-4 grid gap-3">
+            <ul class="mt-3 divide-y divide-ink/10">
               {#each experiences as e (e.id)}
-                <li class="rounded-lg border border-ink/10 p-3">
-                  <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <p class="text-sm font-medium text-ink">{e.name}{#if e.status !== 'published'}<span class="ml-2 text-xs font-normal text-ink/50">Not published</span>{/if}</p>
-                    {#if !e.rates.length}<span class="text-xs text-clay">No rate yet</span>{/if}
-                  </div>
-                  {#each e.rates as r, j (r)}
-                    <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_0.7fr_1.2fr_1.15fr_1.15fr_2.25rem] sm:items-end">
-                      <label class="grid gap-1">
-                        <span class={labelText}>Amount</span>
-                        <input class={field} type="number" min="0" step="0.01" inputmode="decimal" bind:value={r.amount} aria-label="{e.name} rate {j + 1} amount" />
-                      </label>
-                      <label class="grid gap-1">
-                        <span class={labelText}>Currency</span>
-                        <select class={field} bind:value={r.currency} aria-label="{e.name} rate {j + 1} currency">{#each CURRENCIES as c (c)}<option value={c}>{c}</option>{/each}</select>
-                      </label>
-                      <label class="col-span-2 grid gap-1 sm:col-span-1">
-                        <span class={labelText}>Charged</span>
-                        <select class={field} bind:value={r.basis} aria-label="{e.name} rate {j + 1} charging unit">{#each EXPERIENCE_BASES as b (b)}<option value={b}>{BASIS_LABEL[b]}</option>{/each}</select>
-                      </label>
-                      <label class="grid gap-1">
-                        <span class={labelText}>Valid from</span>
-                        <input class={field} type="date" bind:value={r.valid_from} aria-label="{e.name} rate {j + 1} valid from" />
-                      </label>
-                      <label class="grid gap-1">
-                        <span class={labelText}>Valid through</span>
-                        <input class={field} type="date" bind:value={r.valid_to} aria-label="{e.name} rate {j + 1} valid through" />
-                      </label>
-                      <div class="col-span-2 flex justify-end sm:col-span-1">
-                        <button type="button" class="grid size-9 place-items-center rounded-md text-ink/50 hover:bg-destructive/10 hover:text-destructive" aria-label="Remove {e.name} rate {j + 1}" onclick={() => (e.rates = e.rates.filter((x) => x !== r))}>
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  {/each}
-                  <button type="button" class="mt-2 text-sm font-medium text-forest hover:underline" onclick={() => addExperienceRate(e)}>Add rate</button>
+                <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
+                  <span class="font-medium text-ink">{e.name}{#if e.status !== 'published'}<span class="ml-2 text-xs font-normal text-ink/50">Not published</span>{/if}</span>
+                  <span class="text-right tabular-nums text-ink/75">
+                    {#each e.rates as r (r.id)}
+                      <span class="block">{formatMoney(r.currency, Math.round(Number(r.amount) * 100))} {BASIS_LABEL[r.basis].toLowerCase()}{r.child_amount != null ? `, child ${formatMoney(r.currency, Math.round(Number(r.child_amount) * 100))}` : ''}<span class="text-ink/50">, {r.destination_id ? parkName : 'all places'}, {r.valid_from} to {r.valid_to}</span></span>
+                    {/each}
+                    <a class="font-medium text-forest hover:underline" href={`/admin/activity-costs?activity=${e.id}`}>{e.rates.length ? 'Change' : 'Add its cost'}</a>
+                  </span>
                 </li>
               {/each}
             </ul>

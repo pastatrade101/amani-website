@@ -89,7 +89,7 @@ export const ratesOverview = asyncHandler(async (req, res) => {
       readAll('park_fee_parks', 'destination_id,authority', ['destination_id']),
       readAll('park_fee_rates', 'id,destination_id,fee_kind,traveller_category,currency,valid_from,valid_to,min_age,max_age,charging_unit,amount', ['id']),
       readAll('activities', 'id,name,slug,status,destination_id', ['name'], (q) => q.is('deleted_at', null)),
-      readAll('activity_cost_rates', 'id,activity_id,amount,currency,basis,valid_from,valid_to', ['id']),
+      readAll('activity_cost_rates', '*', ['id']),
       readAll('service_rates', 'id,name,category,basis,currency,supplier,notes,auto_fill,sort_order,updated_at', ['category', 'sort_order', 'name'], (q) =>
         q.is('deleted_at', null)
       ),
@@ -175,7 +175,9 @@ export const ratesOverview = asyncHandler(async (req, res) => {
       destination: destinationName.get(String(a.destination_id)) ?? null,
       destination_id: a.destination_id,
       ...coverage(window, costs as DatedRange[]),
-      costs: costs.filter((c) => overlaps(window, c as DatedRange)).map((c) => ({ ...c, amount: num(c.amount) }))
+      costs: costs
+        .filter((c) => overlaps(window, c as DatedRange))
+        .map((c) => ({ ...c, amount: num(c.amount), child_amount: num(c.child_amount), place: destinationName.get(String(c.destination_id)) ?? null }))
     };
   });
   const uncosted = activityList.filter((a) => a.activity_status === 'published' && a.covered < a.total);
@@ -347,7 +349,7 @@ export const ratesCatalog = asyncHandler(async (_req, res) => {
       readAll('park_fee_parks', 'destination_id', ['destination_id']),
       readAll('park_fee_rates', 'destination_id,fee_kind,traveller_category,currency,valid_from,valid_to,min_age,max_age,charging_unit,amount', ['id']),
       readAll('activities', 'id,name,destination_id', ['name'], (q) => q.is('deleted_at', null)),
-      readAll('activity_cost_rates', 'activity_id,amount,currency,basis,valid_from,valid_to', ['valid_from', 'id']),
+      readAll('activity_cost_rates', '*', ['valid_from', 'id']),
       readAll('service_rates', 'id,name,category,basis,currency,auto_fill', ['category', 'sort_order', 'name'], (q) => q.is('deleted_at', null)),
       readAll('service_rate_prices', 'service_rate_id,season_id,amount,child,resident,resident_child,single_supplement', ['id'])
     ]);
@@ -428,7 +430,7 @@ export const ratesCatalog = asyncHandler(async (_req, res) => {
       name: a.name,
       destination_id: a.destination_id ?? null,
       destination: destinationName.get(String(a.destination_id)) ?? null,
-      costs: (costsBy.get(String(a.id)) ?? []).map((c) => ({ amount: Number(c.amount), currency: c.currency, basis: c.basis, valid_from: c.valid_from, valid_to: c.valid_to }))
+      costs: (costsBy.get(String(a.id)) ?? []).map((c) => ({ destination_id: c.destination_id ?? null, amount: Number(c.amount), child_amount: n(c.child_amount), currency: c.currency, basis: c.basis, valid_from: c.valid_from, valid_to: c.valid_to }))
     })),
     services: services.rows.map((s) => ({
       ...s,

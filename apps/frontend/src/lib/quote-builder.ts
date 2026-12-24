@@ -61,6 +61,8 @@ export type CostLine = {
   room_type_id?: string;
   meal_plan?: MealPlan;
   fee_kind?: FeeKind;
+  /** Activities priced per park: the park, 'any' for the price used everywhere else, empty to follow the day's park fees. */
+  place_id?: string;
 };
 export type CostDay = { id: string; title: string; description: string; lines: CostLine[] };
 export type CostOption = { id: string; name: string; days: CostDay[] };
@@ -103,7 +105,7 @@ export type Catalog = {
     name: string;
     rates: Array<Dated & { fee_kind: FeeKind; traveller_category: string; min_age: number; max_age: number; charging_unit: string; amount: number; currency: string }>;
   }>;
-  activities: Array<{ id: string; name: string; destination: string | null; destination_id?: string | null; costs: Array<Dated & { amount: number; currency: string; basis: string }> }>;
+  activities: Array<{ id: string; name: string; destination: string | null; destination_id?: string | null; costs: Array<Dated & { destination_id?: string | null; amount: number; child_amount?: number | null; currency: string; basis: string }> }>;
   services: Array<{
     id: string;
     name: string;
@@ -136,6 +138,8 @@ export type LineResult = {
   warnHref?: string;
   /** The currencies its rates were entered in; empty for a typed price. */
   from: string[];
+  /** Activities priced per park: the place whose price is used, '' for the price used everywhere. */
+  place: string;
   /** When a rate exists but starts after this day: the first day it applies. */
   starts: string;
 };
@@ -195,7 +199,10 @@ export const inCurrency = (cat: Catalog, currency: string): { catalog: Catalog; 
       return { ...l, rates: all(l.rates), child_rates: all(l.child_rates) };
     }),
     parks: cat.parks.map((p) => ({ ...p, rates: each(p.rates) })),
-    activities: cat.activities.map((a) => ({ ...a, costs: each(a.costs) })),
+    activities: cat.activities.map((a) => ({
+      ...a,
+      costs: each(a.costs.map((c) => ({ ...c, child_amount: by(c.child_amount ?? null, factor(c.currency) ?? 1) })))
+    })),
     services: cat.services.map((s) => {
       const f = factor(s.currency);
       if (f === 1) return s;
@@ -241,7 +248,7 @@ export const groupOf = (adults: number, children: number, costing: Pick<Costing,
   return { adults: a, children: c, singles, residency: costing.residency, vehicles, rooms, pax };
 };
 
-const empty = (name: string, used: boolean): LineResult => ({ amount: 0, adult: 0, child: 0, shared: 0, single: 0, unit: null, qtyLabel: '', auto: '', missing: used, note: '', name, used, levy: 0, warn: '', from: [], starts: '' });
+const empty = (name: string, used: boolean): LineResult => ({ amount: 0, adult: 0, child: 0, shared: 0, single: 0, unit: null, qtyLabel: '', auto: '', missing: used, note: '', name, used, levy: 0, warn: '', from: [], place: '', starts: '' });
 
 /** A shared cost: so many vehicles, rooms or one group, at a unit price. */
 const sharedCost = (line: CostLine, basis: Basis, unit: number, g: Group, out: LineResult) => {
@@ -269,8 +276,15 @@ const personCost = (line: CostLine, a: number, c: number, s: number, g: Group, o
   out.auto = g.children ? `${g.adults}A + ${g.children}C` : `${g.adults} pax`;
 };
 
-/** One line on one date. */
-export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog): LineResult => {
+/** An activity's prices where the line happens: the chosen park, else a park this day pays fees for, else the price for every place. */
+const activityPrices = (act: Catalog['activities'][number], line: CostLine, dayParks: string[]) => {
+  const perPark = act.costs.filter((c) => c.destination_id);
+  const place = line.place_id === 'any' ? '' : line.place_id || dayParks.find((id) => perPark.some((c) => c.destination_id === id)) || '';
+  return { perPark, place, own: perPark.filter((c) => c.destination_id === place), everywhere: act.costs.filter((c) => !c.destination_id) };
+};
+
+/** One line on one date. dayParks: the parks the same day pays fees for. */
+export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog, dayParks: string[] = []): LineResult => {
   const manual = !blank(line.unit_price);
   const price = num(line.unit_price);
 
@@ -303,14 +317,27 @@ export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog): 
     const act = cat.activities.find((x) => x.id === line.ref_id);
     const out = empty(line.label || act?.name || '', Boolean(line.ref_id));
     if (!act) return out;
-    const cost = act.costs.find((x) => validOn(x, date)) ?? (date ? null : act.costs[0] ?? null);
+    const { perPark, place, own, everywhere } = activityPrices(act, line, dayParks);
+    const here = [...own, ...everywhere];
+    const cost = here.find((x) => validOn(x, date)) ?? (date ? null : here[0] ?? null);
+    const placeName = (id: string) => cat.destinations?.find((d) => d.id === id)?.name ?? 'this park';
+    if (cost?.destination_id) out.place = placeName(cost.destination_id);
     const unit = manual ? price : cost?.amount ?? null;
-    if (unit === null) return { ...out, missing: true, note: whyNot(out, 'costs', act.costs, date), starts: out.starts };
+    if (unit === null) return { ...out, missing: true, note: !here.length && perPark.length ? 'Its price depends on the park: choose where it happens' : whyNot(out, 'costs', here, date), starts: out.starts };
     const basis: Basis = cost?.basis === 'per_vehicle' ? 'per_vehicle' : cost?.basis === 'per_participant' || !cost ? 'per_person' : 'per_group';
     if (!manual) out.from = cost ? [cost.currency] : [];
-    if (basis === 'per_person') personCost(line, unit, unit, 0, g, out);
+    const child = manual ? unit : (cost?.child_amount ?? unit);
+    if (basis === 'per_person') personCost(line, unit, child, 0, g, out);
     else sharedCost(line, basis, unit, g, out);
     out.missing = false;
+    if (!manual) {
+      const parts = [
+        out.place ? `Price for ${out.place}` : perPark.length ? 'Price for all other places' : '',
+        basis === 'per_person' && g.children ? (cost?.child_amount != null ? child === 0 ? 'children free' : `children ${child}` : 'children at the adult price') : ''
+      ].filter(Boolean);
+      out.note = parts.join(', ');
+      out.note = out.note.charAt(0).toUpperCase() + out.note.slice(1);
+    }
     return finish(out);
   }
 
@@ -496,7 +523,8 @@ export const totals = (option: CostOption, costing: Costing, adults: number, chi
   let cost = 0, adult = 0, child = 0, shared = 0, single = 0, missing = 0;
   const days = option.days.map((d, i) => {
     const date = addDays(start, i);
-    const lines = d.lines.map((l) => calcLine(l, g, date, cat));
+    const parks = d.lines.filter((l) => l.kind === 'park' && l.ref_id).map((l) => l.ref_id);
+    const lines = d.lines.map((l) => calcLine(l, g, date, cat, parks));
     let total = 0;
     for (const x of lines) {
       total += x.amount;
@@ -599,7 +627,7 @@ export const fixFor = (line: CostLine, result: LineResult, cat: Catalog): { text
   if (line.kind === 'park') return { text: result.starts ? 'Check the fee dates' : 'Add the fee in Park Fees', href: `/admin/park-fees?destination=${line.ref_id}` };
   if (line.kind === 'activity') {
     const act = cat.activities.find((a) => a.id === line.ref_id);
-    return { text: act?.costs.length ? 'Check its cost dates' : 'Add its cost', href: `/admin/activity-costs?activity=${line.ref_id}` };
+    return { text: act?.costs.length ? (result.starts ? 'Check its cost dates' : 'Open its prices') : 'Add its cost', href: `/admin/activity-costs?activity=${line.ref_id}` };
   }
   if (line.kind === 'service') return { text: 'Add a price in Rates', href: `/admin/rates?edit=${line.ref_id}` };
   return { text: 'Type a price, or change the row to "Transport or service" to use a rate you saved in Rates' };

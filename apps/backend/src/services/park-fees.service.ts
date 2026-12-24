@@ -28,7 +28,11 @@ export type ParkFeeRate = {
 
 export type ExperienceRate = {
   activity_id: string;
+  /** The park this price is for; empty for every place without its own price. */
+  destination_id?: string | null;
   amount: number;
+  /** Per child, when charged per participant; empty for the adult price. */
+  child_amount?: number | null;
   currency: string;
   basis: (typeof EXPERIENCE_BASES)[number];
   valid_from: string;
@@ -90,7 +94,7 @@ export const experienceRateProblems = (rates: ExperienceRate[], names: Map<strin
     for (let j = i + 1; j < rates.length; j += 1) {
       const a = rates[i];
       const b = rates[j];
-      if (a.activity_id === b.activity_id && a.valid_from <= b.valid_to && b.valid_from <= a.valid_to) {
+      if (a.activity_id === b.activity_id && (a.destination_id ?? '') === (b.destination_id ?? '') && a.valid_from <= b.valid_to && b.valid_from <= a.valid_to) {
         problems.push(`${name(a.activity_id)}: two rates cover the same dates (${a.valid_from > b.valid_from ? a.valid_from : b.valid_from} onward).`);
       }
     }

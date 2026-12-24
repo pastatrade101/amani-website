@@ -84,7 +84,7 @@ const readPark = async (destinationId: string) => {
     ids.length
       ? supabase
           .from('activity_cost_rates')
-          .select('id,activity_id,amount,currency,basis,valid_from,valid_to')
+          .select('*')
           .in('activity_id', ids)
           .order('valid_from')
       : Promise.resolve({ data: [], error: null })
@@ -97,8 +97,10 @@ const readPark = async (destinationId: string) => {
   if (activities.error) throw new AppError('Unable to load the experiences.', 500, [activities.error]);
   const ratesBy = new Map<string, Array<Record<string, unknown>>>();
   for (const row of costs.data ?? []) {
+    // This park's own prices and the ones for every place; not another park's.
+    if (row.destination_id && String(row.destination_id) !== destinationId) continue;
     const list = ratesBy.get(String(row.activity_id)) ?? [];
-    list.push({ ...row, amount: Number(row.amount) });
+    list.push(costRow(row));
     ratesBy.set(String(row.activity_id), list);
   }
   return {
@@ -147,37 +149,15 @@ export const saveParkFees = asyncHandler(async (req, res) => {
   return sendSuccess(res, 'Park fees saved.', after);
 });
 
-/**
- * PUT /park-fees/:destinationId/experiences — every dated rate of the
- * activities done here, replaced together. An experience with no rows has no
- * agreed rate. The same rates show on every destination the activity is
- * linked to: one source for the park page and the excursions sheet.
- */
-export const saveExperienceRates = asyncHandler(async (req, res) => {
-  const destinationId = String(req.params.destinationId);
-  const { rates } = req.body as { rates: ExperienceRate[] };
-  const before = await readPark(destinationId);
-  const ids = before.experiences.map((e) => String(e.id));
-  const allowed = new Set(ids);
-  if (rates.some((row) => !allowed.has(row.activity_id))) throw new AppError('An experience is not linked to this destination.', 422);
-  const problems = experienceRateProblems(rates, new Map(before.experiences.map((e) => [String(e.id), String(e.name)])));
-  if (problems.length) throw new AppError(problems[0], 422, problems.map((message) => ({ message })));
-
-  const { error } = await supabase.rpc('set_activity_cost_rates', { p_activity_ids: ids, p_rates: rates, p_user: req.user?.sub ?? null });
-  if (error) {
-    if (missingTables(error) || /set_activity_cost_rates/i.test(error.message ?? '')) throw notMigrated();
-    throw new AppError(error.code === '23514' ? error.message : 'Unable to save the experience rates.', error.code === '23514' ? 422 : 500, [error]);
-  }
-  const after = await readPark(destinationId);
-  await safeAudit({
-    action: 'experience_rates.update',
-    entityType: 'destinations',
-    entityId: destinationId,
-    oldData: { experiences: before.experiences },
-    newData: { experiences: after.experiences },
-    req
-  });
-  return sendSuccess(res, 'Experience rates saved.', after);
+const costRow = (row: Record<string, any>) => ({
+  id: String(row.id),
+  destination_id: row.destination_id ? String(row.destination_id) : null,
+  amount: Number(row.amount),
+  child_amount: row.child_amount === null || row.child_amount === undefined ? null : Number(row.child_amount),
+  currency: String(row.currency),
+  basis: row.basis as ExperienceRate['basis'],
+  valid_from: String(row.valid_from),
+  valid_to: String(row.valid_to)
 });
 
 /** Every activity with where it is done and its dated costs. */
@@ -188,7 +168,7 @@ const readActivityCosts = async (id?: string) => {
     query,
     supabase.from('activity_destinations').select('activity_id,destination_id'),
     supabase.from('destinations').select('id,name').is('deleted_at', null),
-    supabase.from('activity_cost_rates').select('id,activity_id,amount,currency,basis,valid_from,valid_to').order('valid_from')
+    supabase.from('activity_cost_rates').select('*').order('valid_from')
   ]);
   if (costs.error) {
     if (missingTables(costs.error)) throw notMigrated();
@@ -200,13 +180,16 @@ const readActivityCosts = async (id?: string) => {
   return (activities.data ?? []).map((a) => {
     const at = new Set((links.data ?? []).filter((l) => l.activity_id === a.id).map((l) => String(l.destination_id)));
     if (a.destination_id) at.add(String(a.destination_id));
+    const rates = (costs.data ?? []).filter((r) => r.activity_id === a.id).map(costRow);
+    // A priced park stays listed after the activity is unlinked from it, so its price can still be seen and removed.
+    for (const r of rates) if (r.destination_id) at.add(r.destination_id);
     return {
       id: String(a.id),
       name: String(a.name),
       slug: a.slug,
       status: a.status,
-      destinations: [...at].flatMap((d) => names.get(d) ?? []).sort(),
-      rates: (costs.data ?? []).filter((r) => r.activity_id === a.id).map((r) => ({ ...r, amount: Number(r.amount) }))
+      places: [...at].filter((d) => names.has(d)).map((d) => ({ id: d, name: names.get(d) as string })).sort((x, y) => x.name.localeCompare(y.name)),
+      rates
     };
   });
 };
@@ -219,9 +202,22 @@ export const saveActivityCosts = asyncHandler(async (req, res) => {
   const id = String(req.params.id);
   const [before] = await readActivityCosts(id);
   if (!before) throw new AppError('Activity not found.', 404);
-  const rates = (req.body as { rates: Array<Omit<ExperienceRate, 'activity_id'>> }).rates.map((r) => ({ ...r, activity_id: id }));
+  const rates = (req.body as { rates: Array<Omit<ExperienceRate, 'activity_id'>> }).rates.map((r) => ({
+    ...r,
+    activity_id: id,
+    destination_id: r.destination_id ?? null,
+    // A child price only means something when each person pays.
+    child_amount: r.basis === 'per_participant' ? (r.child_amount ?? null) : null
+  }));
+  const places = new Set(before.places.map((p) => p.id));
+  if (rates.some((r) => r.destination_id && !places.has(r.destination_id))) throw new AppError(`${before.name}: link it to that park in Activities first.`, 422);
   const problems = experienceRateProblems(rates, new Map([[id, before.name]]));
   if (problems.length) throw new AppError(problems[0], 422, problems.map((message) => ({ message })));
+  // Without the new columns the database would drop these parts silently.
+  if (rates.some((r) => r.destination_id || r.child_amount !== null)) {
+    const { error: columns } = await supabase.from('activity_cost_rates').select('destination_id,child_amount').limit(1);
+    if (columns) throw new AppError('Prices per park and per child need database/migrations/2026-12-24-activity-cost-places.sql first.', 503, [columns]);
+  }
   const { error } = await supabase.rpc('set_activity_cost_rates', { p_activity_ids: [id], p_rates: rates, p_user: req.user?.sub ?? null });
   if (error) {
     if (missingTables(error) || /set_activity_cost_rates/i.test(error.message ?? '')) throw notMigrated();

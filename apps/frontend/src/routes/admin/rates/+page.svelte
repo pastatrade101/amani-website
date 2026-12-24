@@ -467,7 +467,7 @@
                     <tr class="border-b border-ink/5">
                       <td class={td}><span class="font-medium text-ink">{a.name}</span><span class="block text-xs text-ink/50">{a.destination ?? ''}</span></td>
                       <td class={td}><span class={statusClass[a.status]}>{statusText[a.status]}</span></td>
-                      <td class={`${td} text-right tabular-nums`}>{#each a.costs as c (c.id)}<span class="block">{formatMoney(c.amount, c.currency)} <span class="text-xs text-ink/50">{c.basis.replace('per_', 'per ')}</span></span>{/each}</td>
+                      <td class={`${td} text-right tabular-nums`}>{#each a.costs as c (c.id)}<span class="block">{formatMoney(c.amount, c.currency)} <span class="text-xs text-ink/50">{c.basis.replace('per_', 'per ')}{c.child_amount !== null ? `, child ${formatMoney(c.child_amount, c.currency)}` : ''}{c.place ? `, ${c.place}` : ''}</span></span>{/each}</td>
                     </tr>
                   {/each}
                 </tbody>

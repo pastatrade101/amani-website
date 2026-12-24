@@ -155,3 +155,35 @@ test('rates in another currency are converted, or left out when they cannot be',
   assert.deepEqual(none.leftOut, ['TZS']);
   assert.equal(calcLine(park, group, '2027-07-10', none.catalog).missing, true);
 });
+
+test('activities: a park price beats the one for every place, and children have their own', () => {
+  const year = { currency: 'USD', basis: 'per_participant', valid_from: '2027-01-01', valid_to: '2027-12-31' };
+  const c2: Catalog = {
+    ...cat,
+    destinations: [{ id: 'park', name: 'Test Park' }, { id: 'other', name: 'Other Park' }],
+    activities: [{ id: 'balloon', name: 'Balloon', destination: null, costs: [
+      { ...year, destination_id: null, amount: 500, child_amount: null },
+      { ...year, destination_id: 'park', amount: 400, child_amount: 100 }
+    ] }]
+  };
+  const line = newLine('activity', 'balloon');
+  const at = (l: typeof line, parks: string[], from = c2, group = g(2, 1)) => calcLine(l, group, '2027-07-10', from, parks);
+  assert.deepEqual([at(line, []).amount, at(line, []).note], [1500, 'Price for all other places, children at the adult price']);
+  assert.deepEqual([at(line, ['park']).amount, at(line, ['park']).note], [900, 'Price for Test Park, children 100']);
+  assert.equal(at(line, ['other']).amount, 1500);
+  assert.equal(at({ ...line, place_id: 'park' }, []).amount, 900);
+  assert.equal(at({ ...line, place_id: 'any' }, ['park']).amount, 1500);
+  assert.equal(at({ ...line, unit_price: '50' }, ['park']).amount, 150);
+  // Only park prices: the row asks where when the day does not say.
+  const only: Catalog = { ...c2, activities: [{ ...c2.activities[0], costs: [c2.activities[0].costs[1]] }] };
+  assert.equal(at(line, [], only).missing, true);
+  assert.match(at(line, [], only).note, /choose where/);
+  // The day's own park fee row decides the place.
+  const option = { id: 'o', name: 'A', days: [{ id: 'd', title: '', description: '', lines: [{ ...newLine('park', 'park'), fee_kind: 'entry' as const }, line] }] };
+  assert.equal(totals(option, base, 2, 1, '2027-07-10', c2).days[0].lines[1].amount, 900);
+  // A free child is free, not the adult price; both amounts convert.
+  const free: Catalog = { ...c2, activities: [{ ...c2.activities[0], costs: [{ ...year, amount: 500, child_amount: 0 }] }] };
+  assert.equal(at(line, [], free).amount, 1000);
+  const tzs = inCurrency({ ...c2, exchange: { base: 'USD', as_of: null, rates: { USD: 1, TZS: 2500 } } }, 'TZS').catalog;
+  assert.equal(at(line, ['park'], tzs).amount, 2250000);
+});
