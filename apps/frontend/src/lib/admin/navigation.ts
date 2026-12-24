@@ -81,6 +81,7 @@ export const groups: NavGroup[] = [
         { href: '/admin/rates', permission: 'rates.view', label: 'Rates', icon: Calculator },
         { href: '/admin/lodge-rates', permission: 'rates.view', label: 'Hotel Rates', icon: BedDouble },
         { href: '/admin/park-fees', permission: 'rates.view', label: 'Park Fees', icon: Ticket },
+        { href: '/admin/activity-costs', permission: 'rates.view', label: 'Activity Costs', icon: Compass },
         { href: '/admin/exchange-rates', permission: 'exchange_rates.view', label: 'Exchange Rates', icon: CircleDollarSign },
       ]
     },

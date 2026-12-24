@@ -78,6 +78,8 @@ export type Costing = {
 
 type Dated = { valid_from: string; valid_to: string };
 export type Catalog = {
+  /** Units of each currency per one unit of base, from CMS → Exchange Rates. */
+  exchange?: { base: string; as_of: string | null; rates: Record<string, number> };
   seasons: Array<{ id: string; name: string; start_month: number; end_month: number }>;
   settings: { markup_percent: number; commission_percent: number; round_to: number; vehicle_capacity: number };
   lodges: Array<{
@@ -132,6 +134,10 @@ export type LineResult = {
   /** Advice that does not stop the price, with where to act on it. */
   warn: string;
   warnHref?: string;
+  /** The currencies its rates were entered in; empty for a typed price. */
+  from: string[];
+  /** When a rate exists but starts after this day: the first day it applies. */
+  starts: string;
 };
 
 const ADULT_AGE = 30;
@@ -143,6 +149,68 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 const validOn = (r: Dated, date: string) => r.valid_from <= date && r.valid_to >= date;
+
+const ADJECTIVE: Record<Residency, string> = { non_resident: 'non-resident', resident: 'resident', citizen: 'citizen' };
+const niceDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Why no dated rate applies: none entered, the dates start later or ended, or there is a gap. `what` is a plural, "entry fees". */
+const whyNot = (out: LineResult, what: string, ranges: Dated[], date: string): string => {
+  if (!date) return 'Add a start date';
+  if (!ranges.length) return `No ${what} entered yet`;
+  const from = ranges.reduce((a, r) => (r.valid_from < a ? r.valid_from : a), ranges[0].valid_from);
+  const to = ranges.reduce((a, r) => (r.valid_to > a ? r.valid_to : a), ranges[0].valid_to);
+  out.starts = ranges.map((r) => r.valid_from).filter((d) => d > date).sort()[0] ?? '';
+  if (date < from || date > to) return `The ${what} entered run from ${niceDate(from)} to ${niceDate(to)}, and this day is ${niceDate(date)}`;
+  return `The ${what} entered skip ${niceDate(date)}`;
+};
+
+/**
+ * The rates in the quote's currency. A park charges citizens in shillings, a
+ * lodge may contract in euros: each amount is converted before it is added.
+ * Rates that cannot be converted are left out, never added at face value.
+ */
+export const inCurrency = (cat: Catalog, currency: string): { catalog: Catalog; leftOut: string[] } => {
+  const leftOut = new Set<string>();
+  const factor = (from: string | null) => {
+    if (!from || from === currency) return 1;
+    const a = cat.exchange?.rates[from];
+    const b = cat.exchange?.rates[currency];
+    if (a && b) return b / a;
+    leftOut.add(from);
+    return null;
+  };
+  const by = (v: number | null, f: number) => (v === null ? null : f === 1 ? v : cents(v * f));
+  /** Rows with their own currency. Each keeps the one it was entered in. */
+  const each = <T extends { amount: number; currency: string }>(rows: T[]) =>
+    rows.flatMap((x) => {
+      const f = factor(x.currency);
+      return f === null ? [] : [{ ...x, amount: by(x.amount, f) as number }];
+    });
+  const catalog: Catalog = {
+    ...cat,
+    lodges: cat.lodges.map((l) => {
+      const f = l.seasons.length ? factor(l.currency) : 1;
+      if (f === 1) return l;
+      const all = <T extends { amount: number }>(rows: T[]) => (f === null ? [] : rows.map((x) => ({ ...x, amount: by(x.amount, f) as number })));
+      return { ...l, rates: all(l.rates), child_rates: all(l.child_rates) };
+    }),
+    parks: cat.parks.map((p) => ({ ...p, rates: each(p.rates) })),
+    activities: cat.activities.map((a) => ({ ...a, costs: each(a.costs) })),
+    services: cat.services.map((s) => {
+      const f = factor(s.currency);
+      if (f === 1) return s;
+      return {
+        ...s,
+        prices: f === null ? [] : s.prices.map((p) => ({ ...p, amount: by(p.amount, f), child: by(p.child, f), resident: by(p.resident, f), resident_child: by(p.resident_child, f), single_supplement: by(p.single_supplement, f) }))
+      };
+    })
+  };
+  return { catalog, leftOut: [...leftOut] };
+};
+
+/** The earliest start on or after which every rate this option uses has begun, or '' when none starts later. */
+export const startThatFits = (days: Totals['days']): string =>
+  days.flatMap((d, i) => d.lines.filter((l) => l.starts).map((l) => addDays(l.starts, -i))).sort().at(-1) ?? '';
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
@@ -173,7 +241,7 @@ export const groupOf = (adults: number, children: number, costing: Pick<Costing,
   return { adults: a, children: c, singles, residency: costing.residency, vehicles, rooms, pax };
 };
 
-const empty = (name: string, used: boolean): LineResult => ({ amount: 0, adult: 0, child: 0, shared: 0, single: 0, unit: null, qtyLabel: '', auto: '', missing: used, note: '', name, used, levy: 0, warn: '' });
+const empty = (name: string, used: boolean): LineResult => ({ amount: 0, adult: 0, child: 0, shared: 0, single: 0, unit: null, qtyLabel: '', auto: '', missing: used, note: '', name, used, levy: 0, warn: '', from: [], starts: '' });
 
 /** A shared cost: so many vehicles, rooms or one group, at a unit price. */
 const sharedCost = (line: CostLine, basis: Basis, unit: number, g: Group, out: LineResult) => {
@@ -226,6 +294,7 @@ export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog): 
     if (s.basis === 'per_person') personCost(line, a, c ?? a, p?.single_supplement ?? 0, g, out);
     else sharedCost(line, s.basis, a, g, out);
     out.missing = false;
+    if (!manual) out.from = [s.currency];
     out.note = manual ? 'Price set here' : season && p?.season_id === season.id ? season.name : 'All-year price';
     return finish(out);
   }
@@ -236,8 +305,9 @@ export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog): 
     if (!act) return out;
     const cost = act.costs.find((x) => validOn(x, date)) ?? (date ? null : act.costs[0] ?? null);
     const unit = manual ? price : cost?.amount ?? null;
-    if (unit === null) return { ...out, missing: true, note: date ? 'No cost on this date' : 'Add a start date' };
+    if (unit === null) return { ...out, missing: true, note: whyNot(out, 'costs', act.costs, date), starts: out.starts };
     const basis: Basis = cost?.basis === 'per_vehicle' ? 'per_vehicle' : cost?.basis === 'per_participant' || !cost ? 'per_person' : 'per_group';
+    if (!manual) out.from = cost ? [cost.currency] : [];
     if (basis === 'per_person') personCost(line, unit, unit, 0, g, out);
     else sharedCost(line, basis, unit, g, out);
     out.missing = false;
@@ -252,7 +322,8 @@ export const calcLine = (line: CostLine, g: Group, date: string, cat: Catalog): 
     const fee = parkFee(park, kind, g, date);
     const a = manual ? price : fee.a;
     const c = manual ? price : fee.c ?? a;
-    if (a === null) return { ...out, missing: true, note: date ? `No ${RESIDENCY_LABEL[g.residency].toLowerCase()} ${kind} fee on this date` : 'Add a start date' };
+    if (a === null) return { ...out, missing: true, note: fee.why(out), starts: out.starts };
+    if (!manual) out.from = [fee.from];
     personCost(line, a, c ?? a, 0, g, out);
     out.missing = false;
     return finish(out);
@@ -284,7 +355,13 @@ const servicePrice = (s: Catalog['services'][number], g: Group, date: string, ca
 const parkFee = (park: Catalog['parks'][number], kind: FeeKind, g: Group, date: string) => {
   const today = park.rates.filter((r) => r.fee_kind === kind && r.traveller_category === g.residency && validOn(r, date));
   const band = (age: number) => today.find((r) => age >= r.min_age && age <= r.max_age)?.amount ?? null;
-  return { a: band(ADULT_AGE), c: band(CHILD_AGE) };
+  const own = park.rates.filter((r) => r.fee_kind === kind && r.traveller_category === g.residency);
+  return {
+    a: band(ADULT_AGE),
+    c: band(CHILD_AGE),
+    from: today[0]?.currency ?? '',
+    why: (out: LineResult) => whyNot(out, `${ADJECTIVE[g.residency]} ${kind} fees`, own, date)
+  };
 };
 
 /**
@@ -310,6 +387,7 @@ const addLevy = (out: LineResult, lodge: Lodge, g: Group, date: string, cat: Cat
   let a: number | null = null;
   let c: number | null = null;
   let label = '';
+  let levyFrom = '';
   if (zone === 'wma') {
     const s = cat.services.find((x) => x.id === lodge.fee_service_rate_id);
     if (!s) {
@@ -319,6 +397,7 @@ const addLevy = (out: LineResult, lodge: Lodge, g: Group, date: string, cat: Cat
     }
     ({ a, c } = servicePrice(s, g, date, cat));
     label = s.name;
+    levyFrom = s.currency;
     if (a === null) {
       out.warn = `${s.name} has no price for this season`;
       out.warnHref = `/admin/rates?edit=${s.id}`;
@@ -331,15 +410,18 @@ const addLevy = (out: LineResult, lodge: Lodge, g: Group, date: string, cat: Cat
       out.warnHref = fix;
       return;
     }
-    ({ a, c } = parkFee(park, 'concession', g, date));
+    const fee = parkFee(park, 'concession', g, date);
+    ({ a, c } = fee);
+    levyFrom = fee.from;
     label = `${park.name} concession`;
     if (a === null) {
-      out.warn = `No ${park.name} concession fee for ${RESIDENCY_LABEL[g.residency].toLowerCase()} on this date`;
+      out.warn = `No ${park.name} nightly fee added. ${fee.why(out)}`;
       out.warnHref = `/admin/park-fees?destination=${park.id}`;
       return;
     }
   }
   const child = c ?? a;
+  out.from = [...out.from, levyFrom];
   out.adult += g.adults * a;
   out.child += g.children * child;
   out.levy = cents(g.adults * a + g.children * child);
@@ -356,7 +438,7 @@ const hotelRoom = (line: CostLine, lodge: Lodge, g: Group, date: string, manual:
     return out;
   }
   const season = lodge.seasons.find((s) => validOn(s, date));
-  if (!season) return { ...out, missing: true, note: date ? 'No lodge rate season on this night' : 'Add a start date' };
+  if (!season) return { ...out, missing: true, note: whyNot(out, 'room rates', lodge.seasons, date), starts: out.starts };
   const room = line.room_type_id || lodge.room_types[0]?.id || '';
   const meal = line.meal_plan ?? (['FB', 'HB', 'BB'] as MealPlan[]).find((m) => lodge.rates.some((r) => r.season_id === season.id && r.room_type_id === room && r.meal_plan === m)) ?? 'FB';
   const rate = (occ: number) => lodge.rates.find((r) => r.season_id === season.id && r.room_type_id === room && r.meal_plan === meal && r.occupancy === occ)?.amount ?? null;
@@ -381,6 +463,7 @@ const hotelRoom = (line: CostLine, lodge: Lodge, g: Group, date: string, manual:
   out.qtyLabel = g.children ? `${g.adults}A + ${g.children}C` : `${g.adults} pax`;
   out.auto = out.qtyLabel;
   out.missing = false;
+  out.from = lodge.currency ? [lodge.currency] : [];
   out.note ||= `${season.name}, ${meal}`;
   return out;
 };
@@ -512,12 +595,12 @@ export const isCosting = (v: unknown): v is Costing =>
  */
 export const fixFor = (line: CostLine, result: LineResult, cat: Catalog): { text: string; href?: string } | null => {
   if (!result.missing) return null;
-  if (line.kind === 'hotel') return { text: "Add this lodge's rates", href: `/admin/lodge-rates?lodge=${line.ref_id}` };
-  if (line.kind === 'park') return { text: 'Add the fee in Park Fees', href: `/admin/park-fees?destination=${line.ref_id}` };
+  if (line.kind === 'hotel') return { text: result.starts ? "Check this lodge's rate dates" : "Add this lodge's rates", href: `/admin/lodge-rates?lodge=${line.ref_id}` };
+  if (line.kind === 'park') return { text: result.starts ? 'Check the fee dates' : 'Add the fee in Park Fees', href: `/admin/park-fees?destination=${line.ref_id}` };
   if (line.kind === 'activity') {
     const act = cat.activities.find((a) => a.id === line.ref_id);
-    return { text: 'Add its cost in Park Fees', href: act?.destination_id ? `/admin/park-fees?destination=${act.destination_id}` : '/admin/park-fees' };
+    return { text: act?.costs.length ? 'Check its cost dates' : 'Add its cost', href: `/admin/activity-costs?activity=${line.ref_id}` };
   }
   if (line.kind === 'service') return { text: 'Add a price in Rates', href: `/admin/rates?edit=${line.ref_id}` };
-  return { text: 'Type a unit price' };
+  return { text: 'Type a price, or change the row to "Transport or service" to use a rate you saved in Rates' };
 };

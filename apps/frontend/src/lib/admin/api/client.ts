@@ -1,4 +1,4 @@
-import type { ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
+import type { ActivityCosts, ParkFeeRate, ParkFeesDetail, ParkSummary } from '$lib/park-fees';
 import type { LodgeRateSummary, LodgeRatesBody, LodgeRatesDetail } from '$lib/lodge-rates';
 import type { RateSettings, RatesOverview, ServiceRateBody } from '$lib/rates';
 import type { Catalog } from '$lib/quote-builder';
@@ -804,8 +804,12 @@ export const api = {
   },
   rates: {
     catalog: () => apiRequest<Catalog>('/rates/catalog'),
-    overview: (season: string, year: number) =>
-      apiRequest<RatesOverview>(`/rates/overview?season=${encodeURIComponent(season)}&year=${year}`),
+    /** Without a year, the API picks the one the rates are for. */
+    overview: (season: string, year: number | null) =>
+      apiRequest<RatesOverview>(`/rates/overview?season=${encodeURIComponent(season)}${year ? `&year=${year}` : ''}`),
+    activityCosts: () => apiRequest<ActivityCosts[]>('/rates/activity-costs'),
+    saveActivityCosts: (id: string, rates: Array<{ amount: number; currency: string; basis: string; valid_from: string; valid_to: string }>) =>
+      apiRequest<ActivityCosts>(`/rates/activity-costs/${id}`, { method: 'PUT', body: { rates } }),
     createService: (body: ServiceRateBody) => apiRequest<unknown>('/rates/services', { method: 'POST', body }),
     updateService: (id: string, body: ServiceRateBody) => apiRequest<unknown>(`/rates/services/${id}`, { method: 'PUT', body }),
     deleteService: (id: string) => apiRequest<unknown>(`/rates/services/${id}`, { method: 'DELETE' }),

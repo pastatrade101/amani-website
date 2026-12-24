@@ -58,6 +58,9 @@ export type Experience = {
   rates: ExperienceRate[];
 };
 
+/** One activity with where it is done and what it costs us (CMS → Activity Costs). */
+export type ActivityCosts = Experience & { destinations: string[] };
+
 export type ParkFeesDetail = {
   destination: { id: string; name: string; slug: string; region: string | null; status: string };
   authority: string | null;

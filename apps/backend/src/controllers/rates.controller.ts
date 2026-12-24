@@ -1,6 +1,7 @@
 import { feeZoneHint } from '../services/lodge-rates.service';
 import { supabase } from '../config/supabase';
 import { safeAudit } from '../services/audit.service';
+import { currencyService } from '../services/currency.service';
 import {
   coverage,
   firstGap,
@@ -8,6 +9,7 @@ import {
   overlaps,
   seasonWindow,
   servicePriceFor,
+  yearWithRates,
   type DatedRange,
   type LodgeRoomRate,
   type LodgeSeason,
@@ -65,18 +67,17 @@ const niceDate = (iso: string) =>
 const span = (range: DatedRange) => `${niceDate(range.valid_from)} to ${niceDate(range.valid_to)}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** GET /rates/overview?season=<id|all>&year=2027 */
+/** GET /rates/overview?season=<id|all>&year=2027 — without a year, the one the rates are for. */
 export const ratesOverview = asyncHandler(async (req, res) => {
   const thisYear = new Date().getUTCFullYear();
   const askedYear = Number(req.query.year);
-  const year = Number.isInteger(askedYear) && askedYear >= thisYear - 2 && askedYear <= thisYear + 5 ? askedYear : thisYear;
+  const validYear = Number.isInteger(askedYear) && askedYear >= thisYear - 2 && askedYear <= thisYear + 5;
 
   const seasonsRead = await readAll('seasons', 'id,name,start_month,end_month,tone,icon,sort_order', ['sort_order'], (q) =>
     q.is('deleted_at', null).eq('status', 'published')
   );
   const seasons = seasonsRead.rows;
   const season = seasons.find((s) => s.id === String(req.query.season ?? '')) ?? null;
-  const window = seasonWindow(season ? { start_month: Number(season.start_month), end_month: Number(season.end_month) } : null, year);
 
   const [lodges, destinations, sheets, lodgeSeasons, roomRates, parks, parkRates, activities, activityCosts, services, servicePrices, pricingSeasons, tours, settings] =
     await Promise.all([
@@ -97,6 +98,12 @@ export const ratesOverview = asyncHandler(async (req, res) => {
       readAll('tours', 'id,title,slug,status', ['title'], (q) => q.is('deleted_at', null)),
       readAll('rate_settings', 'markup_percent,commission_percent,round_to,vehicle_capacity,updated_at', ['id'])
     ]);
+
+  // Contracts and tariffs are entered for the year ahead: open on that year, not on an empty one.
+  const year = validYear
+    ? askedYear
+    : yearWithRates(new Date().toISOString().slice(0, 10), [...lodgeSeasons.rows, ...parkRates.rows, ...activityCosts.rows] as DatedRange[]);
+  const window = seasonWindow(season ? { start_month: Number(season.start_month), end_month: Number(season.end_month) } : null, year);
 
   const destinationName = new Map(destinations.rows.map((d) => [String(d.id), String(d.name)]));
   const gaps: Gap[] = [];
@@ -131,9 +138,7 @@ export const ratesOverview = asyncHandler(async (req, res) => {
 
   // Park fees: every park with fees, and the entry fee for non-residents over the window.
   const parkRatesBy = groupBy(parkRates.rows, 'destination_id');
-  // Every destination can be picked as a park, so a quote can be laid out before its fees are entered
-  // (the row then says the fee is missing and links to Park Fees).
-  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys(), ...destinations.rows.map((d) => String(d.id))]);
+  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys()]);
   const authorityBy = new Map(parks.rows.map((p) => [String(p.destination_id), p.authority]));
   const parkList = [...parkIds].map((id) => {
     const all = (parkRatesBy.get(id) ?? []) as Row[];
@@ -174,7 +179,7 @@ export const ratesOverview = asyncHandler(async (req, res) => {
     };
   });
   const uncosted = activityList.filter((a) => a.activity_status === 'published' && a.covered < a.total);
-  if (uncosted.length) gaps.push({ area: 'activities', level: 'missing', count: uncosted.length, href: '/admin/park-fees', text: `${plural(uncosted.length, 'published activity', 'published activities')} ha${uncosted.length === 1 ? 's' : 've'} no cost for all of these dates.` });
+  if (uncosted.length) gaps.push({ area: 'activities', level: 'missing', count: uncosted.length, href: '/admin/activity-costs', text: `${plural(uncosted.length, 'published activity', 'published activities')} ha${uncosted.length === 1 ? 's' : 've'} no cost for all of these dates.` });
 
   // Transport and services: priced per site season, all-year as the fallback.
   const pricesBy = groupBy(servicePrices.rows, 'service_rate_id');
@@ -357,14 +362,23 @@ export const ratesCatalog = asyncHandler(async (_req, res) => {
   const ratesBySeason = groupBy(roomRates.rows, 'season_id');
   const childBySeason = groupBy(childRates.rows, 'season_id');
   const parkRatesBy = groupBy(parkRates.rows, 'destination_id');
-  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys()]);
+  // Every destination can be picked as a park, so a quote can be laid out before its fees are entered
+  // (the row then says the fee is missing and links to Park Fees).
+  const parkIds = new Set([...parks.rows.map((p) => String(p.destination_id)), ...parkRatesBy.keys(), ...destinations.rows.map((d) => String(d.id))]);
   const costsBy = groupBy(activityCosts.rows, 'activity_id');
   const pricesBy = groupBy(servicePrices.rows, 'service_rate_id');
   const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
   const s0 = settings.rows[0];
+  // Fees can be in shillings while the quote is in dollars: the builder converts with these.
+  const latest = await currencyService.getLatestRates();
 
   return sendSuccess(res, 'Rate catalog fetched successfully.', {
     seasons: seasons.rows.map((s) => ({ id: s.id, name: s.name, start_month: Number(s.start_month), end_month: Number(s.end_month) })),
+    exchange: {
+      base: latest.baseCurrency,
+      as_of: latest.lastUpdated,
+      rates: Object.fromEntries(Object.entries(latest.rates).map(([code, rate]) => [code, Number(rate)]))
+    },
     settings: {
       markup_percent: Number(s0?.markup_percent ?? 0),
       commission_percent: Number(s0?.commission_percent ?? 0),

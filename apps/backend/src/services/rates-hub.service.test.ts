@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverage, firstGap, lodgeInWindow, seasonOn, seasonWindow, servicePriceFor } from './rates-hub.service';
+import { coverage, firstGap, lodgeInWindow, seasonOn, seasonWindow, servicePriceFor, yearWithRates } from './rates-hub.service';
 
 test('a season becomes a dated window, wrapping the year end when it must', () => {
   assert.deepEqual(seasonWindow({ start_month: 6, end_month: 10 }, 2027), { from: '2027-06-01', to: '2027-10-31', days: 153 });
@@ -63,4 +63,14 @@ test('a service rate takes its season price, else the all-year one', () => {
   assert.equal(servicePriceFor(prices, 'dry').price?.amount, 300);
   assert.equal(servicePriceFor(prices, 'green').source, 'all_year');
   assert.equal(servicePriceFor([], 'green').source, 'none');
+});
+
+test('rates open on the year they are for', () => {
+  const y = (n: number) => ({ valid_from: `${n}-01-01`, valid_to: `${n}-12-31` });
+  assert.equal(yearWithRates('2026-12-24', [y(2027)]), 2027);
+  assert.equal(yearWithRates('2026-12-24', [y(2026), y(2027)]), 2027);
+  assert.equal(yearWithRates('2026-06-01', [y(2026), y(2027)]), 2026);
+  assert.equal(yearWithRates('2026-12-24', [y(2026)]), 2026);
+  assert.equal(yearWithRates('2026-12-24', [y(2025)]), 2026);
+  assert.equal(yearWithRates('2026-12-24', []), 2026);
 });

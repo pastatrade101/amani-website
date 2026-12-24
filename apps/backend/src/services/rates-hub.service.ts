@@ -31,6 +31,18 @@ export const seasonWindow = (season: MonthSpan | null, year: number): DateWindow
 
 export const overlaps = (window: DateWindow, range: DatedRange) => range.valid_from <= window.to && range.valid_to >= window.from;
 
+/**
+ * The year to open the rates on: this one while it still has rates ahead, else
+ * the next year that has some. From November the coming year wins as soon as
+ * it has rates, since that is the year being sold.
+ */
+export const yearWithRates = (today: string, ranges: DatedRange[]): number => {
+  const year = Number(today.slice(0, 4));
+  const has = (y: number) => ranges.some((r) => r.valid_from <= `${y}-12-31` && r.valid_to >= (y === year ? today : `${y}-01-01`));
+  if (has(year) && !(Number(today.slice(5, 7)) >= 11 && has(year + 1))) return year;
+  return [year + 1, year + 2, year + 3].find(has) ?? year;
+};
+
 /** How many days of the window the ranges cover together; overlapping ranges count once. */
 export const coverage = (window: DateWindow, ranges: DatedRange[]): Coverage => {
   const start = toDay(window.from);

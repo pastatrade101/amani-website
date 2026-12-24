@@ -29,18 +29,10 @@ export const parkFeesSaveSchema = z.object({
   rates: z.array(parkFeeRateSchema).max(300)
 });
 
+const activityRate = z.object({ amount: money, currency, basis: z.enum(EXPERIENCE_BASES), valid_from: isoDate, valid_to: isoDate });
+
 /** PUT /park-fees/:destinationId/experiences — every dated rate of the activities done here, replaced together. */
-export const experienceRatesSaveSchema = z.object({
-  rates: z
-    .array(
-      z.object({
-        activity_id: z.string().uuid(),
-        amount: money,
-        currency,
-        basis: z.enum(EXPERIENCE_BASES),
-        valid_from: isoDate,
-        valid_to: isoDate
-      })
-    )
-    .max(500)
-});
+export const experienceRatesSaveSchema = z.object({ rates: z.array(activityRate.extend({ activity_id: z.string().uuid() })).max(500) });
+
+/** PUT /rates/activity-costs/:id — one activity's dated rates, replaced together. */
+export const activityCostsSaveSchema = z.object({ rates: z.array(activityRate).max(100) });

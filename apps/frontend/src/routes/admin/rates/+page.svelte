@@ -44,7 +44,8 @@
   let loading = $state(true);
   let loadError = $state('');
   let seasonId = $state('');
-  let year = $state(thisYear);
+  // Null until known: the first load opens on the year the rates are for.
+  let year = $state<number | null>(null);
   let hotelSearch = $state('');
   let showUnpriced = $state(false);
 
@@ -58,6 +59,7 @@
     loadError = '';
     try {
       data = (await api.rates.overview(seasonId || 'all', year)).data;
+      year = data.year;
     } catch (error) {
       loadError = error instanceof Error ? error.message : 'Unable to load the rates.';
     } finally {
@@ -70,7 +72,7 @@
     year = nextYear;
     const url = new URL(page.url);
     url.searchParams.set('season', season || 'all');
-    url.searchParams.set('year', String(nextYear));
+    if (nextYear) url.searchParams.set('year', String(nextYear));
     await goto(url, { replaceState: true, keepFocus: true, noScroll: true });
     await load();
   };
@@ -453,9 +455,9 @@
           <div class="flex items-start justify-between gap-4">
             <div>
               <h2 id="activities" class="text-base font-semibold text-ink">Activities</h2>
-              <p class="text-sm text-ink/60">What each activity costs us on these dates. Costs are entered per park in Park Fees.</p>
+              <p class="text-sm text-ink/60">What each activity costs us on these dates.</p>
             </div>
-            <a class={`${link} shrink-0 whitespace-nowrap pt-0.5`} href="/admin/park-fees">Park Fees <ArrowRight size={14} /></a>
+            <a class={`${link} shrink-0 whitespace-nowrap pt-0.5`} href="/admin/activity-costs">Activity Costs <ArrowRight size={14} /></a>
           </div>
           {#if costedActivities.length}
             <div class="overflow-x-auto">

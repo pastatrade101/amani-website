@@ -242,11 +242,11 @@ export const readiness = (data: RatesOverview): ReadyStep[] => {
     {
       key: 'activities',
       label: 'Activity costs',
-      hint: 'What balloon flights, walks and village visits cost us. Entered per park in Park Fees.',
+      hint: 'What balloon flights, walks and village visits cost us. Quotes price their activities from these.',
       done: published.length === 0 || costed > 0,
       progress: `${costed} of ${published.length} activities`,
-      href: '/admin/park-fees',
-      cta: 'Open Park Fees'
+      href: '/admin/activity-costs',
+      cta: 'Open Activity Costs'
     }
   ];
 };

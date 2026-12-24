@@ -17,11 +17,13 @@
     cloneDays,
     fixFor,
     groupScale,
+    inCurrency,
     isCosting,
     newCosting,
     newDay,
     newLine,
     quoteItems,
+    startThatFits,
     totals,
     uid,
     type Catalog,
@@ -93,14 +95,24 @@
     }
   };
 
+  // Every rate in this quote's currency.
+  const inQuote = $derived(catalog ? inCurrency(catalog, currency) : null);
+  const priced = $derived(inQuote?.catalog ?? null);
+
   /** What still stands between this quote and a full price, each with where to fix it. */
   const todo = $derived.by(() => {
     if (!catalog) return [];
-    const list: Array<{ text: string; href?: string; cta?: string }> = [];
+    const list: Array<{ text: string; href?: string; cta?: string; act?: () => void }> = [];
     if (!travelDate) list.push({ text: 'Set the start date. Each day takes its rates and season from its date.' });
     if (!adults && !children) list.push({ text: 'Add the travellers. Quantities and per-person prices follow the group.' });
+    if (betterStart) list.push({
+      text: `This trip starts ${niceDate(travelDate)}, but some of the rates it uses start later. From ${niceDate(betterStart)} they all apply.`,
+      act: () => { travelDate = betterStart; },
+      cta: `Start on ${niceDate(betterStart)}`
+    });
+    if (inQuote?.leftOut.length) list.push({ text: `Rates in ${inQuote.leftOut.join(', ')} are left out: there is no exchange rate to ${currency}.`, href: '/admin/exchange-rates', cta: 'Open Exchange Rates' });
     if (!catalog.services.length) list.push({ text: 'No transport or service rates yet: the vehicle, transfers and lunch boxes.', href: '/admin/rates?add=vehicle', cta: 'Add in Rates' });
-    if (!catalog.parks.length) list.push({ text: 'No park has fees yet.', href: '/admin/park-fees', cta: 'Open Park Fees' });
+    if (!catalog.parks.some((p) => p.rates.length)) list.push({ text: 'No park has fees yet.', href: '/admin/park-fees', cta: 'Open Park Fees' });
     if (!catalog.lodges.some((l) => l.seasons.length)) list.push({ text: 'No lodge has rates yet. Hotel rows can take a typed price per person until then.', href: '/admin/lodge-rates', cta: 'Open Hotel Rates' });
     if (!catalog.settings.markup_percent && !costing.markup_percent) list.push({ text: 'Markup is 0%, so this quote sells at cost. Set it below for this quote, or as the default in Rates.', href: '/admin/rates', cta: 'Open Rates' });
     return list;
@@ -115,25 +127,17 @@
   const settled = $derived(['accepted', 'declined'].includes(String(quotation?.status ?? '')));
   const sent = $derived(['sent', 'viewed'].includes(String(quotation?.status ?? '')));
   const option = $derived(costing.options[opt] ?? costing.options[0]);
-  const T = $derived(catalog && option ? totals(option, costing, adults, children, travelDate, catalog) : null);
-  const allTotals = $derived(catalog ? costing.options.map((o) => totals(o, costing, adults, children, travelDate, catalog!)) : []);
-  const feeWarnings = $derived(T ? T.days.reduce((n, d) => n + d.lines.filter((l) => l.warn).length, 0) : 0);
-  const scale = $derived(catalog && option ? groupScale(option, costing, travelDate, catalog) : []);
-
-  /** Rates entered in another currency are added as they are: say so. */
-  const otherCurrencies = $derived.by(() => {
-    if (!catalog || !option) return [];
-    const seen = new Set<string>();
-    for (const d of option.days) for (const l of d.lines) {
-      const cur =
-        l.kind === 'hotel' ? catalog.lodges.find((x) => x.id === l.ref_id)?.currency :
-        l.kind === 'service' ? catalog.services.find((x) => x.id === l.ref_id)?.currency :
-        l.kind === 'park' ? catalog.parks.find((x) => x.id === l.ref_id)?.rates[0]?.currency :
-        l.kind === 'activity' ? catalog.activities.find((x) => x.id === l.ref_id)?.costs[0]?.currency : null;
-      if (cur && cur !== currency) seen.add(cur);
-    }
-    return [...seen];
+  const T = $derived(priced && option ? totals(option, costing, adults, children, travelDate, priced) : null);
+  const allTotals = $derived(priced ? costing.options.map((o) => totals(o, costing, adults, children, travelDate, priced)) : []);
+  const betterStart = $derived.by(() => {
+    const fits = T && travelDate ? startThatFits(T.days) : '';
+    return fits > travelDate ? fits : '';
   });
+  const feeWarnings = $derived(T ? T.days.reduce((n, d) => n + d.lines.filter((l) => l.warn).length, 0) : 0);
+  const scale = $derived(priced && option ? groupScale(option, costing, travelDate, priced) : []);
+
+  /** Rates entered in another currency are converted: say from what, and as of when. */
+  const converted = $derived(T ? [...new Set(T.days.flatMap((d) => d.lines.flatMap((l) => l.from)).filter((c) => c && c !== currency))] : []);
 
   const money = (n: number) => {
     try {
@@ -239,6 +243,7 @@
       <span class="text-sm tabular-nums text-ink/55">{quotation.quote_code}{quotation.revision > 1 ? `, version ${quotation.revision}` : ''}</span>
       <span class="text-sm text-ink/55">{quotation.customer_name || 'No traveller name'}</span>
       <span class="flex-1"></span>
+      <button type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:underline disabled:opacity-50" onclick={reloadRates} disabled={reloading} title="Pick up rates changed in another tab"><RefreshCw size={14} /> {reloading ? 'Reloading…' : 'Reload rates'}</button>
       <a href="/admin/rates" class="text-sm font-medium text-forest hover:underline">Rates</a>
     </header>
 
@@ -251,18 +256,17 @@
       <section class="rounded-xl border border-[#E8D9A8] bg-[#FFFAE8] p-4" aria-labelledby="todo">
         <div class="flex flex-wrap items-center gap-3">
           <h2 id="todo" class="text-sm font-semibold text-ink">Before this quote can be fully priced</h2>
-          <span class="flex-1"></span>
-          <button type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:underline disabled:opacity-50" onclick={reloadRates} disabled={reloading}><RefreshCw size={14} /> {reloading ? 'Reloading…' : 'Reload rates'}</button>
         </div>
         <ul class="mt-2 grid gap-1.5 text-sm text-ink/80">
           {#each todo as t, i (i)}
             <li class="flex flex-wrap items-baseline gap-x-2">
               <span>{t.text}</span>
               {#if t.href}<a class="inline-flex items-center gap-1 font-medium text-forest hover:underline" href={t.href} target="_blank" rel="noopener">{t.cta} <ExternalLink size={12} /></a>{/if}
+              {#if t.act}<button type="button" class="font-medium text-forest hover:underline" onclick={t.act}>{t.cta}</button>{/if}
             </li>
           {/each}
         </ul>
-        <p class="mt-2 text-xs text-ink/55">Links open in a new tab so this quote stays as it is. Add the rate there, then come back and press Reload rates.</p>
+        <p class="mt-2 text-xs text-ink/55">Links open in a new tab so this quote stays as it is. Add the rate there, then come back and press Reload rates at the top.</p>
       </section>
     {/if}
 
@@ -349,7 +353,7 @@
                         {:else if line.kind === 'park'}
                           {#each catalog.parks as p (p.id)}<option value={p.id}>{p.name}{p.rates.length ? '' : ' (no fees yet)'}</option>{/each}
                         {:else if line.kind === 'activity'}
-                          {#each catalog.activities as a (a.id)}<option value={a.id}>{a.name}{a.costs.length ? '' : ' (no cost)'}</option>{/each}
+                          {#each catalog.activities as a (a.id)}<option value={a.id}>{a.name}{a.costs.length ? '' : ' (no cost yet)'}</option>{/each}
                         {:else}
                           {#each catalog.services as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
                         {/if}
@@ -382,7 +386,8 @@
                       </p>
                     {:else if r.note}<p class="text-xs text-ink/50">{r.note}</p>{/if}
                     {#if r.warn}<p class="text-xs text-[#8a5a00]">{r.warn}.{#if r.warnHref} <a class="inline-flex items-center gap-0.5 font-medium text-forest hover:underline" href={r.warnHref} target="_blank" rel="noopener">Fix it <ExternalLink size={11} /></a>{/if}</p>{/if}
-                    {#if !line.ref_id && line.kind === 'park' && !catalog.parks.length}<p class="text-xs text-ink/55">No park has fees yet. <a class="font-medium text-forest hover:underline" href="/admin/park-fees" target="_blank" rel="noopener">Add them in Park Fees</a>, then reload rates.</p>{/if}
+                    {#if line.kind === 'activity' && !line.ref_id && !catalog.activities.some((a) => a.costs.length)}<p class="text-xs text-ink/55">No activity has a cost yet. <a class="font-medium text-forest hover:underline" href="/admin/activity-costs" target="_blank" rel="noopener">Add them in Activity Costs</a>, then reload rates.</p>{/if}
+                    {#if !line.ref_id && line.kind === 'park' && !catalog.parks.some((p) => p.rates.length)}<p class="text-xs text-ink/55">No park has fees yet. <a class="font-medium text-forest hover:underline" href="/admin/park-fees" target="_blank" rel="noopener">Add them in Park Fees</a>, then reload rates.</p>{/if}
                     {#if !line.ref_id && line.kind === 'service' && !catalog.services.length}<p class="text-xs text-ink/55">No transport rates yet. <a class="font-medium text-forest hover:underline" href="/admin/rates?add=vehicle" target="_blank" rel="noopener">Add them in Rates</a>, then reload rates.</p>{/if}
                     {#if line.kind === 'hotel' && line.ref_id && !catalog.lodges.find((l) => l.id === line.ref_id)?.seasons.length}<p class="text-xs text-ink/55">Type the price per person sharing per night in Price, or <a class="font-medium text-forest hover:underline" href={`/admin/lodge-rates?lodge=${line.ref_id}`} target="_blank" rel="noopener">enter the lodge's rates</a>.</p>{/if}
                   </div>
@@ -426,7 +431,7 @@
           </dl>
           {#if T.missing}<p class="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm">{T.missing} {T.missing === 1 ? 'row has' : 'rows have'} no price, so {T.missing === 1 ? 'it counts' : 'they count'} as zero. Add the rate in Rates or type a price in the row.</p>{/if}
           {#if feeWarnings}<p class="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm">{feeWarnings} hotel {feeWarnings === 1 ? 'night has' : 'nights have'} no park or WMA fee added yet. Each says why in its row.</p>{/if}
-          {#if otherCurrencies.length}<p class="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm">Some rates are in {otherCurrencies.join(', ')} and are added as {currency} without conversion. Type those prices in {currency}.</p>{/if}
+          {#if converted.length}<p class="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm">Rates in {converted.join(', ')} are converted to {currency}{catalog.exchange?.as_of ? ` with the exchange rate of ${niceDate(catalog.exchange.as_of.slice(0, 10))}` : ''}.</p>{/if}
           {#if costing.options.length > 1}
             <table class="mt-4 w-full text-sm tabular-nums">
               <thead><tr class="text-white/60"><th class="py-1 text-left font-medium">Option</th><th class="py-1 text-right font-medium">Total</th><th class="py-1 text-right font-medium">Per adult</th></tr></thead>

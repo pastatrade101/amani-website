@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcLine, groupOf, groupScale, newLine, quoteItems, totals, type Catalog, type Costing } from './quote-builder';
+import { calcLine, groupOf, groupScale, inCurrency, newLine, quoteItems, startThatFits, totals, type Catalog, type Costing } from './quote-builder';
 
 // Test fixtures only: invented numbers that make the arithmetic easy to follow.
 const cat: Catalog = {
@@ -121,4 +121,37 @@ test('the nightly fee follows where the lodge stands', () => {
   assert.equal(unset.warnHref, '/admin/lodge-rates?lodge=camp');
   const noPark = at({ fee_zone: 'conservation_area' });
   assert.match(noPark.warn, /Choose which park/);
+});
+
+test('a rate that starts later says so and gives the start that fits', () => {
+  const park = { ...newLine('park', 'park'), fee_kind: 'entry' as const };
+  const early = calcLine(park, g(2), '2026-12-24', cat);
+  assert.equal(early.missing, true);
+  assert.equal(early.note, 'The non-resident entry fees entered run from 1 Jan 2027 to 31 Dec 2027, and this day is 24 Dec 2026');
+  assert.equal(early.starts, '2027-01-01');
+  assert.equal(calcLine(park, g(2, 0, { residency: 'citizen' }), '2027-07-10', cat).note, 'No citizen entry fees entered yet');
+  assert.equal(calcLine(newLine('activity', 'balloon'), g(2), '2026-12-24', cat).starts, '2027-01-01');
+  const day = (id: string, lines: ReturnType<typeof newLine>[]) => ({ id, title: '', description: '', lines });
+  const option = { id: 'o', name: 'A', days: [day('1', [newLine('service', 'jeep')]), day('2', [park])] };
+  const start = startThatFits(totals(option, base, 2, 0, '2026-12-24', cat).days);
+  assert.equal(start, '2026-12-31');
+  const moved = totals(option, base, 2, 0, start, cat);
+  assert.deepEqual([moved.missing, startThatFits(moved.days)], [0, '']);
+});
+
+test('rates in another currency are converted, or left out when they cannot be', () => {
+  const citizen = { fee_kind: 'entry' as const, traveller_category: 'citizen', min_age: 0, max_age: 120, charging_unit: 'per_permit', amount: 10000, currency: 'TZS', valid_from: '2027-01-01', valid_to: '2027-12-31' };
+  const mixed: Catalog = { ...cat, parks: [{ ...cat.parks[0], rates: [...cat.parks[0].rates, citizen] }] };
+  const park = { ...newLine('park', 'park'), fee_kind: 'entry' as const };
+  const group = g(2, 0, { residency: 'citizen' });
+  const exchange = { base: 'USD', as_of: null, rates: { USD: 1, TZS: 2500 } };
+  const usd = inCurrency({ ...mixed, exchange }, 'USD');
+  const line = calcLine(park, group, '2027-07-10', usd.catalog);
+  assert.deepEqual([line.amount, line.from, usd.leftOut], [8, ['TZS'], []]);
+  const tzs = inCurrency({ ...mixed, exchange }, 'TZS').catalog;
+  assert.equal(calcLine(park, group, '2027-07-10', tzs).amount, 20000);
+  assert.equal(calcLine(newLine('hotel', 'camp'), g(2), '2027-07-10', tzs).amount, 1500000);
+  const none = inCurrency(mixed, 'USD');
+  assert.deepEqual(none.leftOut, ['TZS']);
+  assert.equal(calcLine(park, group, '2027-07-10', none.catalog).missing, true);
 });

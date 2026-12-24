@@ -179,3 +179,55 @@ export const saveExperienceRates = asyncHandler(async (req, res) => {
   });
   return sendSuccess(res, 'Experience rates saved.', after);
 });
+
+/** Every activity with where it is done and its dated costs. */
+const readActivityCosts = async (id?: string) => {
+  let query = supabase.from('activities').select('id,name,slug,status,destination_id').is('deleted_at', null).order('name');
+  if (id) query = query.eq('id', id);
+  const [activities, links, destinations, costs] = await Promise.all([
+    query,
+    supabase.from('activity_destinations').select('activity_id,destination_id'),
+    supabase.from('destinations').select('id,name').is('deleted_at', null),
+    supabase.from('activity_cost_rates').select('id,activity_id,amount,currency,basis,valid_from,valid_to').order('valid_from')
+  ]);
+  if (costs.error) {
+    if (missingTables(costs.error)) throw notMigrated();
+    throw new AppError('Unable to load the activity costs.', 500, [costs.error]);
+  }
+  const failed = activities.error ?? destinations.error;
+  if (failed) throw new AppError('Unable to load the activities.', 500, [failed]);
+  const names = new Map((destinations.data ?? []).map((d) => [String(d.id), String(d.name)]));
+  return (activities.data ?? []).map((a) => {
+    const at = new Set((links.data ?? []).filter((l) => l.activity_id === a.id).map((l) => String(l.destination_id)));
+    if (a.destination_id) at.add(String(a.destination_id));
+    return {
+      id: String(a.id),
+      name: String(a.name),
+      slug: a.slug,
+      status: a.status,
+      destinations: [...at].flatMap((d) => names.get(d) ?? []).sort(),
+      rates: (costs.data ?? []).filter((r) => r.activity_id === a.id).map((r) => ({ ...r, amount: Number(r.amount) }))
+    };
+  });
+};
+
+/** GET /rates/activity-costs */
+export const listActivityCosts = asyncHandler(async (_req, res) => sendSuccess(res, 'Activity costs fetched successfully.', await readActivityCosts()));
+
+/** PUT /rates/activity-costs/:id — one activity's dated costs, replaced together. The same rows show in Park Fees. */
+export const saveActivityCosts = asyncHandler(async (req, res) => {
+  const id = String(req.params.id);
+  const [before] = await readActivityCosts(id);
+  if (!before) throw new AppError('Activity not found.', 404);
+  const rates = (req.body as { rates: Array<Omit<ExperienceRate, 'activity_id'>> }).rates.map((r) => ({ ...r, activity_id: id }));
+  const problems = experienceRateProblems(rates, new Map([[id, before.name]]));
+  if (problems.length) throw new AppError(problems[0], 422, problems.map((message) => ({ message })));
+  const { error } = await supabase.rpc('set_activity_cost_rates', { p_activity_ids: [id], p_rates: rates, p_user: req.user?.sub ?? null });
+  if (error) {
+    if (missingTables(error) || /set_activity_cost_rates/i.test(error.message ?? '')) throw notMigrated();
+    throw new AppError(error.code === '23514' ? error.message : 'Unable to save the activity cost.', error.code === '23514' ? 422 : 500, [error]);
+  }
+  const [after] = await readActivityCosts(id);
+  await safeAudit({ action: 'activity_costs.update', entityType: 'activities', entityId: id, oldData: { rates: before.rates }, newData: { rates: after?.rates ?? [] }, req });
+  return sendSuccess(res, 'Activity cost saved.', after);
+});

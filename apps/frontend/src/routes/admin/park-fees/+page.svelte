@@ -337,7 +337,7 @@
         <section class={card} aria-labelledby="experiences">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="experiences" class="text-base font-semibold text-ink">Experiences at this park</h2>
-            <a href="/admin/activities" class="text-sm font-medium text-forest hover:underline">Manage activities</a>
+            <a href="/admin/activity-costs" class="text-sm font-medium text-forest hover:underline">All activity costs</a>
           </div>
           <p class="mt-2 max-w-[70ch] text-sm text-ink/60">Activities linked to this destination, with what each costs us. Add a new dated rate when a price changes rather than editing the old one, so quotes for earlier dates keep their price. An experience linked to several destinations shows the same rates on each.</p>
           {#if experiences.length}

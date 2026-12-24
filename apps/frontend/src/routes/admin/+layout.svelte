@@ -45,6 +45,7 @@
     '/admin/settings/integrations': 'Integrations',
     '/admin/users': 'Users & Invites',
     '/admin/park-fees': 'Park Fees',
+    '/admin/activity-costs': 'Activity Costs',
     '/admin/roles': 'Roles & Permissions',
     '/admin/audit-logs': 'Audit Logs',
     '/admin/ai-conversations': 'AI Conversations',
